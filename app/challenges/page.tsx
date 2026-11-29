@@ -19,7 +19,7 @@ type Challenge = {
   official_match_id: string | null;
   challenger: { id: string; username: string; player_code: string } | null;
   challenged: { id: string; username: string; player_code: string } | null;
-  official_match: { id: string; played_at: string } | null;
+  official_match: { id: string; played_at: string; player_one_id: string; player_two_id: string; player_one_score: number; player_two_score: number; winner_id: string } | null;
 };
 
 const statusLabel: Record<string, string> = {
@@ -51,7 +51,7 @@ export default function ChallengesPage() {
     if (opponentFromProfile && opponentFromProfile !== own.id) setSelected(opponentFromProfile);
     const [challengeResult, playerResult] = await Promise.all([
       supabase.from("player_challenges")
-        .select("id,challenger_player_id,challenged_player_id,status,created_at,responded_at,accepted_at,expires_at,completed_at,official_match_id,challenger:players!player_challenges_challenger_player_id_fkey(id,username,player_code),challenged:players!player_challenges_challenged_player_id_fkey(id,username,player_code),official_match:matches!player_challenges_official_match_id_fkey(id,played_at)")
+        .select("id,challenger_player_id,challenged_player_id,status,created_at,responded_at,accepted_at,expires_at,completed_at,official_match_id,challenger:players!player_challenges_challenger_player_id_fkey(id,username,player_code),challenged:players!player_challenges_challenged_player_id_fkey(id,username,player_code),official_match:matches!player_challenges_official_match_id_fkey(id,played_at,player_one_id,player_two_id,player_one_score,player_two_score,winner_id)")
         .order("created_at", { ascending: false }).limit(100),
       supabase.from("player_public_leaderboard").select("id,username,player_code,elo_rating,designation").order("username")
     ]);
@@ -141,7 +141,7 @@ export default function ChallengesPage() {
                 {state === "pending" && incoming && <div className="challenge-actions"><button disabled={!!busyId} onClick={() => respond(c.id, true)}>{busyId === c.id ? "Saving…" : "Accept"}</button><button className="secondary" disabled={!!busyId} onClick={() => respond(c.id, false)}>Decline</button></div>}
                 {state === "pending" && !incoming && <div className="challenge-actions"><button className="secondary" disabled={!!busyId} onClick={() => cancel(c.id)}>Cancel challenge</button></div>}
                 {state === "accepted" && <p className="challenge-note">Both players have agreed. Play the match at BASE25 and ask an admin to record the official result.</p>}
-                {state === "completed" && c.official_match_id && <div className="challenge-completed"><span>Official result recorded · {dateLabel(c.completed_at)}</span><Link href={"/matches/" + c.official_match_id}>View official match →</Link></div>}
+                {state === "completed" && c.official_match_id && <div className="challenge-completed"><span>Official result · {c.official_match ? (c.official_match.winner_id === playerId ? "You won" : "You lost") + " · " + (c.official_match.player_one_id === playerId ? c.official_match.player_one_score + " – " + c.official_match.player_two_score : c.official_match.player_two_score + " – " + c.official_match.player_one_score) : "Recorded"} · {dateLabel(c.completed_at)}</span><Link href={"/matches/" + c.official_match_id}>View official match →</Link></div>}
                 {state === "expired" && <p className="challenge-note">This challenge was not accepted within 48 hours.</p>}
               </article>;
             })}</div>
