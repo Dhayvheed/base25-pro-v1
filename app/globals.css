@@ -1513,4 +1513,4 @@
   .site-mobile-bottom.kombat-mobile-bottom>a>svg{width:21px!important;height:21px!important}
 }
 
-@media(max-width:760px){.kombat-character-shell .site-mobile-bottom.kombat-mobile-bottom{display:flex!important;grid-template-columns:none!important;justify-content:space-around!important}}
+@media(max-width:760px){.kombat-character-shell .site-mobile-bottom.kombat-mobile-bottom{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;justify-content:stretch!important;align-items:stretch!important;width:100%!important;box-sizing:border-box!important;left:0!important;right:0!important}}
