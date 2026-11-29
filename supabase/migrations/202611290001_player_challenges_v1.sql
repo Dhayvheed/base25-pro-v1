@@ -146,7 +146,7 @@ declare
   v_match public.matches%rowtype;
   v_challenge_id uuid;
 begin
-  if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
+  if auth.uid() is null or not private.can_operate_base25() then raise exception 'Staff access required'; end if;
   select * into v_match from public.matches where id=p_match_id;
   if not found then raise exception 'Official match not found'; end if;
   select id into v_challenge_id
