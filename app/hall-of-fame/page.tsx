@@ -97,6 +97,22 @@ export default function HallOfFamePage() {
 
   const totalPrize = champions.reduce((sum, row) => sum + Number(row.prize_amount || 0), 0);
   const latest = champions[0] || null;
+  const currentReign = useMemo(() => {
+    if (!latest) return null;
+    let weeks = 0;
+    let expectedWeek = new Date(latest.week_start + "T00:00:00");
+    for (const champion of champions) {
+      const championWeek = new Date(champion.week_start + "T00:00:00");
+      if (champion.player_id !== latest.player_id || championWeek.getTime() !== expectedWeek.getTime()) break;
+      weeks += 1;
+      expectedWeek = new Date(expectedWeek.getTime() - 7 * 24 * 60 * 60 * 1000);
+    }
+    return {
+      weeks,
+      defences: Math.max(0, weeks - 1),
+      careerCrowns: champions.filter((champion) => champion.player_id === latest.player_id).length,
+    };
+  }, [champions, latest]);
   const earners = useMemo(() => {
     const grouped = new Map<string, { player_id: string; username: string; player_code: string; photo_url: string | null; total: number; wins: number }>();
     champions.forEach((row) => {
@@ -170,6 +186,19 @@ export default function HallOfFamePage() {
             <span>♛</span><small>THE FIRST CHAPTER</small>
             <h2>The throne is waiting.</h2>
             <p>The first Saturday champion will be remembered here permanently. The crown is waiting for its owner.</p>
+          </section>
+        )}
+
+        {latest && currentReign && (
+          <section className="hof-reign">
+            <div className="hof-reign-top"><span>♛ &nbsp; THE KING'S REIGN</span><b>REIGNING</b></div>
+            <div className="hof-reign-player">{latest.players?.username || "BASE25 Champion"}</div>
+            <div className="hof-reign-stats">
+              <div><strong>{currentReign.weeks}</strong><small>WEEK{currentReign.weeks === 1 ? "" : "S"} ON THE THRONE</small></div>
+              <div><strong>{currentReign.defences}</strong><small>SUCCESSFUL DEFENCES</small></div>
+              <div><strong>{currentReign.careerCrowns}</strong><small>CAREER CROWNS</small></div>
+            </div>
+            <p>A reign continues only when the same player wins the next official Saturday championship.</p>
           </section>
         )}
 
@@ -249,6 +278,15 @@ export default function HallOfFamePage() {
         .hof-prize{min-width:0;display:grid;justify-items:center;gap:6px;padding:13px 7px;border:1px solid #a9893f;border-radius:13px;background:linear-gradient(160deg,#5c451b55,#10130f);text-align:center}
         .hof-prize-crown{color:#e8c547;font-size:20px}.hof-prize small{color:#e8c547;font:700 9px 'DM Mono',monospace;letter-spacing:.13em}
         .hof-prize strong{color:#f1d36d;font:900 clamp(15px,2.7vw,21px) 'DM Mono',monospace;overflow-wrap:anywhere}.hof-prize>span:last-child{color:#9ca69f;font:7px 'DM Mono',monospace;letter-spacing:.08em}
+        .hof-reign{margin:14px 0;padding:17px;border:1px solid #b28b35;border-radius:18px;background:radial-gradient(ellipse at 85% 0%,#b68b2929,transparent 55%),linear-gradient(145deg,#1d1a10,#101511);box-shadow:0 8px 24px #0004}
+        .hof-reign-top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#e8c547;font:700 10px 'DM Mono',monospace;letter-spacing:.12em}
+        .hof-reign-top b{padding:5px 8px;border:1px solid #789b38;border-radius:5px;background:#182416;color:#c8f169;font-size:8px}
+        .hof-reign-player{margin:11px 0 13px;color:#f4f5f2;font-size:23px;font-weight:900;letter-spacing:-.04em;text-transform:uppercase}
+        .hof-reign-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+        .hof-reign-stats>div{padding:10px 7px;border:1px solid #34402e;border-radius:10px;background:#101612;text-align:center}
+        .hof-reign-stats strong{display:block;color:#f1d36d;font:900 25px 'DM Mono',monospace}
+        .hof-reign-stats small{display:block;margin-top:4px;color:#aab4ac;font:8px 'DM Mono',monospace;line-height:1.4}
+        .hof-reign>p{margin:12px 0 0;color:#aab4ac;font-size:10px;line-height:1.5}
         .hof-summary{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:14px 0 27px}
         .hof-summary>div{display:flex;align-items:center;gap:13px;padding:17px 15px;border:1px solid #26352b;border-radius:15px;background:linear-gradient(130deg,#151e18,#0e1310)}
         .hof-summary-icon{color:#c8f169;font-size:28px}.hof-summary-icon.gold{color:#e8c547}
