@@ -5,7 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import SiteNavigation from "@/components/SiteNavigation";
 
-type PlayerOption = { id: string; username: string; player_code: string; elo_rating: number };
+type PlayerOption = { id: string; username: string; player_code: string; elo_rating: number; designation?: string };
 type Challenge = {
   id: string;
   challenger_player_id: string;
@@ -53,12 +53,12 @@ export default function ChallengesPage() {
       supabase.from("player_challenges")
         .select("id,challenger_player_id,challenged_player_id,status,created_at,responded_at,accepted_at,expires_at,completed_at,official_match_id,challenger:players!player_challenges_challenger_player_id_fkey(id,username,player_code),challenged:players!player_challenges_challenged_player_id_fkey(id,username,player_code),official_match:matches!player_challenges_official_match_id_fkey(id,played_at)")
         .order("created_at", { ascending: false }).limit(100),
-      supabase.from("player_public_leaderboard").select("id,username,player_code,elo_rating").order("username")
+      supabase.from("player_public_leaderboard").select("id,username,player_code,elo_rating,designation").order("username")
     ]);
     if (challengeResult.error) setMessage(challengeResult.error.message);
     else setChallenges((challengeResult.data || []) as unknown as Challenge[]);
     if (playerResult.error) setMessage(playerResult.error.message);
-    else setPlayers(((playerResult.data || []) as PlayerOption[]).filter(p => p.id !== own.id));
+    else setPlayers(((playerResult.data || []) as PlayerOption[]).filter(p => p.id !== own.id && (p.designation || "regular") === "regular"));
     setLoading(false);
   }, []);
 
