@@ -46,13 +46,13 @@ begin
   select l.player_id into v_player_id
   from private.player_account_links l
   join public.players p on p.id = l.player_id
-  where l.user_id = auth.uid() and p.account_status = 'active'
+  where l.user_id = auth.uid() and p.account_status in ('active','new')
   limit 1;
   if v_player_id is null then raise exception 'Your login is not linked to an active BASE25 player'; end if;
   if p_opponent_player_id is null or p_opponent_player_id = v_player_id then
     raise exception 'Choose another player';
   end if;
-  if not exists (select 1 from public.players p where p.id = p_opponent_player_id and p.account_status = 'active' and p.designation = 'regular') then
+  if not exists (select 1 from public.players p where p.id = p_opponent_player_id and p.account_status in ('active','new') and p.designation <> 'boardman') then
     raise exception 'That player cannot receive challenges';
   end if;
   update public.player_challenges
@@ -89,7 +89,7 @@ begin
   if v_challenge.status <> 'pending' then raise exception 'This challenge is no longer pending'; end if;
   if v_challenge.expires_at <= now() then
     update public.player_challenges set status='expired' where id=p_challenge_id;
-    raise exception 'This challenge has expired';
+    return;
   end if;
   update public.player_challenges
   set status = case when p_accept then 'accepted' else 'declined' end,
