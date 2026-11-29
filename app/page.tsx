@@ -45,7 +45,7 @@ export default function Home(){
  if(selectedGame==="mortal-kombat") return <KombatArenaHome account={account}/>;
  const realBefore=(index:number)=>weeklyPlayers.slice(0,index+1).filter(p=>!p.designation||p.designation==="regular").length;
  return <main className="shell redesign-shell home-v2 home-simple">
- <SiteNavigation onHomeAccountChange={setAccount}/>
+ <SiteNavigation onHomeAccountChange={setAccount} mode={selectedGame === "mortal-kombat" ? "kombat" : "billiards"}/>
  <header className="home-header">
   <Link href="/" className="home-header-brand"><span className="home-header-ball">8</span><strong>BASE25 <b>PRO</b></strong></Link>
   <div className="home-header-actions">{account.signedIn?<><Link href="/account" className="home-header-bell" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></Link><Link href="/account" className="home-header-avatar" aria-label="My profile">{account.profile?.photo_url?<img src={account.profile.photo_url} alt=""/>:(account.profile?.username||account.accountName||"P").charAt(0).toUpperCase()}</Link></>:<Link href="/login" className="home-header-login">Log in</Link>}<button type="button" className="home-menu-button" aria-label="Open navigation menu" onClick={()=>window.dispatchEvent(new Event("base25:open-menu"))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
