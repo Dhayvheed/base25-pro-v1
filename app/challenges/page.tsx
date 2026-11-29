@@ -5,7 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import SiteNavigation from "@/components/SiteNavigation";
 
-type PlayerOption = { id: string; username: string; player_code: string; elo_rating: number; designation?: string };
+type PlayerOption = { id: string; username: string; player_code: string; elo_rating: number; designation: string; account_status: string };
 type Challenge = {
   id: string;
   challenger_player_id: string;
@@ -53,12 +53,12 @@ export default function ChallengesPage() {
       supabase.from("player_challenges")
         .select("id,challenger_player_id,challenged_player_id,status,created_at,responded_at,accepted_at,expires_at,completed_at,official_match_id,challenger:players!player_challenges_challenger_player_id_fkey(id,username,player_code),challenged:players!player_challenges_challenged_player_id_fkey(id,username,player_code),official_match:matches!player_challenges_official_match_id_fkey(id,played_at,player_one_id,player_two_id,player_one_score,player_two_score,winner_id)")
         .order("created_at", { ascending: false }).limit(100),
-      supabase.from("player_public_leaderboard").select("id,username,player_code,elo_rating,designation").order("username")
+      supabase.from("players").select("id,username,player_code,elo_rating,designation,account_status").in("account_status", ["active", "new"]).neq("designation", "boardman").order("username")
     ]);
     if (challengeResult.error) setMessage(challengeResult.error.message);
     else setChallenges((challengeResult.data || []) as unknown as Challenge[]);
     if (playerResult.error) setMessage(playerResult.error.message);
-    else setPlayers(((playerResult.data || []) as PlayerOption[]).filter(p => p.id !== own.id && (p.designation || "regular") === "regular"));
+    else setPlayers(((playerResult.data || []) as PlayerOption[]).filter(p => p.id !== own.id));
     setLoading(false);
   }, []);
 
@@ -107,7 +107,7 @@ export default function ChallengesPage() {
 
       {!playerId ? <div className="challenge-empty"><h2>Player account required</h2><p>{message || "Sign in with your linked BASE25 player account to send and manage challenges."}</p><Link href="/login">Player login →</Link></div> : <>
         <section className="challenge-compose">
-          <div><small>MAKE YOUR MOVE</small><h2>Who do you want to challenge?</h2><p>Choose an active player from BASE25 PRO.</p></div>
+          <div><small>MAKE YOUR MOVE</small><h2>Who do you want to challenge?</h2><p>Choose a BASE25 player. House profiles can appear here too; Boardman is excluded.</p></div>
           <div className="challenge-compose-controls">
             <select value={selected} onChange={e => setSelected(e.target.value)}>
               <option value="">Select opponent</option>
@@ -115,7 +115,7 @@ export default function ChallengesPage() {
             </select>
             <button type="button" onClick={sendChallenge} disabled={!selected || !!busyId}>{busyId === "send" ? "Sending…" : "Send challenge"}</button>
           </div>
-          <small className="challenge-rule">A challenge expires after 48 hours if the opponent does not respond. No money or stakes are attached.</small>
+          <small className="challenge-rule">A challenge expires after 48 hours if the opponent does not respond. Players must have a linked account to accept. No money or stakes are attached.</small>
         </section>
 
         <section className="challenge-history">
