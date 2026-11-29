@@ -424,7 +424,7 @@ export default function Admin() {
 
   if (!session) return (
     <main className="shell admin-shell">
-      <SiteNavigation />
+      <SiteNavigation mode={recordingGame === "kombat" ? "kombat" : "billiards"} />
       <header className="topbar"><Link className="brand" href="/">BASE<span>25</span> PRO</Link><Link href="/">← Public site</Link></header>
       <div className="admin-card"><div className="eyebrow">RESTRICTED ACCESS</div><h1>Admin login<span>.</span></h1>
         <form className="form" onSubmit={login}>
