@@ -149,7 +149,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_match public.matches%rowtype;
   v_challenge_id uuid;
@@ -172,7 +172,6 @@ begin
   return true;
 end;
 $;
-
 revoke all on public.player_challenges from anon, authenticated;
 grant select on public.player_challenges to authenticated;
 revoke all on function public.create_player_challenge(uuid) from public, anon;
