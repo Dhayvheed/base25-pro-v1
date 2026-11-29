@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import KombatHallOfFameClient from "@/components/kombat/KombatHallOfFameClient";
+import "../kombat.css";
 
 export const metadata: Metadata = {
   title: "BASE25 KOMBAT · Hall of Fame",
