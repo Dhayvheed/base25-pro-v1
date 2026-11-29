@@ -32,7 +32,7 @@ const competitionLinks = [
   { href: "/hall-of-fame", label: "Hall of Fame", icon: "crown" },
 ];
 
-export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountChange?: (value: { signedIn:boolean; authReady:boolean; profile:any; accountName:string }) => void } = {}) {
+export default function SiteNavigation({ onHomeAccountChange, mode = "billiards" }: { onHomeAccountChange?: (value: { signedIn:boolean; authReady:boolean; profile:any; accountName:string }) => void; mode?: "billiards" | "kombat" } = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -224,23 +224,32 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
         <div className="menu-v2-tagline">COMPETITION · PERFORMANCE · LEGACY</div>
       </div>
     </aside>
-    <nav className="site-mobile-bottom" aria-label="Primary navigation">
-      <Link className={pathname === "/" ? "active" : ""} href="/" aria-current={pathname === "/" ? "page" : undefined}><MenuIcon name="home" /><span>Home</span></Link>
-      <Link className={isCompetitionPage ? "active" : ""} href="/competition" aria-current={isCompetitionPage ? "page" : undefined}><MenuIcon name="trophy" /><span>Competition</span></Link>
-      {isStaff ? (
-        <Link className={"site-mobile-record" + (pathname === "/admin" ? " active" : "")} href="/admin?section=match" aria-label="Record match"><span className="site-mobile-record-icon"><MenuIcon name="plus" /></span><span>Record</span></Link>
-      ) : (
-        <Link className={pathname === "/predictions" ? "active" : ""} href="/predictions" aria-current={pathname === "/predictions" ? "page" : undefined}><MenuIcon name="target" /><span>Predictions</span></Link>
-      )}
-      <Link className={isPlayersPage ? "active" : ""} href="/players" aria-current={isPlayersPage ? "page" : undefined}><MenuIcon name="players" /><span>Players</span></Link>
-      {signedIn ? (
-        <Link className={isOwnProfile ? "active" : ""} href="/account" aria-current={isOwnProfile ? "page" : undefined}>
-          {playerSummary?.photo_url ? <span className="site-mobile-me-avatar"><img src={playerSummary.photo_url} alt="" /></span> : <MenuIcon name="user" />}
-          <span>Me</span>
-        </Link>
-      ) : (
-        <Link className={pathname === "/login" ? "active" : ""} href="/login" aria-current={pathname === "/login" ? "page" : undefined}><MenuIcon name="login" /><span>Log in</span></Link>
-      )}
-    </nav>
+    {mode === "kombat" ? (
+      <nav className="site-mobile-bottom kombat-mobile-bottom" aria-label="Kombat navigation">
+        <Link className={pathname === "/" ? "active" : ""} href="/?game=mortal-kombat" aria-current={pathname === "/" ? "page" : undefined}><MenuIcon name="home" /><span>Arena</span></Link>
+        <Link className={pathname === "/kombat/leaderboard" ? "active" : ""} href="/kombat/leaderboard" aria-current={pathname === "/kombat/leaderboard" ? "page" : undefined}><MenuIcon name="chart" /><span>Leaderboard</span></Link>
+        <Link className={pathname.startsWith("/kombat/coming-soon/matches") ? "active" : ""} href="/kombat/coming-soon/matches" aria-current={pathname.startsWith("/kombat/coming-soon/matches") ? "page" : undefined}><MenuIcon name="history" /><span>Matches</span></Link>
+        <Link className={isOwnProfile ? "active" : ""} href="/account" aria-current={isOwnProfile ? "page" : undefined}>{playerSummary?.photo_url ? <span className="site-mobile-me-avatar"><img src={playerSummary.photo_url} alt="" /></span> : <MenuIcon name="user" />}<span>Profile</span></Link>
+      </nav>
+    ) : (
+      <nav className="site-mobile-bottom" aria-label="Primary navigation">
+        <Link className={pathname === "/" ? "active" : ""} href="/" aria-current={pathname === "/" ? "page" : undefined}><MenuIcon name="home" /><span>Home</span></Link>
+        <Link className={isCompetitionPage ? "active" : ""} href="/competition" aria-current={isCompetitionPage ? "page" : undefined}><MenuIcon name="trophy" /><span>Competition</span></Link>
+        {isStaff ? (
+          <Link className={"site-mobile-record" + (pathname === "/admin" ? " active" : "")} href="/admin?section=match" aria-label="Record match"><span className="site-mobile-record-icon"><MenuIcon name="plus" /></span><span>Record</span></Link>
+        ) : (
+          <Link className={pathname === "/predictions" ? "active" : ""} href="/predictions" aria-current={pathname === "/predictions" ? "page" : undefined}><MenuIcon name="target" /><span>Predictions</span></Link>
+        )}
+        <Link className={isPlayersPage ? "active" : ""} href="/players" aria-current={isPlayersPage ? "page" : undefined}><MenuIcon name="players" /><span>Players</span></Link>
+        {signedIn ? (
+          <Link className={isOwnProfile ? "active" : ""} href="/account" aria-current={isOwnProfile ? "page" : undefined}>
+            {playerSummary?.photo_url ? <span className="site-mobile-me-avatar"><img src={playerSummary.photo_url} alt="" /></span> : <MenuIcon name="user" />}
+            <span>Me</span>
+          </Link>
+        ) : (
+          <Link className={pathname === "/login" ? "active" : ""} href="/login" aria-current={pathname === "/login" ? "page" : undefined}><MenuIcon name="login" /><span>Log in</span></Link>
+        )}
+      </nav>
+    )}
   </>;
 }
