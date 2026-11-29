@@ -171,7 +171,7 @@ begin
   where id=v_challenge_id;
   return true;
 end;
-$;
+$$;
 
 revoke all on public.player_challenges from anon, authenticated;
 grant select on public.player_challenges to authenticated;
