@@ -107,6 +107,7 @@ export default function PlayerProfile(){
    <Link href="/account/phone"><div><b>Phone</b><span>Manage your contact details</span></div><i>›</i></Link>
    <Link href="/account/cashouts"><div><b>Cashout history</b><span>Collected at the base</span></div><i>›</i></Link>
    <Link href="/matches"><div><b>Match history & disputes</b><span>{matches.length} matches</span></div><i>›</i></Link>
+   <Link href="/challenges"><div><b>Player challenges</b><span>Send, accept and track your challenges</span></div><i>›</i></Link>
    <Link href="/notifications"><div><b>Notifications</b><span>Match results, predictions, payouts</span></div><i>›</i></Link>
   </section>
 
