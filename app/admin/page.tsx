@@ -706,7 +706,7 @@ export default function Admin() {
       </>}
       <section className="admin-card" style={{display:activeSection==="directory"?"block":"none"}}><h2>Registered players ({players.length})</h2>{players.map((player) => <div className="player-row" key={player.id}><b>{player.full_name}</b><span>{player.player_code}</span></div>)}</section>
       <p className="admin-v2-hint">Entered a wrong result? Tap the pencil to fix it.</p>
-      <SiteNavigation />
+      <SiteNavigation mode={recordingGame === "kombat" ? "kombat" : "billiards"} />
     </main>
   );
 }
