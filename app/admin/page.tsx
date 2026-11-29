@@ -430,8 +430,13 @@ export default function Admin() {
     if (error) {
       setMessage(`Match was not published: ${error.message}`);
     } else {
+      const { data: linkedChallenge, error: challengeLinkError } = await supabase.rpc("admin_complete_matching_player_challenge", { p_match_id: data });
       setMatchConfirmation(null);
-      setMessage("Match recorded successfully. ELO ratings recalculated. Ready for the next match.");
+      setMessage(challengeLinkError
+        ? "Match recorded successfully. ELO ratings recalculated. Challenge status needs admin review."
+        : linkedChallenge
+          ? "Match recorded successfully. ELO ratings recalculated. Accepted player challenge marked completed."
+          : "Match recorded successfully. ELO ratings recalculated. Ready for the next match.");
       setRacks([{ winnerId: "", loserBalls: "0" }, { winnerId: "", loserBalls: "0" }, { winnerId: "", loserBalls: "0" }]);
       setWagerEnabled(false); setWagerOneStake("2000"); setWagerTwoStake("2000"); setWagerCustom(false);
       setOne(""); setTwo("");
