@@ -1503,3 +1503,12 @@
 @media(min-width:520px){.kombat-shell .home-header,.kombat-shell .home-game-row{padding-left:20px;padding-right:20px}}
 @media(max-width:375px){.kombat-hero{margin-left:14px;margin-right:14px}.kombat-card{margin-left:14px;margin-right:14px;padding:12px}.kombat-player-row{grid-template-columns:26px 32px minmax(0,1fr) 38px 50px;gap:5px}.kombat-rating{font-size:21px}.kombat-hero-copy{max-width:68%}.kombat-art-placeholder{right:8px;width:27%;font-size:7px}}
 @media(prefers-reduced-motion:reduce){.kombat-shell *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+
+/* Dedicated Kombat bottom navigation: independent from Billiards tabs */
+@media(max-width:760px){
+  .site-mobile-bottom.kombat-mobile-bottom{grid-template-columns:repeat(4,minmax(0,1fr))!important;background:#0D0B0B!important;border-top:1px solid #3A2C2C!important}
+  .site-mobile-bottom.kombat-mobile-bottom>a{color:#A8A0A0!important}
+  .site-mobile-bottom.kombat-mobile-bottom>a.active{color:#FF5A4D!important}
+  .site-mobile-bottom.kombat-mobile-bottom>a>svg{width:21px!important;height:21px!important}
+}
