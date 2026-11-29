@@ -19,8 +19,9 @@ export default function KombatPageShell({ children, active, title = "KOMBAT" }: 
     activeLink.current?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   }, [active]);
 
-  return <main className="shell redesign-shell kombat-shell kombat-character-shell">
+  return <>
     <SiteNavigation mode="kombat" />
+    <main className="shell redesign-shell kombat-shell kombat-character-shell">
     <header className="kombat-character-header">
       <Link href="/?game=mortal-kombat" className="kombat-header-icon" aria-label="Back to Kombat Arena">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 7-7m-7 7 7 7" /></svg>
@@ -40,5 +41,6 @@ export default function KombatPageShell({ children, active, title = "KOMBAT" }: 
       >{section.label}</Link>)}
     </nav>
     {children}
-  </main>;
+    </main>
+  </>;
 }
