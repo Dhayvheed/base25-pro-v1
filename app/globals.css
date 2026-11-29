@@ -1512,3 +1512,5 @@
   .site-mobile-bottom.kombat-mobile-bottom>a.active{color:#FF5A4D!important}
   .site-mobile-bottom.kombat-mobile-bottom>a>svg{width:21px!important;height:21px!important}
 }
+
+@media(max-width:760px){.kombat-character-shell .site-mobile-bottom.kombat-mobile-bottom{display:flex!important;grid-template-columns:none!important;justify-content:space-around!important}}
