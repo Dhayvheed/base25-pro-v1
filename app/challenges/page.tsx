@@ -47,6 +47,8 @@ export default function ChallengesPage() {
     const own = Array.isArray(mine) ? mine[0] : mine;
     if (mineError || !own?.id) { setMessage("Log in with your linked BASE25 player account to use challenges."); setLoading(false); return; }
     setPlayerId(own.id);
+    const opponentFromProfile = new URLSearchParams(window.location.search).get("opponent");
+    if (opponentFromProfile && opponentFromProfile !== own.id) setSelected(opponentFromProfile);
     const [challengeResult, playerResult] = await Promise.all([
       supabase.from("player_challenges")
         .select("id,challenger_player_id,challenged_player_id,status,created_at,responded_at,accepted_at,expires_at,completed_at,official_match_id,challenger:players!player_challenges_challenger_player_id_fkey(id,username,player_code),challenged:players!player_challenges_challenged_player_id_fkey(id,username,player_code),official_match:matches!player_challenges_official_match_id_fkey(id,played_at)")
