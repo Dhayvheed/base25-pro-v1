@@ -55,6 +55,13 @@ begin
   if not exists (select 1 from public.players p where p.id = p_opponent_player_id and p.account_status = 'active' and p.designation = 'regular') then
     raise exception 'That player cannot receive challenges';
   end if;
+  update public.player_challenges
+  set status='expired'
+  where status='pending' and expires_at <= now()
+    and (
+      (challenger_player_id=v_player_id and challenged_player_id=p_opponent_player_id)
+      or (challenger_player_id=p_opponent_player_id and challenged_player_id=v_player_id)
+    );
   insert into public.player_challenges(challenger_player_id, challenged_player_id)
   values (v_player_id, p_opponent_player_id)
   returning id into v_challenge_id;
