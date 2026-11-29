@@ -171,7 +171,9 @@ begin
   where id=v_challenge_id;
   return true;
 end;
-$$;revoke all on public.player_challenges from anon, authenticated;
+$;
+
+revoke all on public.player_challenges from anon, authenticated;
 grant select on public.player_challenges to authenticated;
 revoke all on function public.create_player_challenge(uuid) from public, anon;
 revoke all on function public.respond_to_player_challenge(uuid, boolean) from public, anon;
