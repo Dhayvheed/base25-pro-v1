@@ -111,6 +111,7 @@ declare
 begin
   if auth.uid() is null then raise exception 'Sign-in required'; end if;
   select l.player_id into v_player_id from private.player_account_links l where l.user_id=auth.uid() limit 1;
+  if v_player_id is null then raise exception 'Player profile not linked'; end if;
   select * into v_challenge from public.player_challenges where id=p_challenge_id for update;
   if not found or v_challenge.challenger_player_id <> v_player_id then raise exception 'Challenge not found'; end if;
   if v_challenge.status <> 'pending' then raise exception 'Only pending challenges can be cancelled'; end if;
