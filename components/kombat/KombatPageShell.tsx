@@ -10,7 +10,7 @@ const sections: Array<{ key: Section; label: string; href: string }> = [
   { key: "characters", label: "Characters", href: "/kombat/characters" },
   { key: "matches", label: "Matches", href: "/kombat/coming-soon/matches" },
   { key: "rivalries", label: "Rivalries", href: "/kombat/rivalries" },
-  { key: "hall", label: "Hall of Fame", href: "/kombat/coming-soon/hall-of-fame" },
+  { key: "hall", label: "Hall of Fame", href: "/kombat/hall-of-fame" },
 ];
 
 export default function KombatPageShell({ children, active, title = "KOMBAT" }: { children: React.ReactNode; active: Section; title?: string }) {
