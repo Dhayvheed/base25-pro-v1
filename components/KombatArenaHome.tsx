@@ -8,14 +8,14 @@ import { supabase } from "@/lib/supabase";
 type Account = { signedIn: boolean; authReady: boolean; profile: any; accountName: string };
 type Rating = { player_id: string; all_time_elo: number; ranked_wins: number; ranked_losses: number };
 type Player = { id: string; username: string; photo_url: string | null };
-type Fighter = { id: string; name: string; slug: string; tile_color: string | null; image_src: string | null };
+type Fighter = { id: string; name: string; slug: string; tile_color: string | null; image_url: string | null };
 type KombatMatch = {
   id: string; player_one_id: string; player_two_id: string; fighter_one_id: string; fighter_two_id: string;
   winner_id: string; player_one_score: number; player_two_score: number; match_format: string;
   match_type: "ranked" | "casual"; published_at: string;
 };
 type PublicConfig = { pot_mode: "live" | "fixed" | "soon"; fixed_pot_amount: number | null; pot_per_ranked_match: number | null };
-type ArenaData = { ratings: Rating[]; players: Map<string, Player>; fighters: Map<string, Fighter>; matches: KombatMatch[]; config: PublicConfig | null; livePotAmount: number; loading: boolean };
+type ArenaData = { ratings: Rating[]; players: Map<string, Player>; fighters: Map<string, Fighter>; matches: KombatMatch[]; loading: boolean };
 
 function EmptyState({ children }: { children: React.ReactNode }) {
   return <p className="kombat-empty-state">{children}</p>;
@@ -28,7 +28,7 @@ function money(value: number) {
 function FighterTile({ fighter }: { fighter?: Fighter }) {
   if (!fighter) return <span className="kombat-fighter"><b>?</b></span>;
   return <span className={"kombat-fighter kombat-fighter-" + fighter.slug.replace(/-/g, "")} style={fighter.tile_color ? { background: fighter.tile_color } : undefined}>
-    {fighter.image_src ? <img src={fighter.image_src} alt={fighter.name} /> : <b>{fighter.name.slice(0, 1).toUpperCase()}</b>}
+    {fighter.image_url ? <img src={fighter.image_url} alt={fighter.name} /> : <b>{fighter.name.slice(0, 1).toUpperCase()}</b>}
   </span>;
 }
 
@@ -44,7 +44,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
     const frame = window.requestAnimationFrame(resetScroll);
     return () => window.cancelAnimationFrame(frame);
   }, []);
-  const [arena, setArena] = useState<ArenaData>({ ratings: [], players: new Map(), fighters: new Map(), matches: [], config: null, livePotAmount: 0, loading: true });
+  const [arena, setArena] = useState<ArenaData>({ ratings: [], players: new Map(), fighters: new Map(), matches: [], loading: true });
   const share = async () => {
     try {
       if (navigator.share) await navigator.share({ title: "BASE25 KOMBAT ARENA", url: window.location.href });
@@ -59,21 +59,14 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
         if (active) setArena((old) => ({ ...old, loading: false }));
         return;
       }
-      const [ratingResult, matchResult, fighterResult, configResult, weekResult] = await Promise.all([
+      const [ratingResult, matchResult, fighterResult] = await Promise.all([
         supabase.from("kombat_ratings").select("player_id,all_time_elo,ranked_wins,ranked_losses").order("all_time_elo", { ascending: false }).limit(5),
         supabase.from("kombat_matches").select("id,player_one_id,player_two_id,fighter_one_id,fighter_two_id,winner_id,player_one_score,player_two_score,match_format,match_type,published_at").eq("status", "published").not("published_at", "is", null).is("voided_at", null).order("published_at", { ascending: false }).limit(5),
-        supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src").eq("enabled", true).order("sort_order", { ascending: true }),
-        supabase.from("kombat_public_config").select("pot_mode,fixed_pot_amount,pot_per_ranked_match").maybeSingle(),
-        supabase.from("kombat_weeks").select("id").eq("status", "open").order("starts_at", { ascending: false }).limit(1).maybeSingle()
+        supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_url").eq("enabled", true).order("sort_order", { ascending: true })
       ]);
       if (!active) return;
       const ratings = (ratingResult.data || []) as Rating[];
       const matches = (matchResult.data || []) as KombatMatch[];
-      let livePotAmount = 0;
-      if (!weekResult.error && weekResult.data?.id) {
-        const potResult = await supabase.from("kombat_matches").select("pot_contribution").eq("week_id", weekResult.data.id).eq("match_type", "ranked").eq("is_final", false).not("published_at", "is", null).is("voided_at", null);
-        if (!potResult.error) livePotAmount = (potResult.data || []).reduce((total, row) => total + Number(row.pot_contribution || 0), 0);
-      }
       const fighters = new Map(((fighterResult.data || []) as Fighter[]).map((fighter) => [fighter.id, fighter]));
       const ids = [...new Set([...ratings.map((row) => row.player_id), ...matches.flatMap((row) => [row.player_one_id, row.player_two_id])])];
       let players = new Map<string, Player>();
@@ -87,8 +80,6 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
         players,
         fighters: fighterResult.error ? new Map() : fighters,
         matches: matchResult.error ? [] : matches,
-        config: configResult.error ? null : (configResult.data as PublicConfig | null),
-        livePotAmount,
         loading: false
       });
     }
@@ -99,15 +90,11 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
 
   const leader = arena.ratings[0];
   const leaderPlayer = leader ? arena.players.get(leader.player_id) : undefined;
-  const potAmount = arena.config?.pot_mode === "fixed"
-    ? Number(arena.config.fixed_pot_amount || 0)
-    : arena.config?.pot_mode === "live"
-      ? arena.livePotAmount
-      : null;
+  const potAmount = null;
 
   return (
     <main className="shell redesign-shell kombat-shell">
-      <SiteNavigation onHomeAccountChange={setAccount}  />
+      <SiteNavigation onHomeAccountChange={setAccount} mode="kombat" />
       <header className="home-header">
         <a href="/" className="home-header-brand"><span className="home-header-ball">8</span><strong>BASE25 <b>PRO</b></strong></a>
         <div className="home-header-actions">
@@ -151,7 +138,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
         <section className="kombat-card kombat-king">
           <div className="kombat-avatar">{leaderPlayer?.username?.slice(0, 1).toUpperCase() || "♛"}</div>
           <div className="kombat-king-copy">
-            <div className="kombat-label">KING OF THE ARENA · THIS WEEK</div>
+            <div className="kombat-label">KING OF THE ARENA · ALL TIME</div>
             <strong>{arena.loading ? "LOADING..." : leaderPlayer?.username || "NO CHAMPION YET"}</strong>
             <span>{leader ? `${leader.ranked_wins} W · ${leader.ranked_losses} L` : "Play ranked matches to claim the throne."}</span>
           </div>
@@ -161,9 +148,9 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
         <section className="kombat-card kombat-pot">
           <div className="kombat-pot-crown">♛</div>
           <h2>KOMBAT POT</h2>
-          <div className="kombat-pot-status">{arena.config?.pot_mode === "live" ? "LIVE CONTRIBUTIONS" : arena.config?.pot_mode === "fixed" ? "WEEKLY PRIZE" : "COMING SOON"}</div>
+          <div className="kombat-pot-status">COMING SOON</div>
           <strong className={potAmount === null ? "is-steel" : ""}>{potAmount === null ? "OPENS SOON" : money(potAmount)}</strong>
-          <p>{arena.config?.pot_mode === "live" ? "Built from eligible ranked matches this week." : arena.config?.pot_mode === "fixed" ? "Weekly amount set by BASE25." : "The Kombat prize pool will be activated by BASE25."}</p>
+          <p>The Kombat prize pool is not configured in the current database yet.</p>
           <Link href="/how-it-works">How KOMBAT works →</Link>
         </section>
 
@@ -183,7 +170,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
 
         <section className="kombat-card kombat-section">
           <div className="kombat-section-head">
-            <div><div className="kombat-label">WEEKLY LEADERBOARD</div><h2>TOP FIGHTERS</h2></div>
+            <div><div className="kombat-label">ALL-TIME LEADERBOARD</div><h2>TOP FIGHTERS</h2></div>
             <span className="kombat-tag ranked">{arena.loading ? "LOADING" : arena.ratings.length ? "RANKED" : "AWAITING MATCHES"}</span>
           </div>
           {arena.ratings.length ? arena.ratings.map((rating, index) => {
@@ -210,7 +197,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
               <div className="kombat-fighter-side right"><span><b className={match.winner_id === match.player_two_id ? "winner" : ""}>{two?.username || "FIGHTER"}</b><small>{match.match_type.toUpperCase()} · {match.match_format.toUpperCase()}</small></span><FighterTile fighter={arena.fighters.get(match.fighter_two_id)} /></div>
             </div>;
           }) : <EmptyState>{arena.loading ? "Loading recent fights..." : "No Kombat fights have been recorded yet. Billiards and FIFA results are kept separate."}</EmptyState>}
-          <Link className="kombat-text-link" href="/competition?game=mortal-kombat">VIEW ALL MATCHES →</Link>
+          <Link className="kombat-text-link" href="/kombat/coming-soon/matches">VIEW ALL MATCHES →</Link>
         </section>
 
         <section className="kombat-card kombat-character" id="characters">
