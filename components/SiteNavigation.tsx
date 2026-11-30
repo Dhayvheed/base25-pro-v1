@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 function MenuIcon({ name }: { name: string }) {
@@ -34,6 +34,7 @@ const competitionLinks = [
 
 export default function SiteNavigation({ onHomeAccountChange, mode = "billiards" }: { onHomeAccountChange?: (value: { signedIn:boolean; authReady:boolean; profile:any; accountName:string }) => void; mode?: "billiards" | "kombat" } = {}) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [competitionOpen, setCompetitionOpen] = useState(true);
@@ -122,6 +123,7 @@ export default function SiteNavigation({ onHomeAccountChange, mode = "billiards"
   const isPlayersPage = (pathname === "/players" || pathname.startsWith("/players/")) && !ownPublicProfile;
   const isStaff = Boolean(staffRole);
   const isKombatMode = mode === "kombat";
+  const isFifaMode = searchParams.get("game") === "fifa";
   const brand = (drawer = false) => <Link className="site-brand" href="/" aria-label="BASE25 PRO home" tabIndex={!drawer || open ? 0 : -1}>
     <span className="site-brand-mark">8</span>
     <span className="site-brand-copy"><strong>BASE<span>25</span> <em>PRO</em></strong><small>The Official Billiards Competition</small>
@@ -199,8 +201,8 @@ export default function SiteNavigation({ onHomeAccountChange, mode = "billiards"
         <section className="menu-v2-game-switch" aria-label="Choose competition">
           <div className="menu-v2-section-label">GAME</div>
           <div className="menu-v2-game-options">
-            <Link className={!isKombatMode && !pathname.startsWith("/fifa") ? "active" : ""} href="/" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Billiards</Link>
-            <Link className={pathname.startsWith("/fifa") ? "active" : ""} href="/?game=fifa" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>FIFA</Link>
+            <Link className={!isKombatMode && !isFifaMode ? "active" : ""} href="/" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Billiards</Link>
+            <Link className={isFifaMode ? "active" : ""} href="/?game=fifa" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>FIFA</Link>
             <Link className={isKombatMode ? "active" : ""} href="/?game=mortal-kombat" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Mortal Kombat</Link>
           </div>
           <p>The menu below follows the game you pick.</p>
@@ -241,10 +243,7 @@ export default function SiteNavigation({ onHomeAccountChange, mode = "billiards"
         {signedIn && authReady && <button type="button" className="menu-v2-logout" onClick={handleSignOut} disabled={signingOut} tabIndex={open ? 0 : -1}>{signingOut ? "Signing out…" : <><MenuIcon name="logout" /> <span>Log out</span></>}</button>}
         {isKombatMode ? <>
           <Link className="menu-v2-admin" href="/admin" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Admin / staff access <span>→</span></Link>
-          {isStaff && <>
-            <Link className="menu-v2-admin" href="/admin?workspace=kombat" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Kombat desk <span>→</span></Link>
-            <Link className="menu-v2-admin" href="/admin?workspace=kombat&section=match" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>＋ Record Kombat match <span>→</span></Link>
-          </>}
+
         </> : <Link className="menu-v2-admin" href="/admin" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Admin / staff access <span>→</span></Link>}
         <div className="menu-v2-tagline">COMPETITION · PERFORMANCE · LEGACY</div>
       </div>
