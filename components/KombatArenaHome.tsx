@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
-import SiteNavigation from "@/components/SiteNavigation";
+import KombatNavigation from "@/components/kombat/KombatNavigation";
 import { supabase } from "@/lib/supabase";
 
 type Account = { signedIn: boolean; authReady: boolean; profile: any; accountName: string };
@@ -107,7 +107,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
 
   return (
     <main className="shell redesign-shell kombat-shell">
-      <SiteNavigation onHomeAccountChange={setAccount}  />
+      
       <header className="home-header">
         <a href="/" className="home-header-brand"><span className="home-header-ball">8</span><strong>BASE25 <b>PRO</b></strong></a>
         <div className="home-header-actions">
@@ -210,7 +210,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
               <div className="kombat-fighter-side right"><span><b className={match.winner_id === match.player_two_id ? "winner" : ""}>{two?.username || "FIGHTER"}</b><small>{match.match_type.toUpperCase()} · {match.match_format.toUpperCase()}</small></span><FighterTile fighter={arena.fighters.get(match.fighter_two_id)} /></div>
             </div>;
           }) : <EmptyState>{arena.loading ? "Loading recent fights..." : "No Kombat fights have been recorded yet. Billiards and FIFA results are kept separate."}</EmptyState>}
-          <Link className="kombat-text-link" href="/competition?game=mortal-kombat">VIEW ALL MATCHES →</Link>
+          <Link className="kombat-text-link" href="/kombat/coming-soon/matches">VIEW ALL MATCHES →</Link>
         </section>
 
         <section className="kombat-card kombat-character" id="characters">
@@ -222,7 +222,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
         <section className="kombat-card kombat-rivalry">
           <div className="kombat-section-head"><div className="kombat-label">RIVALRIES</div><span className="kombat-tag heated">TO BE DECIDED</span></div>
           <EmptyState>Rivalries appear after players have faced each other at least three times.</EmptyState>
-          <Link className="kombat-text-link" href="/competition?game=mortal-kombat#rivalries">ALL RIVALRIES →</Link>
+          <Link className="kombat-text-link" href="/kombat/rivalries">ALL RIVALRIES →</Link>
         </section>
       </div>
     </main>
