@@ -1139,7 +1139,7 @@
 .home-header-brand small{display:block;margin-top:3px;color:#9aa69f;font-size:9px;white-space:nowrap}
 .home-header-actions{display:flex;align-items:center;gap:9px}
 .home-header-bell,.home-header-avatar,.home-header-login{width:44px;height:44px;display:grid;place-items:center;border-radius:14px}
-.home-header-bell{border:1px solid #2b3a31;color:#c8f169;font-size:22px}
+.home-header-bell{position:relative;border:1px solid #2b3a31;color:#c8f169;font-size:22px}\n.home-header-bell-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;border:2px solid #070d09;border-radius:999px;background:#c5f36a;color:#10170e;font-size:9px;font-weight:900;line-height:1}
 .home-header-avatar{overflow:hidden;border:2px solid #c8f169;border-radius:50%;background:#14251a;color:#c8f169;font-weight:850}
 .home-header-avatar img{width:100%;height:100%;object-fit:cover}
 .home-header-login{width:auto;min-width:82px;padding:0 16px;background:#c8f169;color:#0a0e0c;font-weight:850}
