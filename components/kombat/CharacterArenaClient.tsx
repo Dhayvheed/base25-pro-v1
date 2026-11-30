@@ -39,7 +39,7 @@ export default function CharacterArenaClient() {
     setLoading(true);setError("");
     if(!supabase){setError("Kombat records are temporarily unavailable. Please try again.");setLoading(false);return;}
     const [fighterResult,matchResult]=await Promise.all([
-      supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src,enabled,sort_order").eq("enabled",true).order("sort_order",{ascending:true}),
+      supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src:image_url,enabled,sort_order").eq("enabled",true).order("sort_order",{ascending:true}),
       supabase.from("kombat_matches").select("fighter_one_id,fighter_two_id,player_one_id,player_two_id,winner_id,match_type,published_at,voided_at").eq("match_type","ranked").not("published_at","is",null).is("voided_at",null),
     ]);
     const fighterTableMissing=isMissingKombatTable(fighterResult.error);
@@ -87,7 +87,7 @@ export default function CharacterArenaClient() {
     :error?<div className="character-arena-state character-arena-error" role="alert"><strong>ARENA UNAVAILABLE</strong><p>{error}</p><button type="button" onClick={()=>setRetryToken(v=>v+1)}>Retry</button></div>
     :filtered.length===0?<div className="character-arena-state"><strong>{query.trim()?"NO FIGHTERS MATCH YOUR SEARCH":"NO ENABLED FIGHTERS YET"}</strong>{query.trim()&&<button type="button" onClick={()=>setQuery("")}>Clear search</button>}</div>
     :<><div className="character-arena-grid">{shown.map(f=><KombatCard className={"character-arena-card"+(selected.includes(f.slug)?" is-selected":"")} key={f.id}>
-      <Link href={"/kombat/characters/"+f.slug} className="character-arena-card-link" aria-label={"View "+f.name+" details"}><FighterTile slug={f.slug} name={f.name} imageSrc={f.image_src}/>
+      <Link href={"/kombat/characters/"+f.slug} className="character-arena-card-link" aria-label={"View "+f.name+" details"}><FighterTile slug={f.slug} name={f.name} imageSrc={f.image_src:image_url}/>
        <div className="character-arena-card-info"><strong className="character-arena-name">{f.name}</strong><div className="character-arena-stats"><div><b>{f.performance.winRate===null?"—":Math.round(f.performance.winRate)+"%"}</b><small>WIN RATE</small></div><div className="character-arena-matches"><b>{f.performance.rankedMatches?f.performance.rankedMatches.toLocaleString("en-NG"):"—"}</b><small>MATCHES</small></div></div>
         <div className="character-arena-pick-label">PICKED {f.performance.pickRate===null?"—":Math.round(f.performance.pickRate)+"%"}</div><div className="character-arena-pick-track"><span style={{width:f.performance.pickRate===null||maxPickRate===0?"0%":(f.performance.pickRate/maxPickRate*100)+"%"}}/></div>
        </div>
@@ -96,6 +96,6 @@ export default function CharacterArenaClient() {
       <label className="character-arena-select"><input type="checkbox" checked={selected.includes(f.slug)} onChange={e=>toggleSelected(f.slug,e.target.checked)} aria-label={"Select "+f.name+" for comparison"}/><span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3 8 3.2 3.2L13 4.5"/></svg></span></label>
      </KombatCard>)}</div>{filtered.length>shown.length&&<button className="character-arena-load-more" type="button" onClick={()=>setVisibleCount(v=>v+20)}>Load more fighters</button>}</>}
     <p className="character-arena-note">Showing the 8 featured fighters until the Kombat roster is connected. Match statistics stay blank until official ranked records are available. Tier needs at least 10 ranked matches.</p>
-    {chosen.length>0&&<aside className="character-arena-compare-bar" aria-label="Selected fighters"><div className="character-arena-compare-tiles">{chosen.map(f=><FighterTile key={f.id} slug={f.slug} name={f.name} imageSrc={f.image_src} size="compare"/>)}</div><div className="character-arena-compare-copy"><strong>{chosen.length} {chosen.length===1?"fighter":"fighters"} selected</strong><small>{chosen.length===2?chosen[0].name+" VS "+chosen[1].name:"Pick one more to compare"}</small></div><button type="button" onClick={compare} disabled={chosen.length!==2}>COMPARE</button></aside>}
+    {chosen.length>0&&<aside className="character-arena-compare-bar" aria-label="Selected fighters"><div className="character-arena-compare-tiles">{chosen.map(f=><FighterTile key={f.id} slug={f.slug} name={f.name} imageSrc={f.image_src:image_url} size="compare"/>)}</div><div className="character-arena-compare-copy"><strong>{chosen.length} {chosen.length===1?"fighter":"fighters"} selected</strong><small>{chosen.length===2?chosen[0].name+" VS "+chosen[1].name:"Pick one more to compare"}</small></div><button type="button" onClick={compare} disabled={chosen.length!==2}>COMPARE</button></aside>}
   </div>;
 }
