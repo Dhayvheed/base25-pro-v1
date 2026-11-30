@@ -69,8 +69,10 @@ export default function ChallengesPage() {
       const { data: { session } } = await supabase!.auth.getSession();
       if (!active) return;
       if (!session?.user) {
-        setRows([]);
-        setMessage("Log in with your linked BASE25 player account to view notifications.");
+        setPlayerId("");
+        setChallenges([]);
+        setPlayers([]);
+        setMessage("Log in with your linked BASE25 player account to use challenges.");
         setLoading(false);
         return;
       }
@@ -84,8 +86,10 @@ export default function ChallengesPage() {
         setLoading(true);
         window.setTimeout(() => { if (active) void load(); }, 0);
       } else {
-        setRows([]);
-        setMessage("Log in with your linked BASE25 player account to view notifications.");
+        setPlayerId("");
+        setChallenges([]);
+        setPlayers([]);
+        setMessage("Log in with your linked BASE25 player account to use challenges.");
         setLoading(false);
       }
     });
