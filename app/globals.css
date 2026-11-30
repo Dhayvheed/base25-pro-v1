@@ -1514,3 +1514,20 @@
 }
 
 @media(max-width:760px){.kombat-character-shell .site-mobile-bottom.kombat-mobile-bottom{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;justify-content:stretch!important;align-items:stretch!important;width:100%!important;box-sizing:border-box!important;left:0!important;right:0!important}}
+
+
+/* Game-aware navigation inside the mobile drawer */
+.menu-v2-game-switch{margin:0 0 4px}
+.menu-v2-game-switch .menu-v2-section-label{margin-top:18px}
+.menu-v2-game-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 18px}
+.menu-v2-game-options a{min-height:48px;display:flex;align-items:center;justify-content:center;padding:7px 8px;border:1px solid #344139;border-radius:14px;color:#c5cec8;font-size:13px;font-weight:750;text-align:center;line-height:1.2}
+.menu-v2-game-options a.active{border-color:#c8f169;background:rgba(200,241,105,.09);color:#c8f169}
+.menu-v2-game-switch p{margin:9px 18px 0;color:#9aa69f;font-size:12px;line-height:1.5}
+.menu-v2-nav .menu-v2-kombat-toggle{border-color:#63352f;background:rgba(108,39,32,.18);color:#ff746b}
+.menu-v2-nav .menu-v2-kombat-toggle>span{color:#ff746b}
+.menu-v2-kombat-toggle i{color:#ff746b!important}
+.menu-v2-nav .menu-v2-subnav:has(a[href^="/kombat"]) {border-left-color:#713a35}
+.menu-v2-nav .menu-v2-subnav a.active{background:rgba(255,105,96,.12);color:#ff746b}
+.menu-v2-nav .menu-v2-subnav a.active>span{color:#ff746b}
+.menu-v2-footer .menu-v2-admin{min-height:44px}
+@media(max-width:390px){.menu-v2-game-options{gap:5px;margin-left:14px;margin-right:14px}.menu-v2-game-options a{font-size:11px;padding:6px 4px}}
