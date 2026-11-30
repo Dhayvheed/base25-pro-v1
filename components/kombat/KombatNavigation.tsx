@@ -8,7 +8,7 @@ const items: Array<{ key: Active; label: string; href: string }> = [
   { key: "arena", label: "Arena", href: "/?game=mortal-kombat" },
   { key: "leaderboard", label: "Ranks", href: "/kombat/leaderboard" },
   { key: "characters", label: "Fighters", href: "/kombat/characters" },
-  { key: "matches", label: "Matches", href: "/kombat/coming-soon/matches" },
+  { key: "matches", label: "Matches", href: "/kombat/matches" },
   { key: "rivalries", label: "Rivals", href: "/kombat/rivalries" },
   { key: "hall", label: "Hall", href: "/kombat/hall-of-fame" },
 ];
