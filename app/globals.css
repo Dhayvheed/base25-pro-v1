@@ -1424,3 +1424,30 @@
 .home-simple .home-v2-champion-sun>span{display:none!important;}
 
 .home-simple .home-simple-tags .second-chance-tag,.home-v2-designation-tag.is-second-chance{border:1px solid #c8f169;background:rgba(200,241,105,.12);color:#d9ff91;font-style:normal;font-weight:800;}
+
+
+/* Challenges page compact header: scoped to /challenges only */
+@media(max-width:760px){
+  body:has(.challenge-page) .site-header.challenges-site-header{height:58px!important;min-height:58px!important;margin:0 -12px!important;padding:0 12px!important;display:flex!important;flex-direction:row!important;align-items:center!important;border-bottom:0!important}
+  body:has(.challenge-page) .challenges-site-header .site-brand{gap:8px}
+  body:has(.challenge-page) .challenges-site-header .site-brand-mark{width:38px;height:38px;flex-basis:38px;font-size:16px}
+  body:has(.challenge-page) .challenges-site-header .site-brand-copy strong{font-size:20px}
+  body:has(.challenge-page) .challenges-site-header .site-brand-copy small,body:has(.challenge-page) .challenges-site-header .site-account-identity{display:none}
+  body:has(.challenge-page) .challenges-site-header .site-header-actions{gap:9px}
+  body:has(.challenge-page) .challenges-site-header .site-menu-button{display:flex;width:42px;height:42px;margin:0;border-radius:12px}
+  body:has(.challenge-page) .challenges-header-login{min-height:42px;display:inline-flex;align-items:center;justify-content:center;padding:0 17px;border:1px solid #C8F169;border-radius:13px;background:#C8F169;color:#0A0E0C;font-weight:800;font-size:13px;text-decoration:none}
+  body:has(.challenge-page) .challenges-header-avatar{width:40px;height:40px;display:grid;place-items:center;border:2px solid #C8F169;border-radius:50%;background:#101512;color:#C8F169;font-size:15px;font-weight:800;text-decoration:none}
+  body:has(.challenge-page) .site-mobile-bottom{padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:761px){
+  body:has(.challenge-page) .site-header.challenges-site-header{height:68px}
+  body:has(.challenge-page) .challenges-site-header .site-desktop-nav{display:none}
+  body:has(.challenge-page) .challenges-site-header .site-menu-button{display:flex}
+  body:has(.challenge-page) .challenges-site-header .site-brand-copy small{display:none}
+}
+body:has(.challenge-page) .site-mobile-bottom{z-index:1000}
+body:has(.challenge-page) .challenge-page{background:radial-gradient(ellipse at 100% 0%,rgba(18,82,42,.16),transparent 34%)}
+body:has(.challenge-page) .challenge-page button{font-family:inherit}
+body:has(.challenge-page) .achievement-card{font-family:inherit}
+body:has(.challenge-page) .achievement-card:hover{border-color:#2F6B45}
+body:has(.challenge-page) .achievement-card:focus-visible{outline:2px solid #C8F169;outline-offset:3px}
