@@ -1,8 +1,9 @@
-import { type NextRequest } from "next/server";
-import { refreshKombatSession } from "@/lib/supabase/kombat-proxy";
+import { NextResponse, type NextRequest } from "next/server";
 
-export async function middleware(request: NextRequest) {
-  return refreshKombatSession(request);
+// Kombat admin access is verified by the protected admin page and its server-backed staff RPC.
+// Keep middleware free of Supabase packages so it remains compatible with the Edge Runtime.
+export function middleware(_request: NextRequest) {
+  return NextResponse.next();
 }
 
 export const config = {
