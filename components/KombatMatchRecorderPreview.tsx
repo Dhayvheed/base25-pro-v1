@@ -6,8 +6,6 @@ import { supabase } from "@/lib/supabase";
 type PlayerOption={id:string;username:string;full_name:string;player_code:string};
 type FighterOption={id:string;name:string;enabled:boolean;sort_order:number;slug?:string;tile_color?:string|null;source?:"database"|"catalog"};
 type FighterMatch={player_one_id:string;player_two_id:string;fighter_one_id:string|null;fighter_two_id:string|null;match_type:string|null;published_at:string|null;voided_at:string|null;played_at:string|null;created_at:string|null};
-const MK11_ROSTER=["Shao Kahn","Frost","Johnny Cage","Sonya Blade","Cassie Cage","Jax Briggs","Scorpion","Noob Saibot","Baraka","Raiden","Jacqui Briggs","Sub-Zero","Kano","Kabal","Liu Kang","Kitana","Kung Lao","Jade","Skarlet","Erron Black","D'Vorah","Kotal Kahn","Geras","Kollector","Cetrion","Shang Tsung","Nightwolf","Terminator T-800","Sindel","The Joker","Spawn","Fujin","Sheeva","RoboCop","Mileena","Rain","Rambo"];
-const CATALOG_FIGHTERS: FighterOption[]=MK11_ROSTER.map((name,index)=>({id:"catalog-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),name,enabled:true,sort_order:index,source:"catalog"}));
 type Rating={player_id:string;all_time_elo:number;ranked_wins:number;ranked_losses:number};
 type Step=1|2|3|4;
 type Game={winnerId:string;roundOne:string;roundTwo:string};
@@ -46,7 +44,7 @@ export default function KombatMatchRecorderPreview({players,onBack}:Props){
   ]);
   if(!live)return;
   if(!f.error&&Array.isArray(f.data)&&f.data.length){setFighters((f.data as FighterOption[]).map(x=>({...x,source:"database"})));setRosterSource("database");}
-  else {setFighters(CATALOG_FIGHTERS);setRosterSource("catalog");}
+  else {setFighters([]);setRosterSource("catalog");}
   if(!r.error)setRatings(Object.fromEntries(((r.data||[]) as Rating[]).map(x=>[x.player_id,x])));
   if(!m.error)setRankedMatches((m.data||[]) as FighterMatch[]);
   setLoadingRoster(false);
@@ -108,10 +106,10 @@ export default function KombatMatchRecorderPreview({players,onBack}:Props){
    {activeHasHistory&&<div className="kr-recent"><div className="kr-recent-head">{name(activePlayerId).toUpperCase()}'S RECENT</div><div className="kr-recent-list">{activeRecent.map(f=><button key={f.id} onClick={()=>{fighterFor===1?setFighterOne(f.id):setFighterTwo(f.id);setSearch("");}}><span>{initials(f.name)}</span><b>{f.name}</b>{activeMain?.id===f.id&&<i>★ MAIN</i>}</button>)}</div></div>}
    <div className="kr-search"><span>⌕</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search all 37 fighters"/></div>
    {!search.trim()&&<div className="kr-featured-label">FEATURED FIGHTERS <small>{rankedMatches.length?"MOST USED · RANKED MATCHES":"STARTING ROSTER"}</small></div>}
-   {loadingRoster?<p className="kr-empty">Loading fighter roster…</p>:<div className="kr-fighter-grid">{matchingFighters.map((f,index)=>{const isP1=fighterOne===f.id,isP2=fighterTwo===f.id;const tierMatches=rankedMatches.filter(m=>(m.player_one_id===activePlayerId&&m.fighter_one_id===f.id)||(m.player_two_id===activePlayerId&&m.fighter_two_id===f.id));return <button key={f.id} className={`kr-fighter-card tone-${(f.sort_order??index)%12} ${isP1||isP2?"chosen":""}`} onClick={()=>{if(fighterFor===1)setFighterOne(f.id);else setFighterTwo(f.id);setSearch("");if(fighterFor===1)setFighterFor(2);}}><span className="kr-fighter-art">{initials(f.name)}</span><span className="kr-fighter-meta"><b>{f.name}</b><small>{tierMatches.length<10?"NEW":""}</small></span>{(isP1||isP2)&&<em>{isP1&&isP2?"P1 · P2":isP1?"P1":"P2"}</em>}{activeMain?.id===f.id&&<i>☆</i>}</button>})}</div>}
+   {loadingRoster?<p className="kr-empty">Loading fighter roster…</p>:fighters.length===0?<p className="kr-empty">The official Kombat fighter roster could not be loaded. Match publishing is disabled until the real roster is available.</p>:<div className="kr-fighter-grid">{matchingFighters.map((f,index)=>{const isP1=fighterOne===f.id,isP2=fighterTwo===f.id;const tierMatches=rankedMatches.filter(m=>(m.player_one_id===activePlayerId&&m.fighter_one_id===f.id)||(m.player_two_id===activePlayerId&&m.fighter_two_id===f.id));return <button key={f.id} className={`kr-fighter-card tone-${(f.sort_order??index)%12} ${isP1||isP2?"chosen":""}`} onClick={()=>{if(fighterFor===1)setFighterOne(f.id);else setFighterTwo(f.id);setSearch("");if(fighterFor===1)setFighterFor(2);}}><span className="kr-fighter-art">{initials(f.name)}</span><span className="kr-fighter-meta"><b>{f.name}</b><small>{tierMatches.length<10?"NEW":""}</small></span>{(isP1||isP2)&&<em>{isP1&&isP2?"P1 · P2":isP1?"P1":"P2"}</em>}{activeMain?.id===f.id&&<i>☆</i>}</button>})}</div>}
    {!loadingRoster&&search.trim()&&matchingFighters.length===0&&<div className="kr-empty-state">No fighters match your search. <button onClick={()=>setSearch("")}>Clear search</button></div>}
    <p className="kr-tip">Only visible fighters are listed. One fighter per player for the whole match. Tiers are BASE25 performance tiers and never change Elo.</p>
-   {rosterSource==="catalog"&&<p className="kr-roster-note">Showing the verified Mortal Kombat 11 character catalogue. The Kombat roster table is not populated yet; these catalogue entries are not database records.</p>}
+   {rosterSource==="catalog"&&<p className="kr-roster-note">No verified database roster is available. Do not record this match until the official fighter list loads.</p>}
   </section>}
   {step===3&&<section>
    <h1>TYPE AND RESULT</h1>
