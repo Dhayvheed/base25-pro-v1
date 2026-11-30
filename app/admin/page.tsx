@@ -209,12 +209,13 @@ export default function Admin() {
   useEffect(() => {
     async function checkAdmin() {
       if (!supabase || !session) return;
+      const isKombatRequest = new URLSearchParams(window.location.search).get("workspace") === "kombat";
       const { data, error } = await supabase.rpc("get_my_staff_access");
       const access = Array.isArray(data) ? data[0] : null;
       const role = access?.is_active ? access.role : null;
       setStaffRole(role === "owner" || role === "manager" || role === "attendant" ? role : null);
       if (error) setMessage(error.message);
-      if (role) {
+      if (role && !isKombatRequest) {
         refresh(); refreshMatches();
         const { data: potData, error: potError } = await supabase.rpc("get_current_kings_pot");
         if (!potError && Array.isArray(potData) && potData[0]) setKingsPot(potData[0]);
@@ -234,7 +235,7 @@ export default function Admin() {
         const todayKey = [localToday.getFullYear(), String(localToday.getMonth()+1).padStart(2,"0"), String(localToday.getDate()).padStart(2,"0")].join("-");
         setSnapshotReady(Boolean(snapshot?.snapshot_at && snapshot?.week_end === todayKey));
       }
-      if (role === "owner") { refreshStaff(); refreshPlayerAccountStatuses(); }
+      if (role === "owner" && !isKombatRequest) { refreshStaff(); refreshPlayerAccountStatuses(); }
     }
     checkAdmin();
   }, [session]);
