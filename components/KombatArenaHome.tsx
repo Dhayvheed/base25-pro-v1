@@ -6,13 +6,13 @@ import SiteNavigation from "@/components/SiteNavigation";
 import { supabase } from "@/lib/supabase";
 
 type Account = { signedIn: boolean; authReady: boolean; profile: any; accountName: string };
-type Rating = { player_id: string; weekly_rating: number; all_time_elo: number; ranked_wins: number; ranked_losses: number };
+type Rating = { player_id: string; all_time_elo: number; ranked_wins: number; ranked_losses: number };
 type Player = { id: string; username: string; photo_url: string | null };
 type Fighter = { id: string; name: string; slug: string; tile_color: string | null; image_src: string | null };
 type KombatMatch = {
   id: string; player_one_id: string; player_two_id: string; fighter_one_id: string; fighter_two_id: string;
-  winner_id: string; player_one_games_won: number; player_two_games_won: number;
-  match_type: "ranked" | "casual"; is_final: boolean; published_at: string;
+  winner_id: string; player_one_score: number; player_two_score: number; match_format: string;
+  match_type: "ranked" | "casual"; published_at: string;
 };
 type PublicConfig = { pot_mode: "live" | "fixed" | "soon"; fixed_pot_amount: number | null; pot_per_ranked_match: number | null };
 type ArenaData = { ratings: Rating[]; players: Map<string, Player>; fighters: Map<string, Fighter>; matches: KombatMatch[]; config: PublicConfig | null; livePotAmount: number; loading: boolean };
@@ -60,8 +60,8 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
         return;
       }
       const [ratingResult, matchResult, fighterResult, configResult, weekResult] = await Promise.all([
-        supabase.from("kombat_ratings").select("player_id,weekly_rating,all_time_elo,ranked_wins,ranked_losses").order("weekly_rating", { ascending: false }).limit(5),
-        supabase.from("kombat_matches").select("id,player_one_id,player_two_id,fighter_one_id,fighter_two_id,winner_id,player_one_games_won,player_two_games_won,match_type,is_final,published_at").not("published_at", "is", null).is("voided_at", null).order("published_at", { ascending: false }).limit(5),
+        supabase.from("kombat_ratings").select("player_id,all_time_elo,ranked_wins,ranked_losses").order("all_time_elo", { ascending: false }).limit(5),
+        supabase.from("kombat_matches").select("id,player_one_id,player_two_id,fighter_one_id,fighter_two_id,winner_id,player_one_score,player_two_score,match_format,match_type,published_at").eq("status", "published").not("published_at", "is", null).is("voided_at", null).order("published_at", { ascending: false }).limit(5),
         supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src").eq("enabled", true).order("sort_order", { ascending: true }),
         supabase.from("kombat_public_config").select("pot_mode,fixed_pot_amount,pot_per_ranked_match").maybeSingle(),
         supabase.from("kombat_weeks").select("id").eq("status", "open").order("starts_at", { ascending: false }).limit(1).maybeSingle()
@@ -155,7 +155,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
             <strong>{arena.loading ? "LOADING..." : leaderPlayer?.username || "NO CHAMPION YET"}</strong>
             <span>{leader ? `${leader.ranked_wins} W · ${leader.ranked_losses} L` : "Play ranked matches to claim the throne."}</span>
           </div>
-          <div className="kombat-king-elo"><strong>{leader ? leader.weekly_rating.toLocaleString("en-NG") : "—"}</strong><small>KOMBAT ELO</small></div>
+          <div className="kombat-king-elo"><strong>{leader ? leader.all_time_elo.toLocaleString("en-NG") : "—"}</strong><small>KOMBAT ELO</small></div>
         </section>
 
         <section className="kombat-card kombat-pot">
@@ -193,7 +193,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
               <span className="kombat-avatar">{player?.photo_url ? <img src={player.photo_url} alt="" /> : player?.username?.slice(0, 1).toUpperCase() || "?"}</span>
               <span className="kombat-player-copy"><strong>{player?.username || "FIGHTER"}</strong><span>{rating.ranked_wins} W · {rating.ranked_losses} L</span></span>
               <span className="kombat-record">{rating.ranked_wins + rating.ranked_losses} M</span>
-              <strong className="kombat-rating">{rating.weekly_rating.toLocaleString("en-NG")}</strong>
+              <strong className="kombat-rating">{rating.all_time_elo.toLocaleString("en-NG")}</strong>
             </div>;
           }) : <EmptyState>{arena.loading ? "Loading Kombat standings..." : "No published Kombat matches yet. The leaderboard will populate from Kombat records only."}</EmptyState>}
           <Link className="kombat-text-link" href="/kombat/leaderboard">VIEW FULL LEADERBOARD →</Link>
@@ -205,9 +205,9 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
             const one = arena.players.get(match.player_one_id);
             const two = arena.players.get(match.player_two_id);
             return <div className="kombat-fight-row" key={match.id}>
-              <div className="kombat-fighter-side"><FighterTile fighter={arena.fighters.get(match.fighter_one_id)} /><span><b className={match.winner_id === match.player_one_id ? "winner" : ""}>{one?.username || "FIGHTER"}</b><small>{match.match_type.toUpperCase()}{match.is_final ? " · FINAL" : ""}</small></span></div>
-              <div className="kombat-fight-score"><strong>{match.player_one_games_won}–{match.player_two_games_won}</strong><span className="kombat-tag">FINAL</span></div>
-              <div className="kombat-fighter-side right"><span><b className={match.winner_id === match.player_two_id ? "winner" : ""}>{two?.username || "FIGHTER"}</b><small>{match.match_type.toUpperCase()}{match.is_final ? " · FINAL" : ""}</small></span><FighterTile fighter={arena.fighters.get(match.fighter_two_id)} /></div>
+              <div className="kombat-fighter-side"><FighterTile fighter={arena.fighters.get(match.fighter_one_id)} /><span><b className={match.winner_id === match.player_one_id ? "winner" : ""}>{one?.username || "FIGHTER"}</b><small>{match.match_type.toUpperCase()} · {match.match_format.toUpperCase()}</small></span></div>
+              <div className="kombat-fight-score"><strong>{match.player_one_score}–{match.player_two_score}</strong><span className="kombat-tag">FINAL</span></div>
+              <div className="kombat-fighter-side right"><span><b className={match.winner_id === match.player_two_id ? "winner" : ""}>{two?.username || "FIGHTER"}</b><small>{match.match_type.toUpperCase()} · {match.match_format.toUpperCase()}</small></span><FighterTile fighter={arena.fighters.get(match.fighter_two_id)} /></div>
             </div>;
           }) : <EmptyState>{arena.loading ? "Loading recent fights..." : "No Kombat fights have been recorded yet. Billiards and FIFA results are kept separate."}</EmptyState>}
           <Link className="kombat-text-link" href="/competition?game=mortal-kombat">VIEW ALL MATCHES →</Link>
