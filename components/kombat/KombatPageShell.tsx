@@ -27,9 +27,7 @@ export default function KombatPageShell({ children, active, title = "KOMBAT" }: 
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 7-7m-7 7 7 7" /></svg>
       </Link>
       <strong>{title}</strong>
-      <button type="button" className="kombat-header-icon" aria-label="Open navigation menu" onClick={() => window.dispatchEvent(new Event("base25:open-menu"))}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-      </button>
+      <Link href="/kombat/leaderboard" className="kombat-header-icon" aria-label="Open Kombat leaderboard"><span aria-hidden="true">↗</span></Link>
     </header>
     <nav className="kombat-section-menu" aria-label="Kombat sections">
       {sections.map((section) => <Link
@@ -41,6 +39,7 @@ export default function KombatPageShell({ children, active, title = "KOMBAT" }: 
       >{section.label}</Link>)}
     </nav>
     {children}
+      <KombatNavigation active={active === "players" ? "leaderboard" : active} />
     </main>
   </>;
 }
