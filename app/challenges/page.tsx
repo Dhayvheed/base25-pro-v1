@@ -130,3 +130,4 @@ export default function ChallengesPage(){
  @media(min-width:700px){.challenge-page{max-width:760px;padding-top:24px}.stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.mission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.achievement-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
  `}</style>
  </main>;
+}
