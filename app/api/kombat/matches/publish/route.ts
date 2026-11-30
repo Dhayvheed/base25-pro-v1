@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
 
     const { data: access, error: accessError } = await supabase.rpc("get_my_staff_access");
     const staff = Array.isArray(access) ? access[0] : null;
-    if (accessError || !staff?.is_active || !["owner", "manager", "attendant"].includes(staff.role)) {
+    if (accessError || !staff?.is_active || !["owner", "manager"].includes(staff.role)) {
       return NextResponse.json({ error: "You do not have permission to publish Kombat matches." }, { status: 403 });
     }
 
