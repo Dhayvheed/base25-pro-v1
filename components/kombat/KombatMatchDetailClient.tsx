@@ -21,7 +21,7 @@ const signed=(n:number)=>n>0?"+"+n:String(n);
 export default function KombatMatchDetailClient(){
  const params=useParams<{id:string}>(),id=params.id;
  const [match,setMatch]=useState<Row|null>(null),[players,setPlayers]=useState<Record<string,Player>>({}),[fighters,setFighters]=useState<KombatFighter[]>(FEATURED_ROSTER_FALLBACK);
- const [rivalry,setRivalry]=useState<number|null>(null),[loading,setLoading]=useState(true),[unavailable,setUnavailable]=useState(false),[error,setError]=useState("");
+ const [rivalry,setRivalry]=useState<number|null>(null),[games,setGames]=useState<any[]>([]),[loading,setLoading]=useState(true),[unavailable,setUnavailable]=useState(false),[error,setError]=useState("");
  useEffect(()=>{let live=true;(async()=>{
   if(!supabase){setUnavailable(true);setLoading(false);return}
   const result=await supabase.from("kombat_matches").select("*").eq("id",id).eq("status","published").not("published_at","is",null).is("voided_at",null).maybeSingle();
@@ -31,22 +31,24 @@ export default function KombatMatchDetailClient(){
   const m=result.data as Row;setMatch(m);
   const playerIds=[m.player_one_id,m.player_two_id].filter(Boolean);
   const fighterIds=[m.fighter_one_id,m.fighter_two_id].filter(Boolean);
-  const [pr,fr,rr]=await Promise.all([
+  const [pr,fr,rr,gr]=await Promise.all([
    playerIds.length?supabase.from("players").select("id,username,player_code,photo_url").in("id",playerIds):Promise.resolve({data:[],error:null}),
    fighterIds.length?supabase.from("kombat_fighters").select("id,name,slug,tile_color,enabled,sort_order").in("id",fighterIds):Promise.resolve({data:[],error:null}),
-   playerIds.length===2?supabase.from("kombat_matches").select("id").neq("id",id).or("and(player_one_id.eq."+playerIds[0]+",player_two_id.eq."+playerIds[1]+"),and(player_one_id.eq."+playerIds[1]+",player_two_id.eq."+playerIds[0]+")").is("voided_at",null):Promise.resolve({data:null,error:null})
+   playerIds.length===2?supabase.from("kombat_matches").select("id").neq("id",id).eq("match_type","ranked").eq("status","published").not("published_at","is",null).is("voided_at",null).or("and(player_one_id.eq."+playerIds[0]+",player_two_id.eq."+playerIds[1]+"),and(player_one_id.eq."+playerIds[1]+",player_two_id.eq."+playerIds[0]+")"):Promise.resolve({data:null,error:null}),
+   supabase.from("kombat_match_games").select("id,game_number,winner_id,player_one_round_score,player_two_round_score").eq("match_id",id).order("game_number",{ascending:true})
   ]);
   if(!live)return;
   const pmap:Record<string,Player>={};(pr.data||[]).forEach((p:any)=>pmap[p.id]=p);setPlayers(pmap);
   if(fr.data?.length)setFighters(fr.data as KombatFighter[]);
   if(!rr.error)setRivalry((rr.data||[]).length+1);
+  if(!gr.error)setGames(gr.data||[]);
   setLoading(false);
  })();return()=>{live=false}},[id]);
  const fighterMap=useMemo(()=>Object.fromEntries(fighters.map(f=>[f.id,f])),[fighters]);
  const p1=match?players[match.player_one_id]:null,p2=match?players[match.player_two_id]:null;
  const f1=match?fighterMap[match.fighter_one_id]||FEATURED_ROSTER_FALLBACK.find(f=>f.id===match.fighter_one_id):null;
  const f2=match?fighterMap[match.fighter_two_id]||FEATURED_ROSTER_FALLBACK.find(f=>f.id===match.fighter_two_id):null;
- const games=match?gamesOf(match):[];
+ const gameRows=games;
  const s1=match?scoreOf(match,"one"):null,s2=match?scoreOf(match,"two"):null;
  const winnerId=match?.winner_id;
  const winner=winnerId===match?.player_one_id?p1:winnerId===match?.player_two_id?p2:null;
@@ -54,7 +56,7 @@ export default function KombatMatchDetailClient(){
  const before1=match?first(match.player_one_elo_before,match.player_one_rating_before):null,after1=match?first(match.player_one_elo_after,match.player_one_rating_after):null;
  const before2=match?first(match.player_two_elo_before,match.player_two_rating_before):null,after2=match?first(match.player_two_elo_after,match.player_two_rating_after):null;
  const isCasual=match?.match_type==="casual";
- const final=match?.is_final===true||match?.final===true||match?.status==="final"||match?.match_type==="final";
+ const final=match?.is_saturday_final===true;
  const pot=null;
  const rank1=match?first(match.player_one_weekly_rank_after,match.player_one_rank_after):null;
  const streak=match?first(match.winner_streak_after,match.winner_weekly_streak_after):null;
@@ -76,7 +78,7 @@ export default function KombatMatchDetailClient(){
     </div>
    </section>
    <section className="kombat-md-panel"><div className="kombat-md-kicker">GAME BY GAME</div><h2>HOW IT WENT</h2>
-    {games.length?games.map((g:any,i:number)=>{const winId=first(g.winner_id,g.won_by);const wonOne=winId===match.player_one_id;const winName=first(g.winner_name,wonOne?p1?.username:winId===match.player_two_id?p2?.username:null,"Winner not recorded");const gf=wonOne?f1:winId===match.player_two_id?f2:null;return <div className="kombat-md-game" key={g.id||i}><small>GAME {g.game_number||g.game||i+1}</small><span className="kombat-md-game-tile">{gf?<FighterTile slug={gf.slug} name={gf.name} imageSrc={undefined} size="compare"/>:"?"}</span><strong>{winName} won</strong><b>{first(g.player_one_score,g.score_one,g.score,"—")} – {first(g.player_two_score,g.score_two,"—")}</b></div>}):<p className="kombat-md-muted">Game-by-game scores were not saved for this match.</p>}
+    {gameRows.length?gameRows.map((g:any,i:number)=>{const winId=first(g.winner_id,g.won_by);const wonOne=winId===match.player_one_id;const winName=first(g.winner_name,wonOne?p1?.username:winId===match.player_two_id?p2?.username:null,"Winner not recorded");const gf=wonOne?f1:winId===match.player_two_id?f2:null;return <div className="kombat-md-game" key={g.id||i}><small>GAME {g.game_number||g.game||i+1}</small><span className="kombat-md-game-tile">{gf?<FighterTile slug={gf.slug} name={gf.name} imageSrc={undefined} size="compare"/>:"?"}</span><strong>{winName} won</strong><b>{first(g.player_one_round_score,g.player_one_score,g.score_one,g.score,"—")} – {first(g.player_two_round_score,g.player_two_score,g.score_two,"—")}</b></div>}):<p className="kombat-md-muted">Game-by-game scores were not saved for this match.</p>}
     <p className="kombat-md-note">Round scores are optional and entered by the admin.</p>
    </section>
    <section className="kombat-md-panel"><div className="kombat-md-kicker">RATING CHANGE</div>
