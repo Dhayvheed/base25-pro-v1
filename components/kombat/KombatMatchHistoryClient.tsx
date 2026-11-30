@@ -35,7 +35,7 @@ export default function KombatMatchHistoryClient(){
   if(!live)return;
   if(result.error){if(["42P01","PGRST205"].includes(result.error.code||""))setUnavailable(true);else setError("Match history could not be loaded.");setLoading(false);return;}
   const data=(result.data||[]) as Row[];
-  const published=data.filter(m=>m.voided_at==null&&(m.published_at||m.played_at||m.created_at)).sort((a,b)=>new Date(getDate(b)||0).getTime()-new Date(getDate(a)||0).getTime());
+  const published=data.filter(m=>m.status==="published"&&Boolean(m.published_at)&&m.voided_at==null).sort((a,b)=>new Date(getDate(b)||0).getTime()-new Date(getDate(a)||0).getTime());
   setRows(published);
   if(published.length)setExpanded(published[0].id);
   const playerIds=[...new Set(published.flatMap(m=>[m.player_one_id,m.player_two_id]).filter(Boolean))];
