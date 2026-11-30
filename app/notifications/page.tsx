@@ -27,7 +27,35 @@ export default function NotificationsPage() {
     setLoading(false);
   },[]);
 
-  useEffect(()=>{ void load(); },[load]);
+  useEffect(() => {
+    if (!supabase) { void load(); return; }
+    let active = true;
+    const refreshForSession = async () => {
+      const { data: { session } } = await supabase!.auth.getSession();
+      if (!active) return;
+      if (!session?.user) {
+        setRows([]);
+        setMessage("Log in with your linked BASE25 player account to view notifications.");
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      await load();
+    };
+    void refreshForSession();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (session?.user) {
+        setLoading(true);
+        window.setTimeout(() => { if (active) void load(); }, 0);
+      } else {
+        setRows([]);
+        setMessage("Log in with your linked BASE25 player account to view notifications.");
+        setLoading(false);
+      }
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, [load]);
 
   async function markRead(id:string) {
     if (!supabase) return;
