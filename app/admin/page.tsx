@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import PredictionQuestionsAdmin from "@/components/PredictionQuestionsAdmin";
 import KombatMatchRecorderPreview from "@/components/KombatMatchRecorderPreview";
 import SiteNavigation from "@/components/SiteNavigation";
+import KombatAdminDesk from "@/components/kombat/KombatAdminDesk";
 
 type Player = { id: string; full_name: string; player_code: string; username: string; photo_url?: string | null; elo_rating?: number | null; designation?: "regular" | "house_ghost" | "boardman" };
 type PlayerAccountStatus = { player_id: string; assigned_email: string | null; account_status: "Not Assigned" | "Verification Pending" | "Verified" };
@@ -75,6 +76,7 @@ export default function Admin() {
   const [championNotice, setChampionNotice] = useState("");
   const [activeSection, setActiveSection] = useState<"overview"|"register"|"match"|"champion"|"staff"|"players"|"matches"|"directory"|"predictions">("overview");
   const [recordingGame, setRecordingGame] = useState<"pool" | "kombat">("pool");
+  const [adminWorkspace, setAdminWorkspace] = useState<"billiards" | "kombat">("billiards");
   const [profileSearch, setProfileSearch] = useState("");
   const [profileFilter, setProfileFilter] = useState<"all" | "no-login" | "active">("all");
   const [expandedProfileId, setExpandedProfileId] = useState<string | null>(null);
@@ -238,7 +240,10 @@ export default function Admin() {
   }, [session]);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("section") === "match") setActiveSection("match");
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("workspace") === "kombat") setAdminWorkspace("kombat");
+    if (params.get("section") === "match") { setActiveSection("match"); if (params.get("workspace") === "kombat") setRecordingGame("kombat"); }
   }, []);
 
   const thirdRackNeeded = matchFormat === "best_of_3" && !!racks[0].winnerId && !!racks[1].winnerId && racks[0].winnerId !== racks[1].winnerId;
@@ -437,6 +442,8 @@ export default function Admin() {
   );
 
   if (!staffRole) return <main className="shell"><h1>Access not authorised</h1><p>This account does not have an active BASE25 staff role.</p><button onClick={() => supabase!.auth.signOut()}>Sign out</button></main>;
+
+  if (adminWorkspace === "kombat") return <KombatAdminDesk email={session?.user?.email || ""} role={staffRole} onLogout={() => { void supabase!.auth.signOut(); }} />;
 
   const playerName = (id: string) => { const player = players.find((item) => item.id === id); return player ? `@${player.username}` : "Select player"; };
   const recentPlayers = recentPlayerIds.map((id) => players.find((player) => player.id === id)).filter((player): player is Player => Boolean(player));
