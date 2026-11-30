@@ -7,6 +7,7 @@ import { FighterTile, KombatTag } from "@/components/kombat/KombatUI";
 import KombatPageShell from "@/components/kombat/KombatPageShell";
 
 type Match = { id:string; fighter_one_id:string; fighter_two_id:string; player_one_id:string; player_two_id:string; winner_id:string; match_type:string; published_at:string|null; voided_at:string|null;  };
+type DatabaseFighter = Omit<KombatFighter, "image_src"> & { image_url: string | null };
 type PlayerStat = { id:string; name:string; wins:number; matches:number };
 const nameFromId=(id:string)=>"Player "+id.slice(0,5).toUpperCase();
 const pct=(wins:number,total:number)=>total?Math.round(wins/total*100):null;
@@ -23,13 +24,13 @@ export default function CharacterCompareClient({initialA="scorpion",initialB="su
  const load=useCallback(async()=>{
   if(!supabase){setError("Kombat data is not connected yet.");setLoading(false);return;}
   const [fr,mr]=await Promise.all([
-   supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src,enabled,sort_order").eq("enabled",true).order("sort_order"),
+   supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_url,enabled,sort_order").eq("enabled",true).order("sort_order"),
    supabase.from("kombat_matches").select("id,fighter_one_id,fighter_two_id,player_one_id,player_two_id,winner_id,match_type,published_at,voided_at").eq("match_type","ranked").not("published_at","is",null).is("voided_at",null).order("published_at",{ascending:false})
   ]);
   if(fr.error && !["42P01","PGRST205"].includes(fr.error.code||""))setError("Could not load the fighter roster.");
   else if(mr.error && !["42P01","PGRST205"].includes(mr.error.code||""))setError("Could not load ranked match records.");
   else {
-   if(fr.data?.length)setFighters(fr.data as KombatFighter[]);
+   if(fr.data?.length)setFighters((fr.data as DatabaseFighter[]).map(({image_url,...fighter})=>({...fighter,image_src:image_url})));
    setMatches((mr.data||[]) as Match[]);
   }
   setLoading(false);
