@@ -1451,3 +1451,71 @@ body:has(.challenge-page) .challenge-page button{font-family:inherit}
 body:has(.challenge-page) .achievement-card{font-family:inherit}
 body:has(.challenge-page) .achievement-card:hover{border-color:#2F6B45}
 body:has(.challenge-page) .achievement-card:focus-visible{outline:2px solid #C8F169;outline-offset:3px}
+
+
+/* Challenges dashboard visual pass — scoped to Billiards /challenges */
+body:has(.challenge-page) { background:#080d0b; }
+body:has(.challenge-page) .redesign-shell { width:100%; max-width:480px; margin:0 auto; padding:0 17px 100px; box-sizing:border-box; }
+body:has(.challenge-page) .challenge-page { width:100%; max-width:none; margin:0; padding:7px 0 calc(100px + env(safe-area-inset-bottom)); color:#f4f5f2; background:radial-gradient(ellipse at 100% 0%,rgba(20,113,59,.26),transparent 42%); box-sizing:border-box; }
+body:has(.challenge-page) .site-header.challenges-site-header { height:58px!important; min-height:58px!important; margin:0 -2px 7px!important; padding:0!important; display:flex!important; align-items:center!important; border-bottom:0!important; }
+body:has(.challenge-page) .challenges-site-header .site-brand { gap:8px; min-width:0; }
+body:has(.challenge-page) .challenges-site-header .site-brand-mark { width:39px; height:39px; flex-basis:39px; border:2px solid #c8f169; background:#101512; color:#f4f5f2; font-size:16px; }
+body:has(.challenge-page) .challenges-site-header .site-brand-copy strong { font-size:18px; letter-spacing:-.5px; }
+body:has(.challenge-page) .challenges-site-header .site-brand-copy strong em { display:inline-block; padding:2px 5px; border-radius:5px; background:#c8f169; color:#0a0e0c; font-style:italic; font-size:14px; }
+body:has(.challenge-page) .challenges-site-header .site-brand-copy small,body:has(.challenge-page) .challenges-site-header .site-account-identity { display:none!important; }
+body:has(.challenge-page) .challenges-site-header .site-header-actions { gap:9px; }
+body:has(.challenge-page) .challenges-site-header .site-menu-button { width:40px; height:40px; min-height:40px; margin:0; padding:0; border:1px solid #29352e; border-radius:12px; background:#111714; color:#e9eee8; }
+body:has(.challenge-page) .challenges-header-avatar { width:38px; height:38px; display:grid; place-items:center; border:1px solid #c8f169; border-radius:50%; background:#111714; color:#c8f169; font-weight:850; text-decoration:none; }
+body:has(.challenge-page) .challenges-header-login { min-height:38px; display:inline-flex; align-items:center; padding:0 12px; border-radius:10px; background:#c8f169; color:#0a0e0c; font-size:12px; font-weight:850; text-decoration:none; }
+body:has(.challenge-page) .brand-hero { padding:3px 0 14px; }
+body:has(.challenge-page) .brand-kicker { font-size:9px; letter-spacing:1.7px; }
+body:has(.challenge-page) .brand-hero h1 { margin:5px 0 0; font-size:clamp(30px,8.5vw,36px); line-height:1.02; letter-spacing:-1.35px; }
+body:has(.challenge-page) .guest-card,body:has(.challenge-page) .welcome { margin:0 0 10px; padding:15px; border:1px solid #26372d; border-radius:19px; background:linear-gradient(145deg,#111c15,#0e1511); box-shadow:0 10px 28px rgba(0,0,0,.16); }
+body:has(.challenge-page) .welcome h2 { margin:5px 0 4px; font-size:21px; line-height:1.15; letter-spacing:-.5px; }
+body:has(.challenge-page) .welcome p { margin:0 0 7px; font-size:12px; }
+body:has(.challenge-page) .welcome a { min-height:28px; font-size:12px; }
+body:has(.challenge-page) .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0 0 19px; }
+body:has(.challenge-page) .stat-grid article { min-height:72px; padding:11px 12px; border:1px solid #202b25; border-radius:17px; background:linear-gradient(145deg,#111714,#0d120f); }
+body:has(.challenge-page) .stat-grid strong { margin:0 0 4px; font-size:27px; line-height:1.05; }
+body:has(.challenge-page) .stat-grid span { font-size:10px; }
+body:has(.challenge-page) .showcase-section { margin:0 0 17px; }
+body:has(.challenge-page) .section-head { align-items:center; margin:0 0 9px; gap:8px; }
+body:has(.challenge-page) .section-head h2 { margin:4px 0 0; font-size:21px; line-height:1.08; letter-spacing:-.55px; }
+body:has(.challenge-page) .section-head small { font-size:8px; letter-spacing:1.5px; }
+body:has(.challenge-page) .section-head button { min-height:36px; margin:0; padding:0 2px; font-size:11px; }
+body:has(.challenge-page) .mission-grid { grid-template-columns:1fr; gap:8px; }
+body:has(.challenge-page) .mission-card { grid-template-columns:40px minmax(0,1fr); gap:10px; padding:11px; border:1px solid #202b25; border-radius:17px; background:linear-gradient(145deg,#111714,#0d120f); }
+body:has(.challenge-page) .mission-icon { width:40px; height:40px; border-radius:12px; }
+body:has(.challenge-page) .mission-icon svg { width:19px; height:19px; }
+body:has(.challenge-page) .mission-top { align-items:center; gap:6px; }
+body:has(.challenge-page) .mission-top h3 { font-size:14px; line-height:1.15; }
+body:has(.challenge-page) .xp-pill { padding:5px 8px; font-size:10px; }
+body:has(.challenge-page) .mission-card p { margin:4px 0 9px; font-size:11px; line-height:1.3; }
+body:has(.challenge-page) .mission-progress { grid-template-columns:minmax(40px,1fr) auto auto; gap:7px; }
+body:has(.challenge-page) .progress-track { height:6px; background:#253029; }
+body:has(.challenge-page) .progress-count { font-size:9px; }
+body:has(.challenge-page) .mission-progress>b { padding:4px 6px; font-size:8px; letter-spacing:.7px; }
+body:has(.challenge-page) .achievement-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+body:has(.challenge-page) .achievement-card { min-height:76px; display:grid; grid-template-columns:38px minmax(0,1fr) auto; align-items:center; justify-items:start; gap:7px; padding:8px; border-radius:15px; text-align:left; }
+body:has(.challenge-page) .achievement-card>span { width:36px; height:36px; min-height:36px; flex:0 0 36px; border-width:1.5px; font-size:16px; }
+body:has(.challenge-page) .achievement-card>span svg { width:20px; height:20px; }
+body:has(.challenge-page) .achievement-card>div { gap:3px; }
+body:has(.challenge-page) .achievement-card b { font-size:10px; line-height:1.15; }
+body:has(.challenge-page) .achievement-card small { font-size:8px; line-height:1.2; }
+body:has(.challenge-page) .achievement-card .achievement-state { font-size:7px!important; writing-mode:vertical-rl; }
+body:has(.challenge-page) .how-card { margin:19px 0 24px; padding:13px; border:1px solid #202b25; border-radius:17px; background:#101613; }
+body:has(.challenge-page) .how-card>small { font-size:8px; letter-spacing:1.5px; }
+body:has(.challenge-page) .how-card p { margin:8px 0 0; font-size:11px; line-height:1.45; }
+body:has(.challenge-page) .site-mobile-bottom { z-index:1000!important; }
+body:has(.challenge-page) .site-mobile-bottom>a { font-size:9px!important; }
+body:has(.challenge-page) .site-mobile-bottom .site-mobile-record { transform:translateY(-8px); }
+@media(min-width:761px){
+ body:has(.challenge-page) .redesign-shell { max-width:760px; padding-left:28px; padding-right:28px; }
+ body:has(.challenge-page) .challenge-page { padding-top:16px; }
+ body:has(.challenge-page) .mission-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:360px){
+ body:has(.challenge-page) .achievement-card { grid-template-columns:32px minmax(0,1fr); }
+ body:has(.challenge-page) .achievement-card>span { width:31px; height:31px; min-height:31px; flex-basis:31px; }
+ body:has(.challenge-page) .achievement-card .achievement-state { display:none; }
+}
