@@ -51,13 +51,13 @@ export default function KombatMatchRecorderPreview({players,onBack}:Props){
  const winnerId=winsOne>winsTwo?playerOne:playerTwo;
  const scoreText=`${winsOne}–${winsTwo}`;
  const selectedFighter=fighterFor===1?fighterOne:fighterTwo;
- const activePlayerId=playerFor===1?playerOne:playerTwo;\n const filteredPlayers=players.filter(p=>p.id!== (playerFor===1?playerTwo:playerOne) &&`${p.username} ${p.full_name} ${p.player_code}`.toLowerCase().includes(search.toLowerCase()));
+ const filteredPlayers=players.filter(p=>p.id!== (playerFor===1?playerTwo:playerOne) &&`${p.username} ${p.full_name} ${p.player_code}`.toLowerCase().includes(search.toLowerCase()));
  const filteredFighters=fighters.filter(f=>f.name.toLowerCase().includes(search.toLowerCase()));
- const reviewValid=Boolean(p1&&p2&&f1&&f2&&seriesComplete&&games.length>=target);
+ 
  const updatePlayer=(side:1|2,id:string)=>{if(side===1){setPlayerOne(id);setFighterOne("");}else{setPlayerTwo(id);setFighterTwo("");}setGames([]);setError("");};
  const updateWinner=(index:number,id:string)=>{setGames(current=>{const next=current.slice(0,index);next[index]={winnerId:id,roundOne:current[index]?.roundOne||"",roundTwo:current[index]?.roundTwo||""};return next;});setError("");};
  const setRound=(index:number,key:"roundOne"|"roundTwo",value:string)=>setGames(current=>current.map((g,i)=>i===index?{...g,[key]:value}:g));
- const continueStep=()=>{setError("");if(step===1&&!p1||step===1&&!p2){setError("Choose two different players to continue.");return;}if(step===2&&(!f1||!f2)){setError("Choose one fighter for each player.");return;}if(step===3&&!seriesComplete){setError("Complete the series before reviewing.");return;}setStep((step+1) as Step);};
+ const continueStep=()=>{setError("");if(step===1&&(!p1||!p2||playerOne===playerTwo)){setError("Choose two different players to continue.");return;}if(step===2&&(!f1||!f2)){setError("Choose one fighter for each player.");return;}if(step===3&&!seriesComplete){setError("Complete the series before reviewing.");return;}setStep((step+1) as Step);};
  const backStep=()=>{setError("");setStep((step===1?1:step-1) as Step);};
  const stepLabels=["PLAYERS","FIGHTERS","RESULT","REVIEW"];
  const fighterTile=(f?:FighterOption)=>f?<span className="kr-fighter-tile">{initials(f.name)}</span>:<span className="kr-fighter-empty">＋</span>;
