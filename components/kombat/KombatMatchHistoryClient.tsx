@@ -77,7 +77,7 @@ export default function KombatMatchHistoryClient(){
       const games=getGames(m),open=expanded===m.id,elo1=eloChange(m,"one"),elo2=eloChange(m,"two");
       return <article className={"kombat-history-match "+(open?"expanded":"")} key={m.id}>
        <button className="kombat-history-match-head" onClick={()=>setExpanded(open?null:m.id)} aria-expanded={open}>
-        <span className="kombat-history-fighter-icon">{f1?<FighterTile slug={f1.slug} name={f1.name} imageSrc={f1.image_src:image_url} size="compare"/>:<b>MK</b>}</span>
+        <span className="kombat-history-fighter-icon">{f1?<FighterTile slug={f1.slug} name={f1.name} imageSrc={f1.image_src} size="compare"/>:<b>MK</b>}</span>
         <span className="kombat-history-match-copy"><strong>{p1} <i>vs</i> {p2}</strong><small>{f1?.name||"Fighter"} · {f2?.name||"Fighter"}{timeLabel(getDate(m))?" · "+timeLabel(getDate(m)):""}</small></span>
         <span className="kombat-history-score">{score1??"—"} – {score2??"—"}</span><span className="kombat-history-chevron">›</span>
         <span className={"kombat-history-badge "+(badge(m)==="CASUAL"?"casual":"")}>{badge(m)}</span>
