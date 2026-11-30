@@ -42,7 +42,7 @@ export default function KombatMatchHistoryClient(){
   const fighterIds=[...new Set(published.flatMap(m=>[m.fighter_one_id,m.fighter_two_id]).filter(Boolean))];
   const [pr,fr]=await Promise.all([
    playerIds.length?supabase.from("players").select("id,username,player_code").in("id",playerIds):Promise.resolve({data:[],error:null}),
-   fighterIds.length?supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src,enabled,sort_order").in("id",fighterIds):Promise.resolve({data:[],error:null})
+   fighterIds.length?supabase.from("kombat_fighters").select("id,name,slug,tile_color,enabled,sort_order").in("id",fighterIds):Promise.resolve({data:[],error:null})
   ]);
   if(!live)return;
   const pmap:Record<string,Player>={};(pr.data||[]).forEach((p:any)=>pmap[p.id]=p);setPlayers(pmap);
@@ -77,7 +77,7 @@ export default function KombatMatchHistoryClient(){
       const games=getGames(m),open=expanded===m.id,elo1=eloChange(m,"one"),elo2=eloChange(m,"two");
       return <article className={"kombat-history-match "+(open?"expanded":"")} key={m.id}>
        <button className="kombat-history-match-head" onClick={()=>setExpanded(open?null:m.id)} aria-expanded={open}>
-        <span className="kombat-history-fighter-icon">{f1?<FighterTile slug={f1.slug} name={f1.name} imageSrc={f1.image_src} size="compare"/>:<b>MK</b>}</span>
+        <span className="kombat-history-fighter-icon">{f1?<FighterTile slug={f1.slug} name={f1.name} imageSrc={undefined} size="compare"/>:<b>MK</b>}</span>
         <span className="kombat-history-match-copy"><strong>{p1} <i>vs</i> {p2}</strong><small>{f1?.name||"Fighter"} · {f2?.name||"Fighter"}{timeLabel(getDate(m))?" · "+timeLabel(getDate(m)):""}</small></span>
         <span className="kombat-history-score">{score1??"—"} – {score2??"—"}</span><span className="kombat-history-chevron">›</span>
         <span className={"kombat-history-badge "+(badge(m)==="CASUAL"?"casual":"")}>{badge(m)}</span>
