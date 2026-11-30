@@ -243,7 +243,7 @@ export default function Admin() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("workspace") === "kombat") setAdminWorkspace("kombat");
+    if (params.get("workspace") === "kombat") { setAdminWorkspace("kombat"); setRecordingGame("kombat"); }
     if (params.get("section") === "match") { setActiveSection("match"); if (params.get("workspace") === "kombat") setRecordingGame("kombat"); }
   }, []);
 
