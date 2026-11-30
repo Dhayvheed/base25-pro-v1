@@ -19,7 +19,7 @@ type MatchRow = {
   voided_at: string | null;
 };
 type Player = { id: string; username: string; player_code?: string | null };
-type Fighter = { id: string; name: string; slug: string; image_src?: string | null };
+type Fighter = { id: string; name: string; slug: string; image_url?: string | null };
 type Sort = "hottest" | "meetings" | "recent" | "one-sided";
 type View = "all" | "mine";
 
@@ -158,6 +158,7 @@ export default function KombatRivalriesClient() {
           .from("kombat_matches")
           .select("*")
           .eq("match_type", "ranked")
+          .eq("status", "published")
           .not("published_at", "is", null)
           .is("voided_at", null)
           .order("published_at", { ascending: true })
@@ -172,7 +173,7 @@ export default function KombatRivalriesClient() {
       const fighterIds = [...new Set(matches.flatMap((m) => [m.fighter_one_id, m.fighter_two_id]).filter((v): v is string => Boolean(v)))];
       const [playerResult, fighterResult] = await Promise.all([
         playerIds.length ? client.from("players").select("id,username,player_code").in("id", playerIds) : Promise.resolve({ data: [], error: null }),
-        fighterIds.length ? client.from("kombat_fighters").select("id,name,slug,image_src").in("id", fighterIds) : Promise.resolve({ data: [], error: null }),
+        fighterIds.length ? client.from("kombat_fighters").select("id,name,slug,image_url").in("id", fighterIds) : Promise.resolve({ data: [], error: null }),
       ]);
       if (playerResult.error) throw playerResult.error;
       if (fighterResult.error) throw fighterResult.error;
