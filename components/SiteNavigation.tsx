@@ -32,6 +32,14 @@ const competitionLinks = [
   { href: "/weekly-archive", label: "Weekly archive", icon: "calendar" },
   { href: "/hall-of-fame", label: "Hall of Fame", icon: "crown" },
 ];
+const kombatCompetitionLinks = [
+  { href: "/?game=mortal-kombat", label: "Kombat Arena", icon: "trophy" },
+  { href: "/kombat/leaderboard", label: "Kombat leaderboard", icon: "chart" },
+  { href: "/kombat/characters", label: "Character Arena", icon: "players" },
+  { href: "/kombat/coming-soon/matches", label: "Match history", icon: "history" },
+  { href: "/kombat/rivalries", label: "Rivalries", icon: "target" },
+  { href: "/kombat/hall-of-fame", label: "Hall of Fame", icon: "crown" },
+];
 
 export default function SiteNavigation({ onHomeAccountChange, mode = "billiards" }: { onHomeAccountChange?: (value: { signedIn:boolean; authReady:boolean; profile:any; accountName:string }) => void; mode?: "billiards" | "kombat" } = {}) {
   const pathname = usePathname();
@@ -137,7 +145,7 @@ export default function SiteNavigation({ onHomeAccountChange, mode = "billiards"
         <Link className={pathname === "/" ? "active" : ""} href="/">Home</Link>
         <div className="site-desktop-group">
           <Link className={isCompetitionPage ? "active" : ""} href={isKombatMode ? "/kombat/leaderboard" : "/competition"}>{isKombatMode ? "Kombat⌄" : "Competition⌄"}</Link>
-          <div className="site-desktop-dropdown">{competitionLinks.map(item => <Link key={item.href} href={item.href}>{item.label}</Link>)}</div>
+          <div className="site-desktop-dropdown">{(isKombatMode ? kombatCompetitionLinks : competitionLinks).map(item => <Link key={item.href} href={item.href}>{item.label}</Link>)}</div>
         </div>
         <Link className={isChallengesPage ? "active" : ""} href="/challenges">Challenges</Link>
         <Link className={pathname === "/predictions" ? "active" : ""} href="/predictions">Predictions</Link>
@@ -204,19 +212,7 @@ export default function SiteNavigation({ onHomeAccountChange, mode = "billiards"
             <span><MenuIcon name="trophy" /></span>Competition<i className={competitionOpen ? "is-open" : ""}>⌄</i>
           </button>
           {competitionOpen && <div className="menu-v2-subnav" aria-label="Competition pages">
-            <Link className={pathname === "/competition" ? "active" : ""} href={isKombatMode ? "/kombat/leaderboard" : "/competition"} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="trophy" /></span>{isKombatMode ? "Kombat leaderboard" : "Competition home"}</Link>
-            {isKombatMode ? <>
-              <Link className={pathname.startsWith("/kombat/leaderboard") ? "active" : ""} href="/kombat/leaderboard" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="chart" /></span>Kombat leaderboard</Link>
-              <Link className={pathname.startsWith("/kombat/coming-soon/matches") || pathname.startsWith("/kombat/matches") ? "active" : ""} href="/kombat/coming-soon/matches" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="history" /></span>Kombat match history</Link>
-              <Link className={pathname.startsWith("/kombat/characters") ? "active" : ""} href="/kombat/characters" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="trophy" /></span>Character arena</Link>
-              <Link className={pathname.startsWith("/kombat/rivalries") ? "active" : ""} href="/kombat/rivalries" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="target" /></span>Rivalries</Link>
-              <Link className={pathname.startsWith("/kombat/hall-of-fame") ? "active" : ""} href="/kombat/hall-of-fame" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="crown" /></span>Hall of Fame</Link>
-            </> : <>
-              <Link className={pathname === "/leaderboard" ? "active" : ""} href="/competition?leaderboard=full#weekly-leaderboard" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="chart" /></span>Leaderboard</Link>
-              <Link className={pathname === "/matches" ? "active" : ""} href="/matches" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="history" /></span>Match history</Link>
-              <Link className={pathname === "/weekly-archive" ? "active" : ""} href="/weekly-archive" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="calendar" /></span>Weekly archive</Link>
-              <Link className={pathname === "/hall-of-fame" ? "active" : ""} href="/hall-of-fame" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="crown" /></span>Hall of Fame</Link>
-            </>}
+            {(isKombatMode ? kombatCompetitionLinks : competitionLinks).map(item => <Link key={item.href} className={pathname === item.href || (item.href.startsWith("/kombat") && pathname.startsWith(item.href)) ? "active" : ""} href={item.href} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name={item.icon} /></span>{item.label}</Link>)}
           </div>}
           <Link className={isChallengesPage ? "active" : ""} href="/challenges" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="challenges" /></span>Challenges</Link>
           <Link className={pathname.startsWith("/matchup-calculator") ? "active" : ""} href="/matchup-calculator" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="target" /></span>Matchup Calculator</Link>
