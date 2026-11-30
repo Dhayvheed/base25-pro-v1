@@ -172,7 +172,7 @@ export default function KombatRivalriesClient() {
       const fighterIds = [...new Set(matches.flatMap((m) => [m.fighter_one_id, m.fighter_two_id]).filter((v): v is string => Boolean(v)))];
       const [playerResult, fighterResult] = await Promise.all([
         playerIds.length ? client.from("players").select("id,username,player_code").in("id", playerIds) : Promise.resolve({ data: [], error: null }),
-        fighterIds.length ? client.from("kombat_fighters").select("id,name,slug,image_src").in("id", fighterIds) : Promise.resolve({ data: [], error: null }),
+        fighterIds.length ? client.from("kombat_fighters").select("id,name,slug").in("id", fighterIds) : Promise.resolve({ data: [], error: null }),
       ]);
       if (playerResult.error) throw playerResult.error;
       if (fighterResult.error) throw fighterResult.error;
