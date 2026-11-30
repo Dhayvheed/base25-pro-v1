@@ -39,7 +39,7 @@ export default function Home(){
  supabase.rpc("get_homepage_financial_totals")
  ]);
  if(!active)return;if(pe||we||me||ce||matchError||financialError)setError("Some competition data could not be refreshed.");
- const [slayers,bonus]=await Promise.all([getBoardmanSlayerPlayerIds(supabase),getBoardmanBonusData(supabase)]);
+ const [slayers,bonus]=await Promise.all([getBoardmanSlayerPlayerIds(supabase, true),getBoardmanBonusData(supabase)]);
  const ordered=((w||[]) as Player[]).map(x=>({...x,hasBoardmanSlayerBadge:slayers.has(x.id),boardmanBonusPoints:bonus.bonusByPlayerId.get(x.id)||0})).sort((a,b)=>((b.elo_rating+(b.boardmanBonusPoints||0))-(a.elo_rating+(a.boardmanBonusPoints||0))));
  setPlayers((p||[]) as Player[]);setWeeklyPlayers(ordered);setMatches(((m||[]) as any[]).map(row=>({...row,one:Array.isArray(row.one)?(row.one[0]||null):(row.one||null),two:Array.isArray(row.two)?(row.two[0]||null):(row.two||null)})) as Match[]);setChampion(((c||[]) as unknown as Champion[])[0]||null);setMatchesSinceSaturday(Number(financial?.[0]?.pot_contribution_count||0));setPotAmount(Number(financial?.[0]?.pot_total||0));setAllMatchCount(matchCount||0);setPaidOut(Number(financial?.[0]?.paid_out_total||0));setBonusByMatch(bonus.bonusByMatchId);setLoading(false);
  }load();const timer=setInterval(load,15000);return()=>{active=false;clearInterval(timer);};},[]);
