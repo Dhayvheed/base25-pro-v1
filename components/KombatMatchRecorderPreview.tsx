@@ -51,6 +51,7 @@ export default function KombatMatchRecorderPreview({players,onBack}:Props){
  const winnerId=winsOne>winsTwo?playerOne:playerTwo;
  const scoreText=`${winsOne}–${winsTwo}`;
  const selectedFighter=fighterFor===1?fighterOne:fighterTwo;
+ const activePlayerId=playerFor===1?playerOne:playerTwo;
  const filteredPlayers=players.filter(p=>p.id!== (playerFor===1?playerTwo:playerOne) &&`${p.username} ${p.full_name} ${p.player_code}`.toLowerCase().includes(search.toLowerCase()));
  const filteredFighters=fighters.filter(f=>f.name.toLowerCase().includes(search.toLowerCase()));
  
