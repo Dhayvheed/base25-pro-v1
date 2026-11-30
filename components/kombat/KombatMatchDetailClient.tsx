@@ -24,7 +24,7 @@ export default function KombatMatchDetailClient(){
  const [rivalry,setRivalry]=useState<number|null>(null),[loading,setLoading]=useState(true),[unavailable,setUnavailable]=useState(false),[error,setError]=useState("");
  useEffect(()=>{let live=true;(async()=>{
   if(!supabase){setUnavailable(true);setLoading(false);return}
-  const result=await supabase.from("kombat_matches").select("*").eq("id",id).maybeSingle();
+  const result=await supabase.from("kombat_matches").select("*").eq("id",id).eq("status","published").not("published_at","is",null).is("voided_at",null).maybeSingle();
   if(!live)return;
   if(result.error){if(["42P01","PGRST205"].includes(result.error.code||""))setUnavailable(true);else setError("We couldn't load this match.");setLoading(false);return}
   if(!result.data){setLoading(false);return}
