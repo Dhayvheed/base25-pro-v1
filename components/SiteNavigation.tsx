@@ -26,6 +26,7 @@ function MenuIcon({ name }: { name: string }) {
 }
 
 const competitionLinks = [
+  { href: "/kombat/leaderboard", label: "Kombat Arena", icon: "target" },
   { href: "/competition", label: "Competition home", icon: "trophy" },
   { href: "/competition?leaderboard=full#weekly-leaderboard", label: "Leaderboard", icon: "chart" },
   { href: "/matches", label: "Match history", icon: "history" },
@@ -117,6 +118,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
     }
   };
 
+  const isKombatPage = pathname.startsWith("/kombat");
   const isCompetitionPage = pathname.startsWith("/competition") || ["/leaderboard", "/matches", "/weekly-archive", "/hall-of-fame", "/snapshots"].some((path) => pathname === path || pathname.startsWith(path + "/"));
   const ownPublicProfile = Boolean(playerSummary?.id && pathname === `/players/${playerSummary.id}`);
   const isOwnProfile = pathname === "/account" || ownPublicProfile;
@@ -134,6 +136,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
       {brand()}
       <nav className="site-desktop-nav" aria-label="Main navigation">
         <Link className={pathname === "/" ? "active" : ""} href="/">Home</Link>
+        <Link className={isKombatPage ? "active" : ""} href="/kombat/leaderboard">Kombat Arena</Link>
         <div className="site-desktop-group">
           <Link className={isCompetitionPage ? "active" : ""} href="/competition">Competition⌄</Link>
           <div className="site-desktop-dropdown">{competitionLinks.map(item => <Link key={item.href} href={item.href}>{item.label}</Link>)}</div>
@@ -199,6 +202,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
         <div className="menu-v2-section-label">MENU</div>
         <nav className="menu-v2-nav" aria-label="Menu">
           <Link className={pathname === "/" ? "active" : ""} href="/" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="home" /></span>Home</Link>
+          <Link className={isKombatPage ? "active" : ""} href="/kombat/leaderboard" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="target" /></span>Kombat Arena</Link>
           <button className={"menu-v2-competition-toggle" + (isCompetitionPage ? " active" : "")} type="button" aria-expanded={competitionOpen} onClick={() => setCompetitionOpen(value => !value)} tabIndex={open ? 0 : -1}>
             <span><MenuIcon name="trophy" /></span>Competition<i className={competitionOpen ? "is-open" : ""}>⌄</i>
           </button>
