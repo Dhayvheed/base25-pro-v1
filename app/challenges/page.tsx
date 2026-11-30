@@ -7,7 +7,7 @@ import SiteNavigation from "@/components/SiteNavigation";
 
 type PlayerOption = { id:string; username:string; player_code:string|null; elo_rating:number; designation:string; account_status:string };
 type Challenge = { id:string; challenger_player_id:string; challenged_player_id:string; status:string; created_at:string; accepted_at:string|null; expires_at:string; completed_at:string|null; official_match_id:string|null; challenger:any; challenged:any; official_match:any };
-type Mission = { id:string; title:string; description:string; category:string; challenge_type:"daily"|"weekly"|"bounty"; target_count:number; xp_reward:number; sort_order:number };
+type Mission = { id:string; title:string; description:string; category:string; challenge_type:"daily"|"weekly"|"bounty"; target_count:number; xp_reward:number; sort_order:number; period_key:string; assignment_status:string; assignment_reason:string|null };
 type Progress = { challenge_id:string; progress_count:number; status:string; period_key:string; completed_at:string|null };
 type Achievement = { id:string; name:string; description:string; category:string; icon:string; rarity:string; unlock_threshold:number; is_repeatable:boolean; reward_xp:number; sort_order:number };
 type Earned = { achievement_id:string; progress_count:number; unlocked_at:string|null };
@@ -24,7 +24,7 @@ export default function ChallengesPage(){
  const [players,setPlayers]=useState<PlayerOption[]>([]);
  const [challenges,setChallenges]=useState<Challenge[]>([]);
  const [missions,setMissions]=useState<Mission[]>([]);
- const [progress,setProgress]=useState<Progress[]>([]);
+ const [progress,setProgress]=useState<Progress[]>([]);\n const [assignments,setAssignments]=useState<{challenge_id:string;period_key:string;status:string;assignment_reason:string|null}[]>([]);
  const [achievements,setAchievements]=useState<Achievement[]>([]);
  const [earned,setEarned]=useState<Earned[]>([]);
  const [xpEvents,setXpEvents]=useState<XPEvent[]>([]);
@@ -42,10 +42,10 @@ export default function ChallengesPage(){
   if(mineError||!own?.id){setPlayerId("");setMessage("Log in with your linked BASE25 player account to see your personal progress.");setLoading(false);return;}
   setPlayerId(own.id);setUsername(own.username||"Player");
   await supabase.rpc("refresh_my_challenge_progress");
-  const [challengeResult,playerResult,missionResult,progressResult,achievementResult,earnedResult,xpResult]=await Promise.all([
+  const [challengeResult,playerResult,assignmentResult,progressResult,achievementResult,earnedResult,xpResult]=await Promise.all([
    supabase.from("player_challenges").select("id,challenger_player_id,challenged_player_id,status,created_at,accepted_at,expires_at,completed_at,official_match_id,challenger:players!player_challenges_challenger_player_id_fkey(id,username,player_code),challenged:players!player_challenges_challenged_player_id_fkey(id,username,player_code),official_match:matches!player_challenges_official_match_id_fkey(id,played_at,player_one_id,player_two_id,player_one_score,player_two_score,winner_id)").order("created_at",{ascending:false}).limit(100),
    supabase.from("players").select("id,username,player_code,elo_rating,designation,account_status").in("account_status",["active","new"]).neq("designation","boardman").order("username"),
-   supabase.from("challenge_definitions").select("id,title,description,category,challenge_type,target_count,xp_reward,sort_order").eq("is_active",true).order("sort_order"),
+   supabase.from("player_mission_assignments").select("challenge_id,period_key,status,assignment_reason").eq("player_id",own.id).in("status",["assigned","accepted","completed"]).order("assigned_at",{ascending:false}),
    supabase.from("player_challenge_progress").select("challenge_id,progress_count,status,period_key,completed_at").eq("player_id",own.id),
    supabase.from("achievement_definitions").select("id,name,description,category,icon,rarity,unlock_threshold,is_repeatable,reward_xp,sort_order").eq("is_active",true).order("sort_order"),
    supabase.from("player_achievements").select("achievement_id,progress_count,unlocked_at").eq("player_id",own.id),
@@ -68,11 +68,11 @@ export default function ChallengesPage(){
   return()=>{active=false;subscription.unsubscribe();};
  },[load]);
 
- const recordMap=useMemo(()=>new Map(progress.map(x=>[x.challenge_id,x])),[progress]);
+ const recordMap=useMemo(()=>new Map(progress.map(x=>[`${x.challenge_id}:${x.period_key}`,x])),[progress]);
  const earnedMap=useMemo(()=>new Map(earned.map(x=>[x.achievement_id,x])),[earned]);
  const visibleChallenges=useMemo(()=>challenges.filter(c=>filter==="all"||(filter==="incoming"?c.challenged_player_id===playerId:c.challenger_player_id===playerId)),[challenges,filter,playerId]);
- const activeCount=progress.filter(p=>p.status==="active").length;
- const completedCount=progress.filter(p=>p.status==="completed").length;
+ const activeCount=assignments.filter(a=>a.status==="assigned"||a.status==="accepted").length;
+ const completedCount=assignments.filter(a=>a.status==="completed").length;
  const unlockedCount=achievements.filter(a=>Boolean(earnedMap.get(a.id)?.unlocked_at)).length;
  const totalXP=xpEvents.reduce((sum,e)=>sum+Number(e.xp_delta||0),0);
  const daily=missions.filter(m=>m.challenge_type==="daily");
@@ -85,7 +85,7 @@ export default function ChallengesPage(){
 
  if(loading)return <main className="shell"><SiteNavigation/><p style={{padding:24}}>Loading BASE25 Challenges…</p></main>;
 
- const missionCards=(items:Mission[],empty:string)=><div className="mission-grid">{items.length?items.map(m=>{const p=recordMap.get(m.id);const count=p?.progress_count||0;const pct=Math.min(100,Math.round(count/m.target_count*100));return <article className="mission-card" key={m.id}><div className="mission-top"><span className="eyebrow">{m.category}</span><span className="xp-pill">+{m.xp_reward} XP</span></div><h3>{m.title}</h3><p>{m.description}</p><div className="progress-meta"><span>{count} / {m.target_count} completed</span><b className={p?.status==="completed"?"done":""}>{p?.status==="completed"?"COMPLETED":"IN PROGRESS"}</b></div><div className="progress-track"><i style={{width:pct+"%"}}/></div></article>; }):<div className="empty">{empty}</div>}</div>;
+ const missionCards=(items:Mission[],empty:string)=><div className="mission-grid">{items.length?items.map(m=>{const p=recordMap.get(`${m.id}:${m.period_key}`);const count=p?.progress_count||0;const pct=Math.min(100,Math.round(count/m.target_count*100));return <article className="mission-card" key={m.id}><div className="mission-top"><span className="eyebrow">{m.category}</span><span className="xp-pill">+{m.xp_reward} XP</span></div><h3>{m.title}</h3><p>{m.description}</p><div className="progress-meta"><span>{count} / {m.target_count} completed</span><b className={p?.status==="completed"?"done":""}>{p?.status==="completed"?"COMPLETED":"IN PROGRESS"}</b></div><div className="progress-track"><i style={{width:pct+"%"}}/></div></article>; }):<div className="empty">{empty}</div>}</div>;
 
  return <main className="shell redesign-shell"><SiteNavigation/><section className="challenge-page">
   <header className="hero"><div><small>BASE25 PRO · COMPETITION ENGINE</small><h1>Challenges</h1><p>Your next objective. Your next rival. Your next achievement.</p></div><Link href="/account">My account →</Link></header>
