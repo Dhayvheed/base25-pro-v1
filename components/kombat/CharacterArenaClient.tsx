@@ -10,6 +10,7 @@ import KombatPageShell from "@/components/kombat/KombatPageShell";
 
 type SortKey = "tier" | "win" | "picked" | "az";
 type MatchRow = KombatFighterMatch & { match_type: "ranked" | "casual"; published_at: string | null; voided_at: string | null };
+type DatabaseFighter = Omit<KombatFighter, "image_src"> & { image_url: string | null };
 type ArenaFighter = KombatFighter & { performance: FighterPerformance };
 const sortFromUrl = (): SortKey => {
   if (typeof window === "undefined") return "tier";
@@ -39,7 +40,7 @@ export default function CharacterArenaClient() {
     setLoading(true);setError("");
     if(!supabase){setError("Kombat records are temporarily unavailable. Please try again.");setLoading(false);return;}
     const [fighterResult,matchResult]=await Promise.all([
-      supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src,enabled,sort_order").eq("enabled",true).order("sort_order",{ascending:true}),
+      supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_url,enabled,sort_order").eq("enabled",true).order("sort_order",{ascending:true}),
       supabase.from("kombat_matches").select("fighter_one_id,fighter_two_id,player_one_id,player_two_id,winner_id,match_type,published_at,voided_at").eq("match_type","ranked").not("published_at","is",null).is("voided_at",null),
     ]);
     const fighterTableMissing=isMissingKombatTable(fighterResult.error);
@@ -51,8 +52,8 @@ export default function CharacterArenaClient() {
     }
     // Keep the arena usable before the Kombat schema is installed. This is display-only
     // metadata: it does not create database rows or invent match statistics.
-    const databaseRoster=(fighterTableMissing?[]:(fighterResult.data||[])) as KombatFighter[];
-    const roster=databaseRoster.length?databaseRoster:FEATURED_ROSTER_FALLBACK;
+    const databaseRoster=(fighterTableMissing?[]:(fighterResult.data||[])) as DatabaseFighter[];
+    const roster:KombatFighter[]=databaseRoster.length?databaseRoster.map(({image_url,...fighter})=>({...fighter,image_src:image_url})):FEATURED_ROSTER_FALLBACK;
     const ranked=matchTableMissing?[]:((matchResult.data||[]) as MatchRow[]).filter(m=>m.match_type==="ranked"&&Boolean(m.published_at)&&!m.voided_at);
     const performance=buildFighterPerformance(roster,ranked);
     setFighters(roster.map(f=>({...f,performance:performance[f.id]})));
