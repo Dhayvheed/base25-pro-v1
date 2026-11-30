@@ -38,7 +38,7 @@ export default function KombatAdminPage() {
         return;
       }
       const access = (Array.isArray(data) ? data[0] : data) as Access | null;
-      if (!access?.is_active || !["owner", "manager", "attendant"].includes(access.role || "")) {
+      if (!access?.is_active || !["owner", "manager"].includes(access.role || "")) {
         if (active) setStatus("denied");
         return;
       }
@@ -65,7 +65,7 @@ export default function KombatAdminPage() {
         <section>
           <p className="ka-eyebrow">RESTRICTED WORKSPACE</p>
           <h1>{status === "loading" ? "VERIFYING ACCESS" : status === "denied" ? "ACCESS REQUIRED" : "CONNECTION ERROR"}</h1>
-          <p>{status === "loading" ? "Checking your BASE25 staff permissions…" : status === "denied" ? "Sign in with an active BASE25 staff account to open the Kombat admin desk." : "We could not verify your staff access. Please try again."}</p>
+          <p>{status === "loading" ? "Checking your BASE25 staff permissions…" : status === "denied" ? "An active owner or manager account is required to manage Kombat matches." : "We could not verify your staff access. Please try again."}</p>
           <Link href="/admin">OPEN ADMIN LOGIN</Link>
         </section>
       </main>
