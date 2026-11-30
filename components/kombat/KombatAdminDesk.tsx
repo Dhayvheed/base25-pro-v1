@@ -11,6 +11,7 @@ type Tab = "home"|"competition"|"record"|"players"|"me";
 
 export default function KombatAdminDesk({ email, role, onLogout }: { email:string; role:string; onLogout:()=>void }) {
   const [tab,setTab]=useState<Tab>("home");
+  useEffect(()=>{if(typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("section")==="match")setTab("record")},[]);
   const [players,setPlayers]=useState<Player[]>([]);
   const [fighters,setFighters]=useState<Fighter[]>([]);
   const [matchCount,setMatchCount]=useState<number|null>(null);
@@ -24,7 +25,7 @@ export default function KombatAdminDesk({ email, role, onLogout }: { email:strin
       const [p,f,m,r]=await Promise.all([
         supabase.rpc("admin_list_players"),
         supabase.from("kombat_fighters").select("id,name,enabled").order("name"),
-        supabase.from("kombat_matches").select("id",{count:"exact",head:true}).eq("status","published"),
+        supabase.from("kombat_matches").select("id",{count:"exact",head:true}).not("published_at","is",null).is("voided_at",null),
         supabase.from("kombat_ratings").select("player_id",{count:"exact",head:true}).or("ranked_wins.gt.0,ranked_losses.gt.0")
       ]);
       if(!alive)return;
