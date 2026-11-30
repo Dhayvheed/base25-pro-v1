@@ -117,9 +117,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
               <Link href="/account" className="home-header-avatar" aria-label="My profile">{(account.profile?.username || account.accountName || "P").slice(0, 1).toUpperCase()}</Link>
             </>
           ) : <Link href="/login" className="kombat-login">LOG IN</Link>}
-          <button type="button" className="home-menu-button" aria-label="Open navigation menu" onClick={() => window.dispatchEvent(new Event("base25:open-menu"))}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
+          <Link href="/kombat/leaderboard" className="kombat-header-rank-link">RANKS</Link>
         </div>
       </header>
 
@@ -225,6 +223,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
           <Link className="kombat-text-link" href="/kombat/rivalries">ALL RIVALRIES →</Link>
         </section>
       </div>
+      <KombatNavigation active="arena" />
     </main>
   );
 }
