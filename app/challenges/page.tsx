@@ -49,7 +49,7 @@ export default function ChallengesPage(){
    supabase.from("player_challenge_progress").select("challenge_id,progress_count,status,period_key,completed_at").eq("player_id",own.id),
    supabase.from("achievement_definitions").select("id,name,description,category,icon,rarity,unlock_threshold,is_repeatable,reward_xp,sort_order").eq("is_active",true).order("sort_order"),
    supabase.from("player_achievements").select("achievement_id,progress_count,unlocked_at").eq("player_id",own.id),
-   supabase.from("player_xp_events").select("id,event_type,source_label,xp_delta,created_at").eq("player_id",own.id).order("created_at",{ascending:false}).limit(30)
+   supabase.from("player_xp_events").select("id,event_type,source_label,xp_delta,created_at").eq("player_id",own.id).order("created_at",{ascending:false})
   ]);
   if(challengeResult.error)setMessage(challengeResult.error.message);else setChallenges((challengeResult.data||[]) as unknown as Challenge[]);
   if(playerResult.error)setMessage(playerResult.error.message);else setPlayers(((playerResult.data||[]) as PlayerOption[]).filter(p=>p.id!==own.id));
