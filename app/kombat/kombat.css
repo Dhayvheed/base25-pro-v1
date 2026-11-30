@@ -603,3 +603,91 @@
 .kombat-bottom-nav a.active{color:#FF5A4D}
 .kombat-character-shell .kombat-bottom-nav{position:fixed}
 @media(max-width:380px){.kombat-content{padding-left:12px;padding-right:12px}.kombat-hero{grid-template-columns:minmax(0,1fr) 96px;gap:8px}.kombat-art-placeholder{min-height:125px}.kombat-player-row{grid-template-columns:18px 30px minmax(0,1fr) auto}.kombat-record{display:none}}
+
+
+/* BASE25 KOMBAT Arena landing page */
+.kombat-shell{position:relative;width:min(100%,520px);min-height:100svh;margin:0 auto;padding:0 0 calc(88px + env(safe-area-inset-bottom,0px));overflow:visible;background:#0b0a0a;color:#f4f1f0;font-family:Inter,Arial,sans-serif}
+.kombat-shell:before{display:none}
+.kombat-shell .home-header{height:64px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2a2020}
+.kombat-shell .home-header-brand{display:flex;align-items:center;gap:10px;color:#f4f1f0;font-weight:800}
+.kombat-shell .home-header-ball{width:36px;height:36px;display:grid;place-items:center;border:2px solid #c5f36a;border-radius:50%;color:#f4f1f0}
+.kombat-shell .home-header-brand strong{font-size:16px;font-style:italic}
+.kombat-shell .home-header-brand strong b{padding:3px 5px;background:#c5f36a;color:#10150c;border-radius:4px}
+.kombat-shell .home-header-actions{display:flex;align-items:center;gap:9px}
+.kombat-shell .home-header-avatar,.kombat-shell .kombat-login,.kombat-shell .kombat-header-rank-link{min-height:38px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border:1px solid #3a2c2c;background:#141010;color:#f4f1f0;font:700 11px Inter,Arial,sans-serif}
+.kombat-shell .home-game-row{min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;border-bottom:1px solid #2a2020}
+.kombat-shell .home-game-chips{display:flex;align-items:center;gap:14px;min-width:0;flex-wrap:wrap}
+.kombat-shell .home-game-chips a{color:#a8a0a0;font:500 12px Inter,Arial,sans-serif;text-decoration:none}
+.kombat-shell .home-game-chips a.active{color:#f4f1f0}
+.kombat-shell .home-share{width:42px;height:42px;flex:none;margin:0;padding:0;display:grid;place-items:center;border:1px solid #3a2c2c;background:#141010;color:#f4f1f0}
+.kombat-shell .home-share svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kombat-content{display:grid;gap:12px;padding:16px 16px 24px}
+.kombat-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);align-items:center;gap:12px;min-height:220px;padding:14px 0 18px;border-bottom:1px solid #2a2020}
+.kombat-label{color:#ff5a4d;font:500 9px/1.5 "JetBrains Mono",monospace;letter-spacing:1.2px;text-transform:uppercase}
+.kombat-hero h1{margin:12px 0;color:#f4f1f0;font:italic 800 clamp(34px,9vw,48px)/.95 "Barlow Condensed",Impact,sans-serif;letter-spacing:-.5px}
+.kombat-hero h1 em{color:#e5372e}
+.kombat-hero p,.kombat-card p{color:#c9c2c2;font:400 12px/1.55 Inter,Arial,sans-serif}
+.kombat-hero-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.kombat-hero-actions a,.kombat-text-link{min-height:38px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px;border:1px solid #5a3b3b;color:#f4f1f0;font:700 10px "JetBrains Mono",monospace;letter-spacing:.5px}
+.kombat-art-placeholder{min-height:150px;display:grid;place-content:center;padding:10px;border:1px dashed #6b2a25;background:repeating-linear-gradient(135deg,rgba(229,55,46,.12) 0 1px,transparent 1px 8px),#171212;color:#a8a0a0;text-align:center;font:700 9px/1.8 "JetBrains Mono",monospace;letter-spacing:1px}
+.kombat-card{min-width:0;margin:0;padding:14px;border:1px solid #3a2c2c;background:linear-gradient(145deg,#171212,#100d0d);color:#f4f1f0}
+.kombat-king{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px}
+.kombat-avatar{width:40px;height:40px;display:grid;place-items:center;overflow:hidden;border:1px solid #5a4a4a;background:#211818;color:#e8c547;font:800 18px "Barlow Condensed",sans-serif}
+.kombat-avatar img{width:100%;height:100%;object-fit:cover}
+.kombat-king-copy{min-width:0;display:grid;gap:4px}
+.kombat-king-copy>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 18px "Barlow Condensed",sans-serif}
+.kombat-king-copy>span{color:#a8a0a0;font:10px "JetBrains Mono",monospace}
+.kombat-king-elo{text-align:right}
+.kombat-king-elo strong,.kombat-standing-elo strong{display:block;color:#f5d547;font:800 25px "Barlow Condensed",sans-serif}
+.kombat-king-elo small,.kombat-standing-elo small{color:#a8a0a0;font:8px "JetBrains Mono",monospace;letter-spacing:1px}
+.kombat-pot{position:relative;padding:16px;border-color:#6b5a1c;background:radial-gradient(ellipse at 100% 0%,rgba(232,197,71,.12),transparent 55%),#141010}
+.kombat-pot-crown{float:right;color:#e8c547;font-size:24px}
+.kombat-pot h2,.kombat-section h2,.kombat-character h2{margin:5px 0 10px;font:800 24px "Barlow Condensed",sans-serif}
+.kombat-pot-status{color:#e8c547;font:9px "JetBrains Mono",monospace;letter-spacing:1px}
+.kombat-pot>strong{display:block;margin-top:5px;font:800 34px "Barlow Condensed",sans-serif}
+.kombat-pot>strong.is-steel{color:#c9ced3}
+.kombat-pot p{margin:7px 0}
+.kombat-pot>a{color:#ff5a4d;font-size:11px}
+.kombat-welcome h2{margin:7px 0;font:800 22px/1.2 "Barlow Condensed",sans-serif}
+.kombat-welcome>a{display:inline-flex;margin:8px 0;color:#ff5a4d;font:700 11px "JetBrains Mono",monospace}
+.kombat-welcome>small{display:block;color:#a8a0a0;font:9px/1.5 "JetBrains Mono",monospace}
+.kombat-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kombat-tag{display:inline-flex;align-items:center;min-height:22px;padding:0 7px;border:1px solid #5a4a4a;color:#c9ced3;font:8px "JetBrains Mono",monospace;letter-spacing:.8px}
+.kombat-tag.ranked{border-color:#6b5a1c;color:#e8c547}
+.kombat-tag.heated{border-color:#6b2a25;color:#ff5a4d}
+.kombat-empty-state{margin:10px 0;padding:18px 12px;border:1px dashed #5a4a4a;color:#a8a0a0;text-align:center;font:11px/1.6 Inter,Arial,sans-serif}
+.kombat-player-row{display:grid;grid-template-columns:24px 36px minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #2a2020}
+.kombat-rank{color:#e8c547;font:700 12px "JetBrains Mono",monospace}
+.kombat-player-row .kombat-avatar{width:34px;height:34px;border-radius:50%}
+.kombat-player-copy{min-width:0;display:grid;gap:3px}
+.kombat-player-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 12px Inter,Arial,sans-serif}
+.kombat-player-copy span,.kombat-record{color:#a8a0a0;font:8px "JetBrains Mono",monospace}
+.kombat-rating{color:#f5d547;font:700 12px "JetBrains Mono",monospace}
+.kombat-text-link{margin-top:10px;color:#ff5a4d}
+.kombat-fight-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:7px;padding:12px 0;border-top:1px solid #2a2020}
+.kombat-fighter-side{min-width:0;display:flex;align-items:center;gap:7px}
+.kombat-fighter-side.right{justify-content:flex-end;text-align:right}
+.kombat-fighter-side>span:last-child{min-width:0;display:grid;gap:3px}
+.kombat-fighter-side b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 10px Inter,Arial,sans-serif}
+.kombat-fighter-side b.winner{color:#e8c547}
+.kombat-fighter-side small{color:#a8a0a0;font:7px "JetBrains Mono",monospace}
+.kombat-fighter{width:34px;height:40px;flex:none;display:grid;place-items:center;overflow:hidden;background:#302323;color:#fff}
+.kombat-fighter img{width:100%;height:100%;object-fit:cover}
+.kombat-fighter b{font:800 18px "Barlow Condensed",sans-serif}
+.kombat-fight-score{text-align:center}
+.kombat-fight-score strong{display:block;font:800 16px "JetBrains Mono",monospace}
+.kombat-fight-score .kombat-tag{margin-top:3px}
+.kombat-character-main{padding:12px;border:1px solid #2a2020;background:#141010}
+.kombat-character-main p{margin-bottom:0}
+.kombat-standing{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kombat-standing>div:first-child{min-width:0}
+.kombat-standing>div:first-child>strong{display:block;font:800 17px "Barlow Condensed",sans-serif}
+.kombat-standing-elo{text-align:right;flex:none}
+.kombat-bottom-nav{position:fixed;z-index:90;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,520px);height:calc(72px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:flex;align-items:stretch;border-top:1px solid #3a2c2c;background:#0d0b0b}
+.kombat-bottom-nav a{min-width:0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#a8a0a0}
+.kombat-bottom-nav a.active{color:#ff5a4d}
+.kombat-bottom-nav a>span{font-size:19px;line-height:1}
+.kombat-bottom-nav a small{font:500 8px Inter,Arial,sans-serif;letter-spacing:.3px}
+.kombat-shell :is(a,button):focus-visible{outline:2px solid #ff5a4d;outline-offset:2px}
+@media(min-width:521px){.kombat-shell{box-shadow:0 0 0 1px #2a2020}}
+@media(max-width:380px){.kombat-content{padding-left:11px;padding-right:11px}.kombat-hero{grid-template-columns:minmax(0,1fr) 108px}.kombat-art-placeholder{min-height:130px}.kombat-player-row{grid-template-columns:20px 32px minmax(0,1fr) auto}.kombat-record{display:none}.kombat-king{grid-template-columns:36px minmax(0,1fr) auto}.kombat-king .kombat-avatar{width:34px;height:34px}}
