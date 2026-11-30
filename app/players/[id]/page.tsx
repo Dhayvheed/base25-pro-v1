@@ -54,6 +54,8 @@ export default function PublicPlayerProfile() {
   const [matchupFormat, setMatchupFormat] = useState<"One rack" | "Best of 3">("One rack");
   const [matchupCalculated, setMatchupCalculated] = useState(false);
   const [challengeSending, setChallengeSending] = useState(false);
+  const [challengeStatus, setChallengeStatus] = useState<"none" | "pending" | "accepted" | "completed">("none");
+  const [challengeId, setChallengeId] = useState<string | null>(null);
   const [challengeMessage, setChallengeMessage] = useState("");
   const [challengeError, setChallengeError] = useState(false);
 
@@ -204,6 +206,30 @@ export default function PublicPlayerProfile() {
     void loadMutualMatchup(true);
   };
 
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      if (!supabase || !id) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const { data: ownProfile } = await supabase.rpc("get_my_base25_player_profile");
+      const own = Array.isArray(ownProfile) ? ownProfile[0] : ownProfile;
+      if (!own?.id || own.id === id) return;
+      const { data } = await supabase.from("player_challenges")
+        .select("id,status,expires_at")
+        .or("and(challenger_player_id.eq." + own.id + ",challenged_player_id.eq." + id + "),and(challenger_player_id.eq." + id + ",challenged_player_id.eq." + own.id + ")")
+        .in("status", ["pending", "accepted", "completed"])
+        .order("created_at", { ascending: false }).limit(1);
+      if (!active) return;
+      const current = data?.[0];
+      if (!current) return;
+      if (current.status === "pending" && new Date(current.expires_at).getTime() <= Date.now()) return;
+      setChallengeId(current.id);
+      setChallengeStatus(current.status);
+    })();
+    return () => { active = false; };
+  }, [id]);
+
   const sendChallenge = async () => {
     if (!supabase || !player || challengeSending) return;
     setChallengeSending(true);
@@ -230,12 +256,21 @@ export default function PublicPlayerProfile() {
       setChallengeSending(false);
       return;
     }
-    const { error } = await supabase.rpc("create_player_challenge", { p_opponent_player_id: id });
+    if (challengeStatus === "pending" && challengeId) {
+      const { error } = await supabase.rpc("cancel_player_challenge", { p_challenge_id: challengeId });
+      if (error) { setChallengeError(true); setChallengeMessage(error.message || "We couldn't cancel this challenge."); }
+      else { setChallengeStatus("none"); setChallengeId(null); setChallengeMessage("Challenge to " + player.username + " cancelled."); }
+      setChallengeSending(false);
+      return;
+    }
+    const { data: newChallengeId, error } = await supabase.rpc("create_player_challenge", { p_opponent_player_id: id });
     if (error) {
       setChallengeError(true);
       setChallengeMessage(error.message || "We couldn't send this challenge.");
     } else {
-      setChallengeMessage(`Challenge sent to ${player.username}. They'll receive a notification on BASE25 PRO.`);
+      setChallengeId(newChallengeId || null);
+      setChallengeStatus("pending");
+      setChallengeMessage("Challenge sent to " + player.username + ". They'll receive a notification on BASE25 PRO.");
     }
     setChallengeSending(false);
   };
@@ -256,7 +291,7 @@ export default function PublicPlayerProfile() {
             <div className="public-identity">
               <div className="public-player-meta"><span>{player.player_code}</span><b>COMPETITIVE</b></div><h1>{player.username} <i className="public-verified">✓</i></h1>{player.designation && player.designation !== "regular" && <span className={`public-designation-tag ${player.designation === "boardman" ? "is-boardman" : "is-ghost"}`}>{player.designation === "boardman" ? "BOARDMAN 💀" : "HOUSE GHOSTS 👻"}</span>}{hasBoardmanSlayerBadge && <span className="public-designation-tag is-slayer">BOARDMAN SLAYER ⚔</span>}<p>“Play smart. Clear tables.”</p></div>
           </div>
-          <div className="public-profile-actions"><div className="public-rank-pill"><span>👑</span><b>#{rank || "—"}</b><small>GLOBAL RANK</small></div><button type="button" className="public-challenge-button" onClick={sendChallenge} disabled={challengeSending || player.designation === "boardman"}>{challengeSending ? "Sending…" : "⚔ Challenge player"}</button></div>{challengeMessage && <p className={`public-challenge-feedback ${challengeError ? "is-error" : "is-success"}`} role="status">{challengeMessage}</p>}<button type="button" className="public-matchup-toggle" onClick={openMatchup}>▥ &nbsp; Matchup calculator</button>
+          <div className="public-profile-actions"><div className="public-rank-pill"><span>👑</span><b>#{rank || "—"}</b><small>GLOBAL RANK</small></div><button type="button" className={"public-challenge-button" + (challengeStatus === "pending" ? " is-pending" : "")} onClick={sendChallenge} disabled={challengeSending || player.designation === "boardman" || challengeStatus === "accepted" || challengeStatus === "completed"}>{challengeSending ? (challengeStatus === "pending" ? "Cancelling…" : "Sending…") : challengeStatus === "pending" ? "Cancel challenge" : challengeStatus === "accepted" ? "Challenge accepted" : challengeStatus === "completed" ? "Challenge completed" : "⚔ Challenge player"}</button></div>{challengeMessage && <p className={`public-challenge-feedback ${challengeError ? "is-error" : "is-success"}`} role="status">{challengeMessage}</p>}<button type="button" className="public-matchup-toggle" onClick={openMatchup}>▥ &nbsp; Matchup calculator</button>
         </header>
 
         {viewer && matchupReady && <section className="public-mutual-card">
