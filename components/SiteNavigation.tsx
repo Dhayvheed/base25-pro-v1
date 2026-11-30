@@ -130,7 +130,15 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
   </Link>;
 
   return <>
-    <header className="site-header">
+    {isChallengesPage ? <header className="site-header challenges-site-header">
+      {brand()}
+      <div className="site-header-actions">
+        {authReady && (signedIn
+          ? <Link className="challenges-header-avatar" href="/account" aria-label="My account">{(playerSummary?.username || accountName || "P").charAt(0).toUpperCase()}</Link>
+          : <Link className="challenges-header-login" href="/login">Log in</Link>)}
+        <button className="site-menu-button" type="button" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><span></span><span></span><span></span></button>
+      </div>
+    </header> : <header className="site-header">
       {brand()}
       <nav className="site-desktop-nav" aria-label="Main navigation">
         <Link className={pathname === "/" ? "active" : ""} href="/">Home</Link>
@@ -149,7 +157,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
         <Link className="site-admin-link" href="/admin">Admin</Link>
         <button className="site-menu-button" type="button" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><span></span><span></span><span></span></button>
       </div>
-    </header>
+    </header>}
     <div className={"site-drawer-backdrop" + (open ? " is-open" : "")} onClick={() => setOpen(false)} aria-hidden="true"></div>
     <aside
       className={"site-drawer" + (open ? " is-open" : "")}
