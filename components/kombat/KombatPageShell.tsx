@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import SiteNavigation from "@/components/SiteNavigation";
+import KombatNavigation from "@/components/kombat/KombatNavigation";
 
 type Section = "arena" | "leaderboard" | "characters" | "matches" | "rivalries" | "hall" | "players";
 const sections: Array<{ key: Section; label: string; href: string }> = [
