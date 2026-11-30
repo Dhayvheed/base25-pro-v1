@@ -33,7 +33,7 @@ export default function KombatMatchDetailClient(){
   const fighterIds=[m.fighter_one_id,m.fighter_two_id].filter(Boolean);
   const [pr,fr,rr]=await Promise.all([
    playerIds.length?supabase.from("players").select("id,username,player_code,photo_url").in("id",playerIds):Promise.resolve({data:[],error:null}),
-   fighterIds.length?supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src,enabled,sort_order").in("id",fighterIds):Promise.resolve({data:[],error:null}),
+   fighterIds.length?supabase.from("kombat_fighters").select("id,name,slug,tile_color,enabled,sort_order").in("id",fighterIds):Promise.resolve({data:[],error:null}),
    playerIds.length===2?supabase.from("kombat_matches").select("id").neq("id",id).or("and(player_one_id.eq."+playerIds[0]+",player_two_id.eq."+playerIds[1]+"),and(player_one_id.eq."+playerIds[1]+",player_two_id.eq."+playerIds[0]+")").is("voided_at",null):Promise.resolve({data:null,error:null})
   ]);
   if(!live)return;
@@ -55,7 +55,7 @@ export default function KombatMatchDetailClient(){
  const before2=match?first(match.player_two_elo_before,match.player_two_rating_before):null,after2=match?first(match.player_two_elo_after,match.player_two_rating_after):null;
  const isCasual=match?.match_type==="casual";
  const final=match?.is_final===true||match?.final===true||match?.status==="final"||match?.match_type==="final";
- const pot=match?first(match.pot_contribution,match.kombat_pot_contribution,match.pot_added,match.pot_amount_added):null;
+ const pot=null;
  const rank1=match?first(match.player_one_weekly_rank_after,match.player_one_rank_after):null;
  const streak=match?first(match.winner_streak_after,match.winner_weekly_streak_after):null;
  const idLabel=match?first(match.match_code,match.public_id,String(match.id).slice(0,8).toUpperCase()):"";
@@ -70,13 +70,13 @@ export default function KombatMatchDetailClient(){
    <section className="kombat-md-hero">
     <div className="kombat-md-meta"><span className={isCasual?"casual":""}>{final?"FINAL":isCasual?"CASUAL":"RANKED"}</span><span>{first(match.format,match.match_format,match.series_format,"BEST OF 3")==="bo3"?"BEST OF 3":String(first(match.format,match.match_format,match.series_format,"BEST OF 3")).replaceAll("_"," ").toUpperCase()}</span><time>{dateOf(match)?dateLabel(dateOf(match)): "DATE NOT RECORDED"}</time></div>
     <div className="kombat-md-versus">
-     <div className="kombat-md-contender"><div className="kombat-md-tile">{f1?<FighterTile slug={f1.slug} name={f1.name} imageSrc={f1.image_src} size="portrait"/>:<b>??</b>}</div><strong>{p1?.username||"PLAYER ONE"}</strong><small>{f1?.name||"FIGHTER NOT SET"}{winnerId===match.player_one_id?" · WINNER":""}</small></div>
+     <div className="kombat-md-contender"><div className="kombat-md-tile">{f1?<FighterTile slug={f1.slug} name={f1.name} imageSrc={undefined} size="portrait"/>:<b>??</b>}</div><strong>{p1?.username||"PLAYER ONE"}</strong><small>{f1?.name||"FIGHTER NOT SET"}{winnerId===match.player_one_id?" · WINNER":""}</small></div>
      <div className="kombat-md-score"><strong>{s1??"—"}–{s2??"—"}</strong><small>SERIES</small></div>
-     <div className="kombat-md-contender"><div className="kombat-md-tile blue">{f2?<FighterTile slug={f2.slug} name={f2.name} imageSrc={f2.image_src} size="portrait"/>:<b>??</b>}</div><strong>{p2?.username||"PLAYER TWO"}</strong><small>{f2?.name||"FIGHTER NOT SET"}{winnerId===match.player_two_id?" · WINNER":""}</small></div>
+     <div className="kombat-md-contender"><div className="kombat-md-tile blue">{f2?<FighterTile slug={f2.slug} name={f2.name} imageSrc={undefined} size="portrait"/>:<b>??</b>}</div><strong>{p2?.username||"PLAYER TWO"}</strong><small>{f2?.name||"FIGHTER NOT SET"}{winnerId===match.player_two_id?" · WINNER":""}</small></div>
     </div>
    </section>
    <section className="kombat-md-panel"><div className="kombat-md-kicker">GAME BY GAME</div><h2>HOW IT WENT</h2>
-    {games.length?games.map((g:any,i:number)=>{const winId=first(g.winner_id,g.won_by);const wonOne=winId===match.player_one_id;const winName=first(g.winner_name,wonOne?p1?.username:winId===match.player_two_id?p2?.username:null,"Winner not recorded");const gf=wonOne?f1:winId===match.player_two_id?f2:null;return <div className="kombat-md-game" key={g.id||i}><small>GAME {g.game_number||g.game||i+1}</small><span className="kombat-md-game-tile">{gf?<FighterTile slug={gf.slug} name={gf.name} imageSrc={gf.image_src} size="compare"/>:"?"}</span><strong>{winName} won</strong><b>{first(g.player_one_score,g.score_one,g.score,"—")} – {first(g.player_two_score,g.score_two,"—")}</b></div>}):<p className="kombat-md-muted">Game-by-game scores were not saved for this match.</p>}
+    {games.length?games.map((g:any,i:number)=>{const winId=first(g.winner_id,g.won_by);const wonOne=winId===match.player_one_id;const winName=first(g.winner_name,wonOne?p1?.username:winId===match.player_two_id?p2?.username:null,"Winner not recorded");const gf=wonOne?f1:winId===match.player_two_id?f2:null;return <div className="kombat-md-game" key={g.id||i}><small>GAME {g.game_number||g.game||i+1}</small><span className="kombat-md-game-tile">{gf?<FighterTile slug={gf.slug} name={gf.name} imageSrc={undefined} size="compare"/>:"?"}</span><strong>{winName} won</strong><b>{first(g.player_one_score,g.score_one,g.score,"—")} – {first(g.player_two_score,g.score_two,"—")}</b></div>}):<p className="kombat-md-muted">Game-by-game scores were not saved for this match.</p>}
     <p className="kombat-md-note">Round scores are optional and entered by the admin.</p>
    </section>
    <section className="kombat-md-panel"><div className="kombat-md-kicker">RATING CHANGE</div>
