@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 function MenuIcon({ name }: { name: string }) {
@@ -34,9 +34,9 @@ const competitionLinks = [
 
 export default function SiteNavigation({ onHomeAccountChange, mode = "billiards" }: { onHomeAccountChange?: (value: { signedIn:boolean; authReady:boolean; profile:any; accountName:string }) => void; mode?: "billiards" | "kombat" } = {}) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [selectedMenuGame, setSelectedMenuGame] = useState<"billiards" | "fifa" | "kombat">(mode === "kombat" ? "kombat" : "billiards");
   const [competitionOpen, setCompetitionOpen] = useState(true);
   const [authReady, setAuthReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
@@ -123,7 +123,7 @@ export default function SiteNavigation({ onHomeAccountChange, mode = "billiards"
   const isPlayersPage = (pathname === "/players" || pathname.startsWith("/players/")) && !ownPublicProfile;
   const isStaff = Boolean(staffRole);
   const isKombatMode = mode === "kombat";
-  const isFifaMode = searchParams.get("game") === "fifa";
+  const isFifaMode = selectedMenuGame === "fifa";
   const brand = (drawer = false) => <Link className="site-brand" href="/" aria-label="BASE25 PRO home" tabIndex={!drawer || open ? 0 : -1}>
     <span className="site-brand-mark">8</span>
     <span className="site-brand-copy"><strong>BASE<span>25</span> <em>PRO</em></strong><small>The Official Billiards Competition</small>
@@ -201,9 +201,9 @@ export default function SiteNavigation({ onHomeAccountChange, mode = "billiards"
         <section className="menu-v2-game-switch" aria-label="Choose competition">
           <div className="menu-v2-section-label">GAME</div>
           <div className="menu-v2-game-options">
-            <Link className={!isKombatMode && !isFifaMode ? "active" : ""} href="/" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Billiards</Link>
-            <Link className={isFifaMode ? "active" : ""} href="/?game=fifa" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>FIFA</Link>
-            <Link className={isKombatMode ? "active" : ""} href="/?game=mortal-kombat" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Mortal Kombat</Link>
+            <Link className={!isKombatMode && !isFifaMode ? "active" : ""} href="/" onClick={() => { setSelectedMenuGame("billiards"); setOpen(false); }} tabIndex={open ? 0 : -1}>Billiards</Link>
+            <Link className={isFifaMode ? "active" : ""} href="/?game=fifa" onClick={() => { setSelectedMenuGame("fifa"); setOpen(false); }} tabIndex={open ? 0 : -1}>FIFA</Link>
+            <Link className={isKombatMode ? "active" : ""} href="/?game=mortal-kombat" onClick={() => { setSelectedMenuGame("kombat"); setOpen(false); }} tabIndex={open ? 0 : -1}>Mortal Kombat</Link>
           </div>
           <p>The menu below follows the game you pick.</p>
         </section>
