@@ -24,7 +24,7 @@ export default function KombatMatchDetailClient(){
  const [rivalry,setRivalry]=useState<number|null>(null),[loading,setLoading]=useState(true),[unavailable,setUnavailable]=useState(false),[error,setError]=useState("");
  useEffect(()=>{let live=true;(async()=>{
   if(!supabase){setUnavailable(true);setLoading(false);return}
-  const result=await supabase.from("kombat_matches").select("*").eq("id",id).maybeSingle();
+  const result=await supabase.from("kombat_matches").select("*, games:kombat_match_games(*)").eq("id",id).eq("status","published").is("voided_at",null).maybeSingle();
   if(!live)return;
   if(result.error){if(["42P01","PGRST205"].includes(result.error.code||""))setUnavailable(true);else setError("We couldn't load this match.");setLoading(false);return}
   if(!result.data){setLoading(false);return}
@@ -34,7 +34,7 @@ export default function KombatMatchDetailClient(){
   const [pr,fr,rr]=await Promise.all([
    playerIds.length?supabase.from("players").select("id,username,player_code,photo_url").in("id",playerIds):Promise.resolve({data:[],error:null}),
    fighterIds.length?supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src:image_url,enabled,sort_order").in("id",fighterIds):Promise.resolve({data:[],error:null}),
-   playerIds.length===2?supabase.from("kombat_matches").select("id").neq("id",id).or("and(player_one_id.eq."+playerIds[0]+",player_two_id.eq."+playerIds[1]+"),and(player_one_id.eq."+playerIds[1]+",player_two_id.eq."+playerIds[0]+")").is("voided_at",null):Promise.resolve({data:null,error:null})
+   playerIds.length===2?supabase.from("kombat_matches").select("id").eq("status","published").eq("match_type","ranked").neq("id",id).or("and(player_one_id.eq."+playerIds[0]+",player_two_id.eq."+playerIds[1]+"),and(player_one_id.eq."+playerIds[1]+",player_two_id.eq."+playerIds[0]+")").is("voided_at",null):Promise.resolve({data:null,error:null})
   ]);
   if(!live)return;
   const pmap:Record<string,Player>={};(pr.data||[]).forEach((p:any)=>pmap[p.id]=p);setPlayers(pmap);
