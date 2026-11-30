@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import SiteNavigation from "@/components/SiteNavigation";
-import { getBoardmanSlayerPlayerIds } from "@/components/WeeklyLeaderboardRows";
+import { getBoardmanSlayerWinCounts } from "@/components/WeeklyLeaderboardRows";
 import { getBoardmanBonusData } from "@/lib/boardman-bonus";
 
 type MatchRow = {
@@ -33,7 +33,7 @@ function relationPlayer(value: MatchRow["one"] | MatchRow["two"]) {
 export default function PublicPlayerProfile() {
   const { id } = useParams<{ id: string }>();
   const [player, setPlayer] = useState<any>(null);
-  const [hasBoardmanSlayerBadge, setHasBoardmanSlayerBadge] = useState(false);
+  const [boardmanSlayerWinCount, setBoardmanSlayerWinCount] = useState(0);
   const [rank, setRank] = useState(0);
   const [weeklyRank, setWeeklyRank] = useState(0);
   const [weeklyElo, setWeeklyElo] = useState<number | null>(null);
@@ -88,9 +88,9 @@ export default function PublicPlayerProfile() {
         supabase.rpc("get_player_wager_winnings", { p_player_id: id })
       ]);
       if (!active) return;
-      const [slayerIds, bonusData] = await Promise.all([getBoardmanSlayerPlayerIds(supabase), getBoardmanBonusData(supabase)]);
+      const [slayerCounts, bonusData] = await Promise.all([getBoardmanSlayerWinCounts(supabase), getBoardmanBonusData(supabase)]);
       if (!active) return;
-      setHasBoardmanSlayerBadge(slayerIds.has(id));
+      setBoardmanSlayerWinCount(slayerCounts.get(id) || 0);
       setPlayer(profile || null);
       setRank((board || []).findIndex((p: any) => p.id === id) + 1);
       const weekly = weekBoard || [];
@@ -385,7 +385,7 @@ export default function PublicPlayerProfile() {
             <div className="public-achievement"><i>♜</i><strong>—</strong><span>Weekly<br />Leader</span></div>
             <div className="public-achievement"><i>★</i><strong>—</strong><span>Top 5<br />Finishes</span></div>
             <div className="public-achievement"><i>▥</i><strong>{peak.toLocaleString()}</strong><span>Peak<br />ELO</span></div>
-            {hasBoardmanSlayerBadge && <div className="public-achievement"><i>⚔</i><strong>✓</strong><span>Boardman<br />Slayer</span></div>}
+            {boardmanSlayerWinCount > 0 && <div className="public-achievement"><i>⚔</i><strong>{boardmanSlayerWinCount}</strong><span>Boardman<br />Slayer wins</span></div>}
           </div>
         </section>
 
