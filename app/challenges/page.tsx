@@ -42,10 +42,11 @@ export default function ChallengesPage(){
   if(mineError||!own?.id){setPlayerId("");setMessage("Log in with your linked BASE25 player account to see your personal progress.");setLoading(false);return;}
   setPlayerId(own.id);setUsername(own.username||"Player");
   await supabase.rpc("refresh_my_challenge_progress");
-  const [challengeResult,playerResult,assignmentResult,progressResult,achievementResult,earnedResult,xpResult]=await Promise.all([
+  const [challengeResult,playerResult,assignmentResult,definitionResult,progressResult,achievementResult,earnedResult,xpResult]=await Promise.all([
    supabase.from("player_challenges").select("id,challenger_player_id,challenged_player_id,status,created_at,accepted_at,expires_at,completed_at,official_match_id,challenger:players!player_challenges_challenger_player_id_fkey(id,username,player_code),challenged:players!player_challenges_challenged_player_id_fkey(id,username,player_code),official_match:matches!player_challenges_official_match_id_fkey(id,played_at,player_one_id,player_two_id,player_one_score,player_two_score,winner_id)").order("created_at",{ascending:false}).limit(100),
    supabase.from("players").select("id,username,player_code,elo_rating,designation,account_status").in("account_status",["active","new"]).neq("designation","boardman").order("username"),
    supabase.from("player_mission_assignments").select("challenge_id,period_key,status,assignment_reason").eq("player_id",own.id).in("status",["assigned","accepted","completed"]).order("assigned_at",{ascending:false}),
+   supabase.from("challenge_definitions").select("id,title,description,category,challenge_type,target_count,xp_reward,sort_order").eq("is_active",true),
    supabase.from("player_challenge_progress").select("challenge_id,progress_count,status,period_key,completed_at").eq("player_id",own.id),
    supabase.from("achievement_definitions").select("id,name,description,category,icon,rarity,unlock_threshold,is_repeatable,reward_xp,sort_order").eq("is_active",true).order("sort_order"),
    supabase.from("player_achievements").select("achievement_id,progress_count,unlocked_at").eq("player_id",own.id),
@@ -53,8 +54,13 @@ export default function ChallengesPage(){
   ]);
   if(challengeResult.error)setMessage(challengeResult.error.message);else setChallenges((challengeResult.data||[]) as unknown as Challenge[]);
   if(playerResult.error)setMessage(playerResult.error.message);else setPlayers(((playerResult.data||[]) as PlayerOption[]).filter(p=>p.id!==own.id));
-  if(missionResult.error||progressResult.error||achievementResult.error||earnedResult.error||xpResult.error)setMessage("Some progress data could not be loaded. Refresh the page to try again.");
-  setMissions((missionResult.data||[]) as Mission[]);setProgress((progressResult.data||[]) as Progress[]);
+  if(assignmentResult.error||definitionResult.error||progressResult.error||achievementResult.error||earnedResult.error||xpResult.error)setMessage("Some progress data could not be loaded. Refresh the page to try again.");
+  const assignedRows=(assignmentResult.data||[]) as {challenge_id:string;period_key:string;status:string;assignment_reason:string|null}[];
+  setAssignments(assignedRows);
+  const definitionRows=(definitionResult.data||[]) as Omit<Mission,"period_key"|"assignment_status"|"assignment_reason">[];
+  const assignedIds=new Set(assignedRows.map(a=>a.challenge_id));
+  setMissions(definitionRows.filter(d=>assignedIds.has(d.id)).flatMap(d=>assignedRows.filter(a=>a.challenge_id===d.id).map(a=>({...d,period_key:a.period_key,assignment_status:a.status,assignment_reason:a.assignment_reason}))));
+  setProgress((progressResult.data||[]) as Progress[]);
   setAchievements((achievementResult.data||[]) as Achievement[]);setEarned((earnedResult.data||[]) as Earned[]);setXpEvents((xpResult.data||[]) as XPEvent[]);
   setLoading(false);
  },[]);
