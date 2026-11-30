@@ -134,6 +134,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
       {brand()}
       <nav className="site-desktop-nav" aria-label="Main navigation">
         <Link className={pathname === "/" ? "active" : ""} href="/">Home</Link>
+        <Link className={pathname.startsWith("/kombat") ? "active" : ""} href="/kombat/leaderboard">Kombat Arena</Link>
         <div className="site-desktop-group">
           <Link className={isCompetitionPage ? "active" : ""} href="/competition">Competition⌄</Link>
           <div className="site-desktop-dropdown">{competitionLinks.map(item => <Link key={item.href} href={item.href}>{item.label}</Link>)}</div>
@@ -199,6 +200,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
         <div className="menu-v2-section-label">MENU</div>
         <nav className="menu-v2-nav" aria-label="Menu">
           <Link className={pathname === "/" ? "active" : ""} href="/" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="home" /></span>Home</Link>
+          <Link className={pathname.startsWith("/kombat") ? "active" : ""} href="/kombat/leaderboard" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="target" /></span>Kombat Arena</Link>
           <button className={"menu-v2-competition-toggle" + (isCompetitionPage ? " active" : "")} type="button" aria-expanded={competitionOpen} onClick={() => setCompetitionOpen(value => !value)} tabIndex={open ? 0 : -1}>
             <span><MenuIcon name="trophy" /></span>Competition<i className={competitionOpen ? "is-open" : ""}>⌄</i>
           </button>
