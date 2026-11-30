@@ -109,7 +109,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
     <main className="shell redesign-shell kombat-shell">
       
       <header className="home-header">
-        <a href="/" className="home-header-brand"><span className="home-header-ball">8</span><strong>BASE25 <b>PRO</b></strong></a>
+        <a href="/?game=mortal-kombat" className="home-header-brand"><span className="home-header-ball">8</span><strong>BASE25 <b>PRO</b></strong></a>
         <div className="home-header-actions">
           {account.signedIn ? (
             <>
@@ -162,11 +162,11 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
           <div className="kombat-pot-status">{arena.config?.pot_mode === "live" ? "LIVE CONTRIBUTIONS" : arena.config?.pot_mode === "fixed" ? "WEEKLY PRIZE" : "COMING SOON"}</div>
           <strong className={potAmount === null ? "is-steel" : ""}>{potAmount === null ? "OPENS SOON" : money(potAmount)}</strong>
           <p>{arena.config?.pot_mode === "live" ? "Built from eligible ranked matches this week." : arena.config?.pot_mode === "fixed" ? "Weekly amount set by BASE25." : "The Kombat prize pool will be activated by BASE25."}</p>
-          <Link href="/how-it-works">How KOMBAT works →</Link>
+          <Link href="/kombat/coming-soon/how-it-works">How KOMBAT works →</Link>
         </section>
 
         {account.authReady && (account.signedIn ? (
-          <Link href="/account" className="kombat-card kombat-standing">
+          <Link href={account.profile?.id ? `/kombat/players/${account.profile.id}` : "/kombat/leaderboard"} className="kombat-card kombat-standing">
             <div><div className="kombat-label">MY KOMBAT STANDING</div><strong>{account.profile?.username || account.accountName || "FIGHTER"}</strong><p>Your Kombat ranking will appear after your first published ranked match.</p></div>
             <div className="kombat-standing-elo"><strong>—</strong><small>KOMBAT ELO</small></div>
           </Link>
