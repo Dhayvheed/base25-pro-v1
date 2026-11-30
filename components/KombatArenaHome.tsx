@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
-import SiteNavigation from "@/components/SiteNavigation";
+import KombatNavigation from "@/components/kombat/KombatNavigation";
 import { supabase } from "@/lib/supabase";
 
 type Account = { signedIn: boolean; authReady: boolean; profile: any; accountName: string };
@@ -107,19 +107,16 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
 
   return (
     <main className="shell redesign-shell kombat-shell">
-      <SiteNavigation onHomeAccountChange={setAccount}  />
+      
       <header className="home-header">
-        <a href="/" className="home-header-brand"><span className="home-header-ball">8</span><strong>BASE25 <b>PRO</b></strong></a>
+        <a href="/?game=mortal-kombat" className="home-header-brand"><span className="home-header-ball">8</span><strong>BASE25 <b>PRO</b></strong></a>
         <div className="home-header-actions">
           {account.signedIn ? (
             <>
-              <Link href="/account" className="home-header-bell" aria-label="Notifications">♧</Link>
-              <Link href="/account" className="home-header-avatar" aria-label="My profile">{(account.profile?.username || account.accountName || "P").slice(0, 1).toUpperCase()}</Link>
+              <Link href={"/kombat/leaderboard"} className="home-header-avatar" aria-label="My Kombat profile">{(account.profile?.username || account.accountName || "P").slice(0, 1).toUpperCase()}</Link>
             </>
           ) : <Link href="/login" className="kombat-login">LOG IN</Link>}
-          <button type="button" className="home-menu-button" aria-label="Open navigation menu" onClick={() => window.dispatchEvent(new Event("base25:open-menu"))}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
+          <Link href="/kombat/leaderboard" className="kombat-header-rank-link">RANKS</Link>
         </div>
       </header>
 
@@ -164,11 +161,11 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
           <div className="kombat-pot-status">{arena.config?.pot_mode === "live" ? "LIVE CONTRIBUTIONS" : arena.config?.pot_mode === "fixed" ? "WEEKLY PRIZE" : "COMING SOON"}</div>
           <strong className={potAmount === null ? "is-steel" : ""}>{potAmount === null ? "OPENS SOON" : money(potAmount)}</strong>
           <p>{arena.config?.pot_mode === "live" ? "Built from eligible ranked matches this week." : arena.config?.pot_mode === "fixed" ? "Weekly amount set by BASE25." : "The Kombat prize pool will be activated by BASE25."}</p>
-          <Link href="/how-it-works">How KOMBAT works →</Link>
+          <Link href="/kombat/coming-soon/how-it-works">How KOMBAT works →</Link>
         </section>
 
         {account.authReady && (account.signedIn ? (
-          <Link href="/account" className="kombat-card kombat-standing">
+          <Link href={"/kombat/leaderboard"} className="kombat-card kombat-standing">
             <div><div className="kombat-label">MY KOMBAT STANDING</div><strong>{account.profile?.username || account.accountName || "FIGHTER"}</strong><p>Your Kombat ranking will appear after your first published ranked match.</p></div>
             <div className="kombat-standing-elo"><strong>—</strong><small>KOMBAT ELO</small></div>
           </Link>
@@ -210,7 +207,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
               <div className="kombat-fighter-side right"><span><b className={match.winner_id === match.player_two_id ? "winner" : ""}>{two?.username || "FIGHTER"}</b><small>{match.match_type.toUpperCase()} · {match.match_format.toUpperCase()}</small></span><FighterTile fighter={arena.fighters.get(match.fighter_two_id)} /></div>
             </div>;
           }) : <EmptyState>{arena.loading ? "Loading recent fights..." : "No Kombat fights have been recorded yet. Billiards and FIFA results are kept separate."}</EmptyState>}
-          <Link className="kombat-text-link" href="/competition?game=mortal-kombat">VIEW ALL MATCHES →</Link>
+          <Link className="kombat-text-link" href="/kombat/matches">VIEW ALL MATCHES →</Link>
         </section>
 
         <section className="kombat-card kombat-character" id="characters">
@@ -222,9 +219,10 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
         <section className="kombat-card kombat-rivalry">
           <div className="kombat-section-head"><div className="kombat-label">RIVALRIES</div><span className="kombat-tag heated">TO BE DECIDED</span></div>
           <EmptyState>Rivalries appear after players have faced each other at least three times.</EmptyState>
-          <Link className="kombat-text-link" href="/competition?game=mortal-kombat#rivalries">ALL RIVALRIES →</Link>
+          <Link className="kombat-text-link" href="/kombat/rivalries">ALL RIVALRIES →</Link>
         </section>
       </div>
+      <KombatNavigation active="arena" />
     </main>
   );
 }
