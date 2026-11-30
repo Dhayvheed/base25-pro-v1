@@ -385,6 +385,7 @@ export default function PublicPlayerProfile() {
             <div className="public-achievement"><i>♜</i><strong>—</strong><span>Weekly<br />Leader</span></div>
             <div className="public-achievement"><i>★</i><strong>—</strong><span>Top 5<br />Finishes</span></div>
             <div className="public-achievement"><i>▥</i><strong>{peak.toLocaleString()}</strong><span>Peak<br />ELO</span></div>
+            {hasBoardmanSlayerBadge && <div className="public-achievement"><i>⚔</i><strong>✓</strong><span>Boardman<br />Slayer</span></div>}
           </div>
         </section>
 
