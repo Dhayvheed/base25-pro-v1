@@ -17,7 +17,9 @@ const initials=(s:string)=>s.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpp
 export default function KombatMatchRecorderPreview({players,onBack}:Props){
  const [step,setStep]=useState<Step>(1);
  const [fighters,setFighters]=useState<FighterOption[]>([]);
- const [ratings,setRatings]=useState<Record<string,Rating>>({});\n const [rankedMatches,setRankedMatches]=useState<FighterMatch[]>([]);\n const [rosterSource,setRosterSource]=useState<"database"|"catalog">("catalog");
+ const [ratings,setRatings]=useState<Record<string,Rating>>({});
+ const [rankedMatches,setRankedMatches]=useState<FighterMatch[]>([]);
+ const [rosterSource,setRosterSource]=useState<"database"|"catalog">("catalog");
  const [loadingRoster,setLoadingRoster]=useState(true);
  const [playerOne,setPlayerOne]=useState("");
  const [playerTwo,setPlayerTwo]=useState("");
