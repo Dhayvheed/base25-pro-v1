@@ -94,7 +94,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
 
   return (
     <main className="shell redesign-shell kombat-shell">
-      <SiteNavigation onHomeAccountChange={setAccount}  />
+      <SiteNavigation onHomeAccountChange={setAccount} mode="kombat" />
       <header className="home-header">
         <a href="/" className="home-header-brand"><span className="home-header-ball">8</span><strong>BASE25 <b>PRO</b></strong></a>
         <div className="home-header-actions">
