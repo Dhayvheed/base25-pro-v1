@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createKombatServerClient } from "@/lib/supabase/kombat-server";
+import { createClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
 
@@ -88,8 +88,18 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const supabase = await createKombatServerClient();
-    const { data: userData, error: userError } = await supabase.auth.getUser();
+    const authorization = request.headers.get("authorization") || "";
+    const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!accessToken || !url || !anonKey) {
+      return NextResponse.json({ error: "Sign in before publishing a Kombat match." }, { status: 401 });
+    }
+    const supabase = createClient(url, anonKey, {
+      global: { headers: { Authorization: "Bearer " + accessToken } },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const { data: userData, error: userError } = await supabase.auth.getUser(accessToken);
     if (userError || !userData.user) {
       return NextResponse.json({ error: "Sign in before publishing a Kombat match." }, { status: 401 });
     }
