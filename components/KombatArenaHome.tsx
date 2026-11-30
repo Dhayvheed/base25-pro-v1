@@ -113,7 +113,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
         <div className="home-header-actions">
           {account.signedIn ? (
             <>
-              <Link href={account.profile?.id ? `/kombat/players/${account.profile.id}` : "/kombat/leaderboard"} className="home-header-avatar" aria-label="My Kombat profile">{(account.profile?.username || account.accountName || "P").slice(0, 1).toUpperCase()}</Link>
+              <Link href={"/kombat/leaderboard"} className="home-header-avatar" aria-label="My Kombat profile">{(account.profile?.username || account.accountName || "P").slice(0, 1).toUpperCase()}</Link>
             </>
           ) : <Link href="/login" className="kombat-login">LOG IN</Link>}
           <Link href="/kombat/leaderboard" className="kombat-header-rank-link">RANKS</Link>
@@ -165,7 +165,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
         </section>
 
         {account.authReady && (account.signedIn ? (
-          <Link href={account.profile?.id ? `/kombat/players/${account.profile.id}` : "/kombat/leaderboard"} className="kombat-card kombat-standing">
+          <Link href={"/kombat/leaderboard"} className="kombat-card kombat-standing">
             <div><div className="kombat-label">MY KOMBAT STANDING</div><strong>{account.profile?.username || account.accountName || "FIGHTER"}</strong><p>Your Kombat ranking will appear after your first published ranked match.</p></div>
             <div className="kombat-standing-elo"><strong>—</strong><small>KOMBAT ELO</small></div>
           </Link>
@@ -207,7 +207,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
               <div className="kombat-fighter-side right"><span><b className={match.winner_id === match.player_two_id ? "winner" : ""}>{two?.username || "FIGHTER"}</b><small>{match.match_type.toUpperCase()} · {match.match_format.toUpperCase()}</small></span><FighterTile fighter={arena.fighters.get(match.fighter_two_id)} /></div>
             </div>;
           }) : <EmptyState>{arena.loading ? "Loading recent fights..." : "No Kombat fights have been recorded yet. Billiards and FIFA results are kept separate."}</EmptyState>}
-          <Link className="kombat-text-link" href="/kombat/coming-soon/matches">VIEW ALL MATCHES →</Link>
+          <Link className="kombat-text-link" href="/kombat/matches">VIEW ALL MATCHES →</Link>
         </section>
 
         <section className="kombat-card kombat-character" id="characters">
