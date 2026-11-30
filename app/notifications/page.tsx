@@ -15,14 +15,18 @@ export default function NotificationsPage() {
 
   const load = useCallback(async () => {
     if (!supabase) { setMessage("Notifications are unavailable right now."); setLoading(false); return; }
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) { setRows([]); setMessage("We couldn't verify your sign-in: " + sessionError.message); setLoading(false); return; }
+    if (!session?.user) { setRows([]); setMessage("You're signed out. Log in to view your notifications."); setLoading(false); return; }
     const {data:profile,error:profileError} = await supabase.rpc("get_my_base25_player_profile");
     const own = Array.isArray(profile) ? profile[0] : profile;
-    if (profileError || !own?.id) { setMessage("Log in with your linked BASE25 player account to view notifications."); setLoading(false); return; }
+    if (profileError) { setRows([]); setMessage("Your login is active, but we couldn't load your BASE25 player profile: " + profileError.message); setLoading(false); return; }
+    if (!own?.id) { setRows([]); setMessage("You're signed in, but this login is not linked to a BASE25 player profile."); setLoading(false); return; }
     const {data,error} = await supabase.from("notifications")
       .select("id,notification_type,title,body,href,created_at,read_at")
       .eq("recipient_player_id",own.id)
       .order("created_at",{ascending:false}).limit(100);
-    if (error) setMessage(error.message);
+    if (error) { setRows([]); setMessage("We couldn't load notifications: " + error.message); }
     else { setRows((data||[]) as Notice[]); setMessage(""); }
     setLoading(false);
   },[]);
@@ -87,7 +91,7 @@ export default function NotificationsPage() {
         <button className={filter==="unread"?"active":""} onClick={()=>setFilter("unread")}>Unread <span>{unreadCount}</span></button>
       </div>}
       {loading ? <div className="notifications-empty">Loading notifications…</div>
-      : message && !rows.length ? <div className="notifications-empty"><p>{message}</p><Link href="/login">Player login →</Link></div>
+      : message && !rows.length ? <div className="notifications-empty"><p>{message}</p>{message.startsWith("You're signed out") && <Link href="/login">Player login →</Link>}</div>
       : visible.length===0 ? <div className="notifications-empty"><h2>You're all caught up</h2><p>New challenges and competition updates will appear here.</p></div>
       : <div className="notifications-list">{visible.map(n=><article className={"notification-card"+(!n.read_at?" unread":"")} key={n.id}>
           <span className="notification-mark" aria-hidden="true">●</span>
