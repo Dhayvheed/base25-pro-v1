@@ -113,12 +113,12 @@ export async function getBoardmanSlayerPlayerIds(client: any, currentWeekOnly = 
     const part = (type: string) => Number(parts.find((item) => item.type === type)?.value || 0);
     const today = Date.UTC(part("year"), part("month") - 1, part("day"));
     const weekday = new Date(today).getUTCDay();
-    const weekStart = new Date(today - ((weekday + 1) % 7) * 86400000).toISOString();
+    const weekStartDate = new Date(today - ((weekday + 1) % 7) * 86400000).toISOString().slice(0, 10);
     const { data: weeklyMatches, error: weeklyError } = await client
       .from("matches")
       .select("player_one_id,player_two_id,player_one_score,player_two_score,played_at")
       .or(`player_one_id.in.(${idList}),player_two_id.in.(${idList})`)
-      .gte("played_at", weekStart);
+      .gte("played_at", `${weekStartDate}T00:00:00+01:00`);
     if (weeklyError || !weeklyMatches?.length) return new Set<string>();
     return collectBoardmanSlayers(weeklyMatches, boardmanIds);
   }
