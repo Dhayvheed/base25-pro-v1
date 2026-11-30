@@ -24,7 +24,8 @@ export default function ChallengesPage(){
  const [players,setPlayers]=useState<PlayerOption[]>([]);
  const [challenges,setChallenges]=useState<Challenge[]>([]);
  const [missions,setMissions]=useState<Mission[]>([]);
- const [progress,setProgress]=useState<Progress[]>([]);\n const [assignments,setAssignments]=useState<{challenge_id:string;period_key:string;status:string;assignment_reason:string|null}[]>([]);
+ const [progress,setProgress]=useState<Progress[]>([]);
+ const [assignments,setAssignments]=useState<{challenge_id:string;period_key:string;status:string;assignment_reason:string|null}[]>([]);
  const [achievements,setAchievements]=useState<Achievement[]>([]);
  const [earned,setEarned]=useState<Earned[]>([]);
  const [xpEvents,setXpEvents]=useState<XPEvent[]>([]);
