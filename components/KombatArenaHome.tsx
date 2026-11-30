@@ -114,7 +114,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
           {account.signedIn ? (
             <>
               <Link href="/account" className="home-header-bell" aria-label="Notifications">♧</Link>
-              <Link href="/account" className="home-header-avatar" aria-label="My profile">{(account.profile?.username || account.accountName || "P").slice(0, 1).toUpperCase()}</Link>
+              <Link href={account.profile?.id ? `/kombat/players/${account.profile.id}` : "/kombat/leaderboard"} className="home-header-avatar" aria-label="My Kombat profile">{(account.profile?.username || account.accountName || "P").slice(0, 1).toUpperCase()}</Link>
             </>
           ) : <Link href="/login" className="kombat-login">LOG IN</Link>}
           <Link href="/kombat/leaderboard" className="kombat-header-rank-link">RANKS</Link>
