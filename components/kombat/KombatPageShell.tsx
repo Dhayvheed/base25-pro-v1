@@ -20,7 +20,7 @@ export default function KombatPageShell({ children, active, title = "KOMBAT" }: 
   }, [active]);
 
   return <>
-    <SiteNavigation />
+    
     <main className="shell redesign-shell kombat-shell kombat-character-shell">
     <header className="kombat-character-header">
       <Link href="/?game=mortal-kombat" className="kombat-header-icon" aria-label="Back to Kombat Arena">
