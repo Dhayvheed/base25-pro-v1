@@ -71,8 +71,16 @@ export default function ChallengesPage(){
  useEffect(()=>{ document.title="BASE25 PRO · Challenges";
   if(!supabase){void load();return;}
   let active=true;
-  void Promise.all([supabase.from("challenge_definitions").select("id,title,description,category,challenge_type,target_count,xp_reward,sort_order").eq("is_active",true).order("sort_order"),supabase.from("achievement_definitions").select("id,name,description,category,icon,rarity,unlock_threshold,is_repeatable,reward_xp,sort_order").eq("is_active",true).order("sort_order")]).then(([m,a])=>{if(!active)return;setPreviewMissions((m.data||[]) as Omit<Mission,"period_key"|"assignment_status"|"assignment_reason">[]);setPreviewAchievements((a.data||[]) as Achievement[]);});
-  const run=async()=>{const {data:{session}}=await supabase!.auth.getSession();if(!active)return;if(session?.user){setLoading(true);await load();}else{setPlayerId("");setChallenges([]);setMessage("Log in with your linked BASE25 player account to see your personal progress.");setLoading(false);}};
+  const cataloguePromise=Promise.all([
+   supabase.from("challenge_definitions").select("id,title,description,category,challenge_type,target_count,xp_reward,sort_order").eq("is_active",true).order("sort_order"),
+   supabase.from("achievement_definitions").select("id,name,description,category,icon,rarity,unlock_threshold,is_repeatable,reward_xp,sort_order").eq("is_active",true).order("sort_order")
+  ]).then(([m,a])=>{
+   if(!active)return;
+   if(m.error||a.error)setMessage("The public mission catalogue could not be loaded. Please retry.");
+   setPreviewMissions((m.data||[]) as Omit<Mission,"period_key"|"assignment_status"|"assignment_reason">[]);
+   setPreviewAchievements((a.data||[]) as Achievement[]);
+  });
+  const run=async()=>{await cataloguePromise;if(!active)return;const {data:{session}}=await supabase!.auth.getSession();if(!active)return;if(session?.user){setLoading(true);await load();}else{setPlayerId("");setChallenges([]);setMessage("Log in with your linked BASE25 player account to see your personal progress.");setLoading(false);}};
   void run();
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{if(!active)return;if(session?.user){setLoading(true);window.setTimeout(()=>{if(active)void load();},0);}else{setPlayerId("");setChallenges([]);setMessage("Log in with your linked BASE25 player account to see your personal progress.");setLoading(false);}});
   return()=>{active=false;subscription.unsubscribe();};
