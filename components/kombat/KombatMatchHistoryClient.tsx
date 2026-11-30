@@ -21,6 +21,7 @@ const timeLabel=(value:string|null)=>value?new Date(value).toLocaleTimeString("e
 export default function KombatMatchHistoryClient(){
  const [rows,setRows]=useState<Row[]>([]);
  const [players,setPlayers]=useState<Record<string,Player>>({});
+ const [gamesByMatch,setGamesByMatch]=useState<Record<string,any[]>>({});
  const [fighters,setFighters]=useState<KombatFighter[]>(FEATURED_ROSTER_FALLBACK);
  const [filter,setFilter]=useState<Filter>("all");
  const [search,setSearch]=useState("");
@@ -40,13 +41,15 @@ export default function KombatMatchHistoryClient(){
   if(published.length)setExpanded(published[0].id);
   const playerIds=[...new Set(published.flatMap(m=>[m.player_one_id,m.player_two_id]).filter(Boolean))];
   const fighterIds=[...new Set(published.flatMap(m=>[m.fighter_one_id,m.fighter_two_id]).filter(Boolean))];
-  const [pr,fr]=await Promise.all([
+  const [pr,fr,gr]=await Promise.all([
    playerIds.length?supabase.from("players").select("id,username,player_code").in("id",playerIds):Promise.resolve({data:[],error:null}),
-   fighterIds.length?supabase.from("kombat_fighters").select("id,name,slug,tile_color,enabled,sort_order").in("id",fighterIds):Promise.resolve({data:[],error:null})
+   fighterIds.length?supabase.from("kombat_fighters").select("id,name,slug,tile_color,enabled,sort_order").in("id",fighterIds):Promise.resolve({data:[],error:null}),
+   published.length?supabase.from("kombat_match_games").select("id,match_id,game_number,winner_id,player_one_round_score,player_two_round_score").in("match_id",published.map(m=>m.id)).order("game_number",{ascending:true}):Promise.resolve({data:[],error:null})
   ]);
   if(!live)return;
   const pmap:Record<string,Player>={};(pr.data||[]).forEach((p:any)=>pmap[p.id]=p);setPlayers(pmap);
   if(fr.data?.length)setFighters(fr.data as KombatFighter[]);
+  const gameMap:Record<string,any[]>={};(gr.data||[]).forEach((game:any)=>{(gameMap[game.match_id] ||= []).push(game);});setGamesByMatch(gameMap);
   setLoading(false);
  })();return()=>{live=false}},[]);
  const fighterById=useMemo(()=>Object.fromEntries(fighters.map(f=>[f.id,f])),[fighters]);
@@ -74,7 +77,7 @@ export default function KombatMatchHistoryClient(){
     <div className="kombat-history-list">{groups.map(([date,items])=><section className="kombat-history-day" key={date}><h2>{date}</h2>{items.map(m=>{
       const p1=name(m.player_one_id),p2=name(m.player_two_id),f1=fighter(m.fighter_one_id),f2=fighter(m.fighter_two_id);
       const score1=getScore(m,"one"),score2=getScore(m,"two");
-      const games=getGames(m),open=expanded===m.id,elo1=eloChange(m,"one"),elo2=eloChange(m,"two");
+      const games=gamesByMatch[m.id]||getGames(m),open=expanded===m.id,elo1=eloChange(m,"one"),elo2=eloChange(m,"two");
       return <article className={"kombat-history-match "+(open?"expanded":"")} key={m.id}>
        <button className="kombat-history-match-head" onClick={()=>setExpanded(open?null:m.id)} aria-expanded={open}>
         <span className="kombat-history-fighter-icon">{f1?<FighterTile slug={f1.slug} name={f1.name} imageSrc={undefined} size="compare"/>:<b>MK</b>}</span>
@@ -84,7 +87,7 @@ export default function KombatMatchHistoryClient(){
         {isEdited(m)&&<span className="kombat-history-edited">EDITED</span>}
        </button>
        {open&&<div className="kombat-history-expanded">
-        {games.length?games.map((g:any,i:number)=><div className="kombat-history-game" key={g.id||i}><small>GAME {g.game_number||g.game||i+1}</small><strong>{g.winner_name||((g.winner_id===m.player_one_id)?p1:(g.winner_id===m.player_two_id)?p2:"Game result") } won</strong><b>{g.player_one_score??g.score_one??g.score??"—"} – {g.player_two_score??g.score_two??"—"}</b></div>):<p className="kombat-history-no-games">Game-by-game scores aren't available for this record.</p>}
+        {games.length?games.map((g:any,i:number)=><div className="kombat-history-game" key={g.id||i}><small>GAME {g.game_number||g.game||i+1}</small><strong>{g.winner_name||((g.winner_id===m.player_one_id)?p1:(g.winner_id===m.player_two_id)?p2:"Game result") } won</strong><b>{g.player_one_round_score??g.player_one_score??g.score_one??g.score??"—"} – {g.player_two_round_score??g.player_two_score??g.score_two??"—"}</b></div>):<p className="kombat-history-no-games">Game-by-game scores aren't available for this record.</p>}
         <div className="kombat-history-elo">{elo1!==null&&<span>{p1} <b className={elo1>=0?"positive":"negative"}>{elo1>0?"+":""}{elo1} Elo</b></span>}{elo2!==null&&<span>{p2} <b className={elo2>=0?"positive":"negative"}>{elo2>0?"+":""}{elo2} Elo</b></span>}</div>
         <a className="kombat-history-open-label" href={"/kombat/matches/"+m.id}>OPEN MATCH →</a>
        </div>}
