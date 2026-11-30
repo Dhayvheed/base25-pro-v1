@@ -34,6 +34,8 @@ export default function PublicPlayerProfile() {
   const { id } = useParams<{ id: string }>();
   const [player, setPlayer] = useState<any>(null);
   const [boardmanSlayerWinCount, setBoardmanSlayerWinCount] = useState(0);
+  const [achievementUnlockedCount, setAchievementUnlockedCount] = useState(0);
+  const [achievementTotalCount, setAchievementTotalCount] = useState(0);
   const [rank, setRank] = useState(0);
   const [weeklyRank, setWeeklyRank] = useState(0);
   const [weeklyElo, setWeeklyElo] = useState<number | null>(null);
@@ -88,9 +90,17 @@ export default function PublicPlayerProfile() {
         supabase.rpc("get_player_wager_winnings", { p_player_id: id })
       ]);
       if (!active) return;
-      const [slayerCounts, bonusData] = await Promise.all([getBoardmanSlayerWinCounts(supabase), getBoardmanBonusData(supabase)]);
+      const [slayerCounts, bonusData, { data: achievementDefs }, { data: achievementRows }] = await Promise.all([
+        getBoardmanSlayerWinCounts(supabase),
+        getBoardmanBonusData(supabase),
+        supabase.from("achievement_definitions").select("id").eq("is_active", true),
+        supabase.from("player_achievements").select("achievement_id,unlocked_at").eq("player_id", id),
+      ]);
       if (!active) return;
       setBoardmanSlayerWinCount(slayerCounts.get(id) || 0);
+      const unlockedIds = new Set((achievementRows || []).filter((row: any) => row.unlocked_at).map((row: any) => row.achievement_id));
+      setAchievementUnlockedCount(unlockedIds.size);
+      setAchievementTotalCount((achievementDefs || []).length);
       setPlayer(profile || null);
       setRank((board || []).findIndex((p: any) => p.id === id) + 1);
       const weekly = weekBoard || [];
@@ -289,7 +299,7 @@ export default function PublicPlayerProfile() {
           <div className="public-hero-main">
             <div className="public-avatar">{player.photo_url ? <img src={player.photo_url} alt={player.username} /> : player.username?.[0]?.toUpperCase()}</div>
             <div className="public-identity">
-              <div className="public-player-meta"><span>{player.player_code}</span><b>COMPETITIVE</b></div><h1>{player.username} <i className="public-verified">✓</i></h1>{player.designation && player.designation !== "regular" && <span className={`public-designation-tag ${player.designation === "boardman" ? "is-boardman" : "is-ghost"}`}>{player.designation === "boardman" ? "BOARDMAN 💀" : "HOUSE GHOSTS 👻"}</span>}{hasBoardmanSlayerBadge && <span className="public-designation-tag is-slayer">BOARDMAN SLAYER ⚔</span>}<p>“Play smart. Clear tables.”</p></div>
+              <div className="public-player-meta"><span>{player.player_code}</span><b>COMPETITIVE</b></div><h1>{player.username} <i className="public-verified">✓</i></h1>{player.designation && player.designation !== "regular" && <span className={`public-designation-tag ${player.designation === "boardman" ? "is-boardman" : "is-ghost"}`}>{player.designation === "boardman" ? "BOARDMAN 💀" : "HOUSE GHOSTS 👻"}</span>}{boardmanSlayerWinCount > 0 && <span className="public-designation-tag is-slayer">BOARDMAN SLAYER ⚔</span>}<p>“Play smart. Clear tables.”</p></div>
           </div>
           <div className="public-profile-actions"><div className="public-rank-pill"><span>👑</span><b>#{rank || "—"}</b><small>GLOBAL RANK</small></div><button type="button" className={"public-challenge-button" + (challengeStatus === "pending" ? " is-pending" : "")} onClick={sendChallenge} disabled={challengeSending || player.designation === "boardman" || challengeStatus === "accepted" || challengeStatus === "completed"}>{challengeSending ? (challengeStatus === "pending" ? "Cancelling…" : "Sending…") : challengeStatus === "pending" ? "Cancel challenge" : challengeStatus === "accepted" ? "Challenge accepted" : challengeStatus === "completed" ? "Challenge completed" : "⚔ Challenge player"}</button></div>{challengeMessage && <p className={`public-challenge-feedback ${challengeError ? "is-error" : "is-success"}`} role="status">{challengeMessage}</p>}<button type="button" className="public-matchup-toggle" onClick={openMatchup}>▥ &nbsp; Matchup calculator</button>
         </header>
@@ -378,15 +388,14 @@ export default function PublicPlayerProfile() {
           <div><strong>{player.matches_played ?? matches.length}</strong><small>Matches</small></div>
         </section>
 
-        <section className="public-section">
-          <div className="public-section-heading"><div><small>CAREER MILESTONES</small><h2>Achievements</h2></div><span>PLAYER LEGACY</span></div>
-          <div className="public-achievements">
-            <div className="public-achievement"><i>♛</i><strong>{weeklyChampions}</strong><span>Saturday<br />Champion</span></div>
-            <div className="public-achievement"><i>♜</i><strong>—</strong><span>Weekly<br />Leader</span></div>
-            <div className="public-achievement"><i>★</i><strong>—</strong><span>Top 5<br />Finishes</span></div>
-            <div className="public-achievement"><i>▥</i><strong>{peak.toLocaleString()}</strong><span>Peak<br />ELO</span></div>
-            {boardmanSlayerWinCount > 0 && <div className="public-achievement"><i>⚔</i><strong>{boardmanSlayerWinCount}</strong><span>Boardman<br />Slayer wins</span></div>}
+        <section className="public-section public-achievement-showcase">
+          <div className="public-section-heading"><div><small>PLAYER LEGACY</small><h2>Achievements</h2></div><span>{achievementUnlockedCount} UNLOCKED</span></div>
+          <div className="public-achievement-summary">
+            <div><strong>{achievementUnlockedCount}</strong><span>Achievements unlocked</span></div>
+            <div><strong>{achievementTotalCount}</strong><span>Available to earn</span></div>
+            <Link href={`/players/${id}/achievements`}>View collection →</Link>
           </div>
+          {boardmanSlayerWinCount > 0 && <div className="public-achievement-featured"><span>⚔</span><div><strong>Boardman Slayer</strong><small>Lifetime official victories against Boardman</small></div><b>× {boardmanSlayerWinCount}</b></div>}
         </section>
 
         <section className="public-section">
@@ -466,7 +475,7 @@ export default function PublicPlayerProfile() {
         .public-earnings-copy{display:grid;gap:6px}.public-earnings-copy .public-card-label{color:#e7c65d}.public-earnings-copy strong{font:900 clamp(26px,5vw,37px) monospace;color:#c5f36a}.public-earnings-copy>span{font-size:11px;color:#aab7a4}.public-trophy{font-size:42px;text-align:center;color:#e8c947;text-shadow:0 0 22px #e8c94755}.public-win-history{display:grid;gap:7px}.public-win-history div{display:flex;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid #ffffff14;font:9px monospace;color:#aab7a4}.public-win-history b{color:#c5f36a;white-space:nowrap}.public-win-history p{font-size:10px;color:#8d9988;margin:0}
         .public-record-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #2c4b36;border-radius:15px;background:#0b1711;padding:15px 4px}.public-record-grid>div{display:grid;justify-items:center;gap:6px;border-right:1px solid #344537}.public-record-grid>div:last-child{border:0}.public-record-grid small{font:700 9px monospace;color:#c0cbbc;letter-spacing:.07em}.public-record-grid strong{font:800 26px monospace;color:#f3f5ef}
         .public-section{margin-top:15px;padding:19px;border:1px solid #35513b;border-radius:17px;background:linear-gradient(145deg,#0e1a12,#09110c);min-width:0}.public-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}.public-section-heading h2{font-size:22px;line-height:1.15;margin:6px 0 0;letter-spacing:-.02em}.public-section-heading>span{font:700 9px monospace;color:#82917d;letter-spacing:.1em}.public-section-heading select{max-width:150px;background:#0b140e;color:#f2f6ed;border:1px solid #52644b;border-radius:9px;padding:9px 10px;font-size:11px}
-        .public-achievements{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.public-achievement{min-height:112px;padding:13px 7px;border:1px solid #344833;border-radius:12px;background:linear-gradient(145deg,#172419,#0b130d);display:grid;justify-items:center;align-content:center;gap:4px;text-align:center}.public-achievement i{font-style:normal;font-size:20px;color:#e7cb4a}.public-achievement strong{font:800 20px monospace;color:#d5f27c}.public-achievement span{font-size:10px;line-height:1.3;color:#aab7a4}
+        .public-achievements{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.public-achievement-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}.public-achievement-summary>div{display:grid;gap:4px;padding:13px;border:1px solid #344833;border-radius:12px;background:#101913}.public-achievement-summary strong{font:900 25px monospace;color:#c5f36a}.public-achievement-summary span{font-size:10px;color:#aab7a4}.public-achievement-summary a{grid-column:1/-1;padding:12px;border-radius:11px;background:#c5f36a;color:#10150d;text-align:center;text-decoration:none;font-size:12px;font-weight:900}.public-achievement-featured{display:flex;align-items:center;gap:11px;margin-top:10px;padding:12px;border:1px solid #58733d;border-radius:12px;background:#172419}.public-achievement-featured>span{font-size:25px}.public-achievement-featured div{display:grid;gap:4px;min-width:0}.public-achievement-featured strong{font-size:13px;color:#f2f5ef}.public-achievement-featured small{font-size:10px;color:#aab7a4}.public-achievement-featured>b{margin-left:auto;color:#c5f36a;font:900 16px monospace;white-space:nowrap}.public-achievement{min-height:112px;padding:13px 7px;border:1px solid #344833;border-radius:12px;background:linear-gradient(145deg,#172419,#0b130d);display:grid;justify-items:center;align-content:center;gap:4px;text-align:center}.public-achievement i{font-style:normal;font-size:20px;color:#e7cb4a}.public-achievement strong{font:800 20px monospace;color:#d5f27c}.public-achievement span{font-size:10px;line-height:1.3;color:#aab7a4}
         .public-chart{position:relative;display:grid;grid-template-columns:42px 1fr;gap:5px;min-height:170px}.public-chart-labels{display:flex;flex-direction:column;justify-content:space-between;padding:0 0 8px;font:9px monospace;color:#839080}.public-chart svg{width:100%;height:170px;overflow:visible}.public-chart-detail{display:flex;justify-content:space-between;padding:10px 12px;border:1px solid #3b5631;border-radius:9px;background:#101d13;color:#aab7a4;font-size:11px}.public-chart-detail b{color:#c5f36a;font-family:monospace}.public-chart-note{margin-top:8px;color:#778574;font-size:10px}
         .public-profile-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding:14px 3px;color:#72806e;font:700 9px monospace;letter-spacing:.1em}.public-profile-footer a{color:#c5f36a;text-decoration:none}
         .public-loading,.public-empty{max-width:780px;margin:60px auto;color:#dce5d6}.public-empty h1{margin-bottom:15px}
@@ -568,7 +577,7 @@ export default function PublicPlayerProfile() {
         .public-section{margin-top:13px;padding:17px;border-radius:20px}
         .public-section-heading{margin-bottom:15px}
         .public-section-heading h2{font-size:23px}
-        .public-achievements{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+        .public-achievements{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.public-achievement-summary{gap:7px}.public-achievement-summary>div{padding:11px}.public-achievement-featured{gap:8px;padding:10px}.public-achievement-featured small{font-size:9px}
         .public-achievement{min-height:100px;grid-template-columns:32px 28px 1fr;justify-items:start;align-content:center;text-align:left;padding:12px 11px;gap:6px}
         .public-achievement i{font-size:22px;align-self:center}
         .public-achievement strong{font-size:24px}
