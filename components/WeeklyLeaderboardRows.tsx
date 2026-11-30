@@ -78,7 +78,20 @@ function CompetitionRows({ players }: { players: WeeklyLeaderboardPlayer[] }) {
   })}</>;
 }
 
-export async function getBoardmanSlayerPlayerIds(client: any): Promise<Set<string>> {
+function collectBoardmanSlayers(matches: any[], boardmanIds: string[]): Set<string> {
+  const boardmanSet = new Set(boardmanIds);
+  const slayers = new Set<string>();
+  for (const match of matches) {
+    const oneIsBoardman = boardmanSet.has(match.player_one_id);
+    const twoIsBoardman = boardmanSet.has(match.player_two_id);
+    if (oneIsBoardman === twoIsBoardman) continue;
+    if (Number(match.player_one_score) > Number(match.player_two_score) && !oneIsBoardman) slayers.add(match.player_one_id);
+    if (Number(match.player_two_score) > Number(match.player_one_score) && !twoIsBoardman) slayers.add(match.player_two_id);
+  }
+  return slayers;
+}
+
+export async function getBoardmanSlayerPlayerIds(client: any, currentWeekOnly = false): Promise<Set<string>> {
   const { data: boardmen, error: boardmenError } = await client
     .from("players")
     .select("id")
@@ -92,21 +105,27 @@ export async function getBoardmanSlayerPlayerIds(client: any): Promise<Set<strin
   const idList = boardmanIds.join(",");
   const { data: matches, error: matchesError } = await client
     .from("matches")
-    .select("player_one_id,player_two_id,player_one_score,player_two_score")
+    .select("player_one_id,player_two_id,player_one_score,player_two_score,played_at")
     .or(`player_one_id.in.(${idList}),player_two_id.in.(${idList})`);
+
+  if (currentWeekOnly) {
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const part = (type: string) => Number(parts.find((item) => item.type === type)?.value || 0);
+    const today = Date.UTC(part("year"), part("month") - 1, part("day"));
+    const weekday = new Date(today).getUTCDay();
+    const weekStart = new Date(today - ((weekday + 1) % 7) * 86400000).toISOString();
+    const { data: weeklyMatches, error: weeklyError } = await client
+      .from("matches")
+      .select("player_one_id,player_two_id,player_one_score,player_two_score,played_at")
+      .or(`player_one_id.in.(${idList}),player_two_id.in.(${idList})`)
+      .gte("played_at", weekStart);
+    if (weeklyError || !weeklyMatches?.length) return new Set<string>();
+    return collectBoardmanSlayers(weeklyMatches, boardmanIds);
+  }
 
   if (matchesError || !matches?.length) return new Set<string>();
 
-  const boardmanSet = new Set(boardmanIds);
-  const slayers = new Set<string>();
-  for (const match of matches) {
-    const oneIsBoardman = boardmanSet.has(match.player_one_id);
-    const twoIsBoardman = boardmanSet.has(match.player_two_id);
-    if (oneIsBoardman === twoIsBoardman) continue;
-    if (Number(match.player_one_score) > Number(match.player_two_score) && !oneIsBoardman) slayers.add(match.player_one_id);
-    if (Number(match.player_two_score) > Number(match.player_one_score) && !twoIsBoardman) slayers.add(match.player_two_id);
-  }
-  return slayers;
+  return collectBoardmanSlayers(matches, boardmanIds);
 }
 
 export default function WeeklyLeaderboardRows({ players, variant }: { players: WeeklyLeaderboardPlayer[]; variant: "home" | "competition" }) {
