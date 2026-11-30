@@ -1393,7 +1393,7 @@
 
 
 .home-total-skeleton{display:block;width:58px;height:27px;border-radius:7px;background:linear-gradient(90deg,#1a241e,#29362d,#1a241e);background-size:200% 100%;animation:admin-skeleton 1.2s ease-in-out infinite}
-.home-simple .home-header-bell:after{display:none}
+.home-simple .home-header-bell:after{display:none}.home-simple .home-header-bell.has-unread:after{display:block;content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border:2px solid #070d09;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.16)}
 .home-simple .home-v2-player-row.is-house .home-v2-rank{color:#b4beb8}
 .home-simple .home-v2-player-row.is-house .home-v2-player-copy strong{color:#e0e4e1}
 .home-simple .home-v2-player-row.is-real .home-v2-rank{color:#c8f169}
