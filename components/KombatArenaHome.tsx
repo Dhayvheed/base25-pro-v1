@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import KombatNavigation from "@/components/kombat/KombatNavigation";
-import SiteNavigation from "@/components/SiteNavigation";
+import KombatMenuDrawer from "@/components/kombat/KombatMenuDrawer";
 import { supabase } from "@/lib/supabase";
 
 type Account = { signedIn: boolean; authReady: boolean; profile: any; accountName: string };
@@ -108,7 +108,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
 
   return (
     <>
-    <SiteNavigation menuOnly />
+
     <main className="shell redesign-shell kombat-shell">
       
       <header className="home-header">
@@ -120,7 +120,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
             </>
           ) : <Link href="/login" className="kombat-login">LOG IN</Link>}
           <Link href="/kombat/leaderboard" className="kombat-header-rank-link">RANKS</Link>
-          <button type="button" className="kombat-menu-trigger" aria-label="Open navigation menu" onClick={() => window.dispatchEvent(new Event("base25:open-menu"))}><span></span><span></span><span></span></button>
+          <KombatMenuDrawer />
         </div>
       </header>
 
