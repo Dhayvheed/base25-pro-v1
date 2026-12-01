@@ -7,7 +7,9 @@ type Player={id:string;username:string;player_code:string};
 type Club={id:string;name:string;star_rating:number;game_version:string;is_active:boolean};
 export default function FCArenaAdmin(){
  const [ready,setReady]=useState(false),[allowed,setAllowed]=useState(false),[canManageClubs,setCanManageClubs]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
- const [players,setPlayers]=useState<Player[]>([]),[clubs,setClubs]=useState<Club[]>([]);\n const [recentMatches,setRecentMatches]=useState<any[]>([]);\n const [stats,setStats]=useState({total:0,ranked:0,casual:0,fc26:0,fc27:0,today:0});
+ const [players,setPlayers]=useState<Player[]>([]),[clubs,setClubs]=useState<Club[]>([]);
+ const [recentMatches,setRecentMatches]=useState<any[]>([]);
+ const [stats,setStats]=useState({total:0,ranked:0,casual:0,fc26:0,fc27:0,today:0});
  const [version,setVersion]=useState<"FC26"|"FC27">("FC26");
  const [one,setOne]=useState(""),[two,setTwo]=useState(""),[clubOne,setClubOne]=useState(""),[clubTwo,setClubTwo]=useState("");
  const [scoreOne,setScoreOne]=useState(""),[scoreTwo,setScoreTwo]=useState(""),[matchType,setMatchType]=useState<"ranked"|"casual">("ranked"),[station,setStation]=useState("");
