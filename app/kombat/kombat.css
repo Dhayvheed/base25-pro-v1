@@ -700,9 +700,9 @@
 .kombat-shell .kombat-menu-trigger{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;border:1px solid #51403d;border-radius:8px;background:#171010;color:#F4F1F0;cursor:pointer}
 .kombat-shell .kombat-menu-trigger span{width:18px;height:2px;border-radius:2px;background:currentColor}
 .kombat-shell-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px}
-.kombat-menu-backdrop{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.76);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
+.kombat-menu-backdrop{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.76);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
 .kombat-menu-backdrop.is-open{opacity:1;visibility:visible}
-.kombat-menu-drawer{position:fixed;z-index:201;top:0;right:0;width:min(420px,92vw);height:100dvh;padding:25px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow-y:auto;background:radial-gradient(ellipse at 100% 0%,rgba(229,55,46,.2),transparent 45%),linear-gradient(155deg,#171010,#090707 78%);border-left:1px solid #51302e;box-shadow:-22px 0 60px #000b;transform:translateX(105%);transition:transform .25s ease}
+.kombat-menu-drawer{position:fixed;z-index:9999;top:0;right:0;width:min(420px,92vw);height:100dvh;box-sizing:border-box;padding:25px 20px calc(104px + env(safe-area-inset-bottom));scroll-padding-bottom:104px;display:flex;flex-direction:column;overflow-y:auto;background:radial-gradient(ellipse at 100% 0%,rgba(229,55,46,.2),transparent 45%),linear-gradient(155deg,#171010,#090707 78%);border-left:1px solid #51302e;box-shadow:-22px 0 60px #000b;transform:translateX(105%);transition:transform .25s ease}
 .kombat-menu-drawer.is-open{transform:translateX(0)}
 .kombat-menu-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:22px;border-bottom:1px solid #392727}
 .kombat-menu-head>div{display:grid;gap:5px}
