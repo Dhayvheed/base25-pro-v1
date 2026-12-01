@@ -694,3 +694,30 @@
 .kombat-shell :is(a,button):focus-visible{outline:2px solid #ff5a4d;outline-offset:2px}
 @media(min-width:521px){.kombat-shell{box-shadow:0 0 0 1px #2a2020}}
 @media(max-width:380px){.kombat-content{padding-left:11px;padding-right:11px}.kombat-hero{grid-template-columns:minmax(0,1fr) 108px}.kombat-art-placeholder{min-height:130px}.kombat-player-row{grid-template-columns:20px 32px minmax(0,1fr) auto}.kombat-record{display:none}.kombat-king{grid-template-columns:36px minmax(0,1fr) auto}.kombat-king .kombat-avatar{width:34px;height:34px}}
+
+
+/* Dedicated Mortal Kombat navigation drawer */
+.kombat-shell .kombat-menu-trigger{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;border:1px solid #51403d;border-radius:8px;background:#171010;color:#F4F1F0;cursor:pointer}
+.kombat-shell .kombat-menu-trigger span{width:18px;height:2px;border-radius:2px;background:currentColor}
+.kombat-shell-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.kombat-menu-backdrop{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.76);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
+.kombat-menu-backdrop.is-open{opacity:1;visibility:visible}
+.kombat-menu-drawer{position:fixed;z-index:201;top:0;right:0;width:min(420px,92vw);height:100dvh;padding:25px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow-y:auto;background:radial-gradient(ellipse at 100% 0%,rgba(229,55,46,.2),transparent 45%),linear-gradient(155deg,#171010,#090707 78%);border-left:1px solid #51302e;box-shadow:-22px 0 60px #000b;transform:translateX(105%);transition:transform .25s ease}
+.kombat-menu-drawer.is-open{transform:translateX(0)}
+.kombat-menu-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:22px;border-bottom:1px solid #392727}
+.kombat-menu-head>div{display:grid;gap:5px}
+.kombat-menu-head small,.kombat-menu-kicker,.kombat-menu-footer>span{color:#A8A0A0;font:600 9px "JetBrains Mono",monospace;letter-spacing:2px}
+.kombat-menu-head strong{color:#F4F1F0;font:italic 900 30px/.95 "Barlow Condensed",sans-serif}
+.kombat-menu-head em{color:#E5372E;font-style:italic}
+.kombat-menu-head button{width:42px;height:42px;border:1px solid #51403d;background:#171010;color:#F4F1F0;font-size:30px;line-height:1;cursor:pointer}
+.kombat-menu-kicker{margin:27px 0 12px;color:#FF5A4D}
+.kombat-menu-links{display:grid;gap:7px}
+.kombat-menu-links>a{min-height:67px;display:flex;align-items:center;gap:13px;padding:10px 12px;border:1px solid #302323;background:rgba(20,16,16,.8);color:#F4F1F0;text-decoration:none}
+.kombat-menu-links>a.active{border-color:#A63832;background:linear-gradient(100deg,rgba(125,31,27,.35),rgba(20,16,16,.9));box-shadow:inset 3px 0 #E5372E}
+.kombat-menu-index{width:27px;flex:none;color:#E5372E;font:700 12px "JetBrains Mono",monospace}
+.kombat-menu-link-copy{min-width:0;display:grid;gap:4px}
+.kombat-menu-link-copy strong{font:800 20px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.kombat-menu-link-copy small{color:#A8A0A0;font:10px "JetBrains Mono",monospace}
+.kombat-menu-arrow{margin-left:auto;color:#E5372E;font-size:18px}
+.kombat-menu-footer{margin-top:auto;padding-top:24px;display:grid;gap:13px}
+.kombat-menu-footer a{color:#F4F1F0;text-decoration:none;font:700 12px "JetBrains Mono",monospace}
