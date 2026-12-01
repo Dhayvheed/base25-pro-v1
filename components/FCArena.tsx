@@ -29,7 +29,7 @@ export default function FCArena(){
   const now=new Date();const weekStart=new Date(now);weekStart.setDate(now.getDate()-((now.getDay()+1)%7));weekStart.setHours(0,0,0,0);
   const [p,r,c,m,h,bm]=await Promise.all([
    supabase.from("players").select("id,username,player_code,photo_url").order("username"),
-   supabase.from("fc_player_ratings").select("player_id,game_version,elo_rating,matches_played,wins,draws,losses").eq("game_version",version),
+   supabase.from("fc_player_ratings").select("player_id,game_version,elo_rating,highest_elo,matches_played,wins,draws,losses").eq("game_version",version),
    supabase.from("fc_clubs").select("id,game_version,name,star_rating").eq("game_version",version).eq("is_active",true).order("star_rating",{ascending:false}).order("name"),
    supabase.from("fc_matches").select("id,game_version,played_at,player_one_id,player_two_id,player_one_score,player_two_score,player_one_club_name,player_two_club_name,player_one_elo_change,player_two_elo_change,player_one_goal_bonus,player_two_goal_bonus,match_type,station").eq("game_version",version).order("played_at",{ascending:false}).limit(500),
    supabase.from("fc_rating_history").select("player_id,rating_change,created_at").eq("game_version",version).gte("created_at",weekStart.toISOString()),
