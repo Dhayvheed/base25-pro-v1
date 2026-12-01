@@ -90,7 +90,7 @@ export default function LeaderboardPage() {
           <h1>Weekly <span>Leaderboard</span></h1>
           <p>Every player. Every position. One race to the Saturday final.</p>
           <div className="weekly-hero-meta">
-            <span><b>{players.length}</b> players ranked</span>
+            <span><b>{players.filter((p) => p.designation !== "boardman" && p.designation !== "house_ghost").length}</b> players ranked</span>
             <i />
             <span><b>{totalMatches}</b> recorded matches</span>
             <i />
@@ -126,10 +126,11 @@ export default function LeaderboardPage() {
               <div className="weekly-table-head"><span>RANK</span><span>PLAYER</span><span>W</span><span>L</span><span>TOTAL PTS</span></div>
               {filtered.map((player) => {
                 const playerIndex = players.findIndex((p) => p.id === player.id);
-                const rank = player.designation === "boardman" ? null : players.slice(0, playerIndex).filter((p) => p.designation !== "boardman").length + 1;
+                const isHousePlayer = player.designation === "boardman" || player.designation === "house_ghost";
+                const rank = isHousePlayer ? null : players.slice(0, playerIndex).filter((p) => p.designation !== "boardman" && p.designation !== "house_ghost").length + 1;
                 return (
                   <Link href={`/players/${player.id}`} className={`weekly-player-row ${rank !== null && rank <= 5 ? "is-qualifying" : ""} ${rank === 1 ? "is-leader" : ""}`} key={player.id}>
-                    <span className="weekly-rank">{rank === null ? "—" : rank <= 3 ? ["🥇", "🥈", "🥉"][rank - 1] : String(rank).padStart(2, "0")}</span>
+                    <span className="weekly-rank">{rank === null ? "" : rank <= 3 ? ["🥇", "🥈", "🥉"][rank - 1] : String(rank).padStart(2, "0")}</span>
                     <span className="weekly-player"><Avatar player={player} /><span><b>{player.username} {player.designation === "boardman" && <span className="weekly-designation is-boardman">BOARDMAN 💀</span>}{player.designation === "house_ghost" && <span className="weekly-designation is-ghost">HOUSE GHOSTS 👻</span>}</b><small>{player.player_code}</small></span></span>
                     <strong>{player.wins}</strong>
                     <strong>{player.losses}</strong>
