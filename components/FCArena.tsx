@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 
 type Player={id:string;username:string;player_code:string;photo_url?:string|null};
 type Club={id:string;game_version:"FC26"|"FC27";name:string;star_rating:number};
-type Rating={player_id:string;game_version:string;elo_rating:number;matches_played:number;wins:number;draws:number;losses:number};
+type Rating={player_id:string;game_version:string;elo_rating:number;highest_elo:number;matches_played:number;wins:number;draws:number;losses:number};
 type History={player_id:string;rating_change:number;created_at:string};
 type Match={id:string;game_version:string;played_at:string;player_one_id:string;player_two_id:string;player_one_score:number;player_two_score:number;player_one_club_name:string;player_two_club_name:string;player_one_elo_change:number|null;player_two_elo_change:number|null;player_one_goal_bonus:number;player_two_goal_bonus:number;match_type:"ranked"|"casual";station:string|null};
 type BonusMatch={player_one_id:string;player_two_id:string;played_at:string;player_one_goal_bonus:number;player_two_goal_bonus:number};
