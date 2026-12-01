@@ -22,7 +22,11 @@ export default function FCArena(){
  const [board,setBoard]=useState<"career"|"weekly">("career");
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
- const [search,setSearch]=useState("");\n const [activeView,setActiveView]=useState<"overview"|"leaderboard"|"players"|"matches"|"clubs">("overview");\n const [selectedPlayerId,setSelectedPlayerId]=useState<string>("");\n const [matchSearch,setMatchSearch]=useState("");\n const [matchTypeFilter,setMatchTypeFilter]=useState<"all"|"ranked"|"casual">("all");
+ const [search,setSearch]=useState("");
+ const [activeView,setActiveView]=useState<"overview"|"leaderboard"|"players"|"matches"|"clubs">("overview");
+ const [selectedPlayerId,setSelectedPlayerId]=useState<string>("");
+ const [matchSearch,setMatchSearch]=useState("");
+ const [matchTypeFilter,setMatchTypeFilter]=useState<"all"|"ranked"|"casual">("all");
  useEffect(()=>{let live=true;async function load(){
   if(!supabase){setError("Arena is not configured yet.");setLoading(false);return}
   setLoading(true);
