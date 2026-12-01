@@ -119,7 +119,8 @@ export default function PlayersPage() {
           ) : (
             <div className="players-list">
               {visiblePlayers.map((player, index) => {
-                const rank = players.findIndex((item) => item.id === player.id) + 1;
+                const isHousePlayer = player.designation === "boardman" || player.designation === "house_ghost";
+                const rank = isHousePlayer ? null : players.slice(0, players.findIndex((item) => item.id === player.id)).filter((item) => item.designation !== "boardman" && item.designation !== "house_ghost").length + 1;
                 return (
                   <Link
                     href={`/players/${player.id}`}
@@ -127,7 +128,7 @@ export default function PlayersPage() {
                     key={player.id}
                     style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", gap: 10, width: "100%", minHeight: 56, padding: "0 10px", boxSizing: "border-box" }}
                   >
-                    <Medal rank={rank} />
+                    {rank === null ? <span className="players-house-rank" aria-label="House player" /> : <Medal rank={rank} />}
                     <span className="players-avatar" style={{ flex: "0 0 34px" }}>
                       {player.photo_url
                         ? <img src={player.photo_url} alt="" />
@@ -184,7 +185,7 @@ export default function PlayersPage() {
         .players-row:last-child{border-bottom-color:transparent}
         .players-row:hover{background:#18251b;border-color:#3d5a35}
         .players-row.is-leader{border-color:#c8f1698c;background:linear-gradient(90deg,#c8f1692e,#c8f1690a);box-shadow:inset 0 0 22px #c8f1690a}
-        .players-medal{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#53605a;color:#fff;font:800 11px/1 'DM Mono',monospace;box-shadow:inset -2px -2px 4px #0005}
+        .players-house-rank{width:26px;height:26px;flex:0 0 26px;display:block}\n        .players-medal{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#53605a;color:#fff;font:800 11px/1 'DM Mono',monospace;box-shadow:inset -2px -2px 4px #0005}
         .players-medal span{width:16px;height:16px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#111;font-size:9px}
         .players-medal-1{background:#f2c230}.players-medal-2{background:#2f5fd0}.players-medal-3{background:#d9402f}.players-medal-4{background:#7b3fa0}.players-medal-5{background:#e8782a}
         .players-avatar{position:relative;width:34px;height:34px;display:grid;place-items:center;overflow:hidden;border:2px solid #c8f169;border-radius:50%;background:#101512;color:#c8f169;font-size:14px;font-weight:800}
@@ -200,8 +201,8 @@ export default function PlayersPage() {
         .players-loading{display:grid;gap:8px;padding:8px 4px}
         .players-loading span{height:55px;border-radius:12px;background:linear-gradient(90deg,#18251b,#223127,#18251b);background-size:200% 100%;animation:players-shimmer 1.4s ease infinite}
         @keyframes players-shimmer{to{background-position:-200% 0}}
-        @media(max-width:700px){.players-content{padding:23px 0 50px}.players-heading{margin-bottom:20px}.players-heading h1{font-size:24px}.players-back{width:40px;height:40px}.players-search{height:48px;margin-bottom:15px}.players-ranking{padding:15px 9px 12px;border-radius:19px}.players-columns{grid-template-columns:minmax(0,1fr) 66px 55px;padding:4px 8px 8px;font-size:9px}.players-columns span:first-child{padding-left:69px}.players-row{grid-template-columns:24px 32px minmax(0,1fr) 66px 55px;gap:7px;min-height:58px;padding:8px 7px}.players-medal{width:24px;height:24px}.players-avatar{width:32px;height:32px}.players-identity strong{font-size:13px;line-height:1.25}.players-identity small{font-size:9px}.players-record{font-size:10px}.players-rating{font-size:14px}.players-list-footer{font-size:10px}}
-        @media(max-width:360px){.players-columns{grid-template-columns:minmax(0,1fr) 58px 49px;font-size:8px}.players-columns span:first-child{padding-left:61px}.players-row{grid-template-columns:22px 30px minmax(0,1fr) 58px 49px;gap:5px;padding:8px 5px}.players-medal{width:22px;height:22px}.players-avatar{width:30px;height:30px}.players-identity strong{font-size:12px;line-height:1.25}.players-record{font-size:9px}.players-rating{font-size:13px}}
+        @media(max-width:700px){.players-content{padding:23px 0 50px}.players-heading{margin-bottom:20px}.players-heading h1{font-size:24px}.players-back{width:40px;height:40px}.players-search{height:48px;margin-bottom:15px}.players-ranking{padding:15px 9px 12px;border-radius:19px}.players-columns{grid-template-columns:minmax(0,1fr) 66px 55px;padding:4px 8px 8px;font-size:9px}.players-columns span:first-child{padding-left:69px}.players-row{grid-template-columns:24px 32px minmax(0,1fr) 66px 55px;gap:7px;min-height:58px;padding:8px 7px}.players-house-rank{width:24px;flex-basis:24px}.players-medal{width:24px;height:24px}.players-avatar{width:32px;height:32px}.players-identity strong{font-size:13px;line-height:1.25}.players-identity small{font-size:9px}.players-record{font-size:10px}.players-rating{font-size:14px}.players-list-footer{font-size:10px}}
+        @media(max-width:360px){.players-columns{grid-template-columns:minmax(0,1fr) 58px 49px;font-size:8px}.players-columns span:first-child{padding-left:61px}.players-row{grid-template-columns:22px 30px minmax(0,1fr) 58px 49px;gap:5px;padding:8px 5px}.players-house-rank{width:22px;flex-basis:22px}.players-medal{width:22px;height:22px}.players-avatar{width:30px;height:30px}.players-identity strong{font-size:12px;line-height:1.25}.players-record{font-size:9px}.players-rating{font-size:13px}}
         @media(prefers-reduced-motion:reduce){.players-loading span{animation:none}}
       `}</style>
     </main>
