@@ -33,7 +33,7 @@ const competitionLinks = [
   { href: "/hall-of-fame", label: "Hall of Fame", icon: "crown" },
 ];
 
-export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountChange?: (value: { signedIn:boolean; authReady:boolean; profile:any; accountName:string }) => void } = {}) {
+export default function SiteNavigation({ onHomeAccountChange, menuOnly = false }: { onHomeAccountChange?: (value: { signedIn:boolean; authReady:boolean; profile:any; accountName:string }) => void; menuOnly?: boolean } = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -130,7 +130,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
   </Link>;
 
   return <>
-    <header className="site-header">
+    {!menuOnly && <header className="site-header">
       {brand()}
       <nav className="site-desktop-nav" aria-label="Main navigation">
         <Link className={pathname === "/" ? "active" : ""} href="/">Home</Link>
@@ -149,7 +149,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
         <Link className="site-admin-link" href="/admin">Admin</Link>
         <button className="site-menu-button" type="button" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><span></span><span></span><span></span></button>
       </div>
-    </header>
+    </header>}
     <div className={"site-drawer-backdrop" + (open ? " is-open" : "")} onClick={() => setOpen(false)} aria-hidden="true"></div>
     <aside
       className={"site-drawer" + (open ? " is-open" : "")}
@@ -225,7 +225,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
         <div className="menu-v2-tagline">COMPETITION · PERFORMANCE · LEGACY</div>
       </div>
     </aside>
-    <nav className="site-mobile-bottom" aria-label="Primary navigation">
+    {!menuOnly && <nav className="site-mobile-bottom" aria-label="Primary navigation">
       <Link className={pathname === "/" ? "active" : ""} href="/" aria-current={pathname === "/" ? "page" : undefined}><MenuIcon name="home" /><span>Home</span></Link>
       <Link className={isCompetitionPage ? "active" : ""} href="/competition" aria-current={isCompetitionPage ? "page" : undefined}><MenuIcon name="trophy" /><span>Competition</span></Link>
       {isStaff ? (
@@ -242,6 +242,6 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
       ) : (
         <Link className={pathname === "/login" ? "active" : ""} href="/login" aria-current={pathname === "/login" ? "page" : undefined}><MenuIcon name="login" /><span>Log in</span></Link>
       )}
-    </nav>
+    </nav>}
   </>;
 }
