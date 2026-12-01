@@ -531,6 +531,8 @@
 .kombat-shell .home-header-ball{width:34px;height:34px;display:grid;place-items:center;border:2px solid #c5f36a;border-radius:50%;font-weight:800}
 .kombat-shell .home-header-brand b{padding:3px 5px;background:#c5f36a;color:#10150c;border-radius:4px}
 .kombat-shell .home-header-actions{display:flex;align-items:center;gap:10px}
+.kombat-shell .kombat-menu-trigger{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;border:1px solid #51403d;border-radius:8px;background:#171010;color:#F4F1F0;cursor:pointer}
+.kombat-shell .kombat-menu-trigger span{width:18px;height:2px;border-radius:2px;background:currentColor}
 .kombat-shell .home-header-actions a,.kombat-shell .kombat-header-rank-link{color:#F4F1F0;font-size:12px}
 .kombat-shell .kombat-header-rank-link{padding:10px 13px;border:1px solid #3A2C2C}
 .kombat-shell .home-game-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #2A2020}
