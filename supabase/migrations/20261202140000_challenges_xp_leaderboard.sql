@@ -34,10 +34,9 @@ begin
   with xp_totals as (
     select e.player_id,
            sum(e.xp_delta)::bigint as total_xp,
-           count(*)::bigint as xp_events
+           count(*) filter (where e.xp_delta > 0)::bigint as xp_events
     from public.player_xp_events e
-    where e.xp_delta > 0
-      and (v_start is null or e.created_at >= v_start)
+    where (v_start is null or e.created_at >= v_start)
     group by e.player_id
   ),
   ranked as (
