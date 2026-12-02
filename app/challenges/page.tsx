@@ -40,7 +40,7 @@ const getMissionEvidenceWindow=(mission:Mission)=>{
  const expectedPrefix=mission.challenge_type==="daily"?"daily:":"weekly:";
  if(!mission.period_key.startsWith(expectedPrefix))return null;
  const datePart=mission.period_key.slice(expectedPrefix.length);
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(datePart))return null;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(datePart))return null;
  const [year,month,day]=datePart.split("-").map(Number);
  const start=new Date(Date.UTC(year,month-1,day)-60*60*1000);
  if(Number.isNaN(start.getTime()))return null;
