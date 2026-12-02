@@ -47,11 +47,11 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await authorize(request);
   if ("response" in auth) return auth.response;
-  let body: { action?: string; match_id?: string; reason?: string };
+  let body: { action?: string; match_id?: string; reason?: string; games?: { game_number:number; winner_id:string; player_one_round_score:number|null; player_two_round_score:number|null }[] };
   try { body = await request.json(); } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
-  if (!body.match_id || !["void", "delete"].includes(body.action || "") || typeof body.reason !== "string") {
+  if (!body.match_id || !["void", "delete", "edit"].includes(body.action || "") || typeof body.reason !== "string" || (body.action === "edit" && !Array.isArray(body.games))) {
     return NextResponse.json({ error: "Match action, match ID and reason are required." }, { status: 400 });
   }
   const { data, error } = await auth.supabase.rpc("admin_manage_kombat_match", {
