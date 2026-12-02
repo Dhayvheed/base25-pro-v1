@@ -36,6 +36,12 @@ const competitionLinks = [
 export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountChange?: (value: { signedIn:boolean; authReady:boolean; profile:any; accountName:string }) => void } = {}) {
   const pathname = usePathname();
   const router = useRouter();
+  const [loginHref,setLoginHref] = useState("/login");
+  useEffect(() => {
+    if (pathname === "/login") { setLoginHref("/login"); return; }
+    const returnTo = window.location.pathname + window.location.search + window.location.hash;
+    setLoginHref("/login?next=" + encodeURIComponent(returnTo));
+  }, [pathname]);
   const [open, setOpen] = useState(false);
   const [competitionOpen, setCompetitionOpen] = useState(true);
   const [authReady, setAuthReady] = useState(false);
@@ -145,7 +151,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
       <div className="site-header-actions">
         {authReady && (signedIn
           ? <><Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></>
-          : <Link className="site-admin-link" href="/login">Player login</Link>)}
+          : <Link className="site-admin-link" href={loginHref}>Player login</Link>)}
         <Link className="site-admin-link" href="/admin">Admin</Link>
         <button className="site-menu-button" type="button" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><span></span><span></span><span></span></button>
       </div>
