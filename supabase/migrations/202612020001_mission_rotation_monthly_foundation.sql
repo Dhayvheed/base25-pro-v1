@@ -10,34 +10,6 @@ alter table public.challenge_definitions
   add constraint challenge_definitions_condition_key_check
   check (condition_key in ('play_matches','win_matches','beat_boardman','weekly_champions','play_on_days','win_with_balls_remaining','giant_slayer','monthly_master','comeback_wins','rival_hunter'));
 
--- Monthly objective snapshots are separate from normal mission counters.
-create table if not exists public.player_monthly_challenge_progress (
-  id uuid primary key default gen_random_uuid(),
-  player_id uuid not null references public.players(id) on delete cascade,
-  month_key text not null,
-  challenge_id text not null references public.challenge_definitions(id) on delete cascade,
-  completed_objectives jsonb not null default '[]'::jsonb,
-  objective_count integer not null default 0,
-  status text not null default 'active' check (status in ('active','completed')),
-  started_at timestamptz not null default now(),
-  completed_at timestamptz,
-  updated_at timestamptz not null default now(),
-  unique(player_id, month_key, challenge_id)
-);
-
-alter table public.player_monthly_challenge_progress enable row level security;
-drop policy if exists "Players read own monthly challenge progress" on public.player_monthly_challenge_progress;
-create policy "Players read own monthly challenge progress"
-on public.player_monthly_challenge_progress for select to authenticated
-using (
-  exists (
-    select 1 from private.player_account_links l
-    where l.user_id = (select auth.uid()) and l.player_id = player_monthly_challenge_progress.player_id
-  ) or private.is_base25_admin()
-);
-revoke all on public.player_monthly_challenge_progress from anon, authenticated;
-grant select on public.player_monthly_challenge_progress to authenticated;
-
 -- Daily/weekly mission assignment now selects a maximum of three definitions
 -- per player/period from the active catalogue. Monthly challenges are assigned
 -- once per calendar month. Bounties remain separately managed.
@@ -169,7 +141,7 @@ begin
       v_end:=coalesce(d.ends_at,'infinity'::timestamptz);
     end if;
 
-    v_threshold:=greatest(1,coalesce((d.eligibility_rule->>'min_balls_remaining')::integer,3));
+    v_threshold:=greatest(0,coalesce((d.eligibility_rule->>'min_balls_remaining')::integer,3));
     if d.condition_key='play_matches' then
       select count(*)::integer into v_count from public.matches m
       where p_player_id in(m.player_one_id,m.player_two_id) and m.played_at>=v_start and m.played_at<v_end;
@@ -188,7 +160,7 @@ begin
       from public.matches m where p_player_id in(m.player_one_id,m.player_two_id)
         and m.played_at>=v_start and m.played_at<v_end;
     elsif d.condition_key='win_with_balls_remaining' then
-      select count(distinct r.match_id)::integer into v_count
+      select count(*)::integer into v_count
       from public.match_racks r join public.matches m on m.id=r.match_id
       where r.winner_id=p_player_id and r.loser_balls_remaining>=v_threshold
         and m.played_at>=v_start and m.played_at<v_end;
@@ -274,7 +246,7 @@ insert into public.challenge_definitions
 (id,title,description,category,challenge_type,condition_key,target_count,xp_reward,is_active,auto_enroll,sort_order,eligibility_rule,assignment_mode)
 values
 ('monthly_title_6_of_9','Monthly Champion','Complete any 6 of your 9 monthly objectives to earn the monthly title.','Monthly Challenge','monthly','monthly_master',6,1000,true,true,0,'{}'::jsonb,'automatic'),
-('monthly_clutch_finish','Clutch Finish','Win a rack with exactly 1 ball remaining for your opponent.','Monthly Objectives','monthly','win_with_balls_remaining',1,150,true,true,10,'{"min_balls_remaining":1}'::jsonb,'automatic'),
+('monthly_clutch_finish','Clutch Finish','Win a rack with exactly 1 ball remaining for your opponent.','Monthly Objectives','monthly','win_with_balls_remaining',1,150,true,true,10,'{"min_balls_remaining":1,"max_balls_remaining":1}'::jsonb,'automatic'),
 ('monthly_clean_finish','Clean Finish','Win 3 racks with at least 3 balls remaining for your opponent.','Monthly Objectives','monthly','win_with_balls_remaining',3,200,true,true,20,'{"min_balls_remaining":3}'::jsonb,'automatic'),
 ('monthly_comeback_king','Comeback King','Win a multi-rack match after losing the first rack.','Monthly Objectives','monthly','comeback_wins',1,200,true,true,30,'{}'::jsonb,'automatic'),
 ('monthly_giant_slayer','Giant Slayer','Beat an opponent rated at least 150 Elo above you.','Monthly Objectives','monthly','giant_slayer',1,200,true,true,40,'{}'::jsonb,'automatic'),
