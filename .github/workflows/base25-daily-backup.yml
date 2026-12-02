@@ -106,7 +106,7 @@ jobs:
             --request POST \
             --header "Authorization: Bearer $ACCESS_TOKEN" \
             --header "Content-Type: application/octet-stream" \
-            --header "Dropbox-API-Arg: {\\\"path\\\": \\\"/BASE25 Backups/$BACKUP_NAME\\\", \\\"mode\\\": \\\"add\\\", \\\"autorename\\\": false, \\\"mute\\\": true}" \
+            --header "Dropbox-API-Arg: {\\"path\\": \\"/BASE25 Backups/$BACKUP_NAME\\", \\"mode\\": \\"add\\", \\"autorename\\": false, \\"mute\\": true}" \
             --data-binary @base25-database-backup.tar.gz.enc \
             https://content.dropboxapi.com/2/files/upload > dropbox-upload.json
 
