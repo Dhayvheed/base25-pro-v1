@@ -15,7 +15,7 @@ export default function PlayerProfile(){
  useEffect(()=>{let active=true;async function load(){
   if(!supabase){setLoading(false);return;}
   const {data:{session}}=await supabase.auth.getSession();
-  if(!session){window.location.replace("/login");return;}
+  if(!session){const returnTo=window.location.pathname+window.location.search+window.location.hash;window.location.replace("/login?next="+encodeURIComponent(returnTo));return;}
   const {data:mine,error:mineError}=await supabase.rpc("get_my_base25_player_profile");
   const own=Array.isArray(mine)?mine[0]:mine;
   if(mineError||!own?.id){setLoading(false);return;}

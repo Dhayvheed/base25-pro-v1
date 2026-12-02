@@ -36,6 +36,12 @@ const competitionLinks = [
 export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountChange?: (value: { signedIn:boolean; authReady:boolean; profile:any; accountName:string }) => void } = {}) {
   const pathname = usePathname();
   const router = useRouter();
+  const [loginHref,setLoginHref] = useState("/login");
+  useEffect(() => {
+    if (pathname === "/login") { setLoginHref("/login"); return; }
+    const returnTo = window.location.pathname + window.location.search + window.location.hash;
+    setLoginHref("/login?next=" + encodeURIComponent(returnTo));
+  }, [pathname]);
   const [open, setOpen] = useState(false);
   const [competitionOpen, setCompetitionOpen] = useState(true);
   const [authReady, setAuthReady] = useState(false);
@@ -145,7 +151,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
       <div className="site-header-actions">
         {authReady && (signedIn
           ? <><Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></>
-          : <Link className="site-admin-link" href="/login">Player login</Link>)}
+          : <Link className="site-admin-link" href={loginHref}>Player login</Link>)}
         <Link className="site-admin-link" href="/admin">Admin</Link>
         <button className="site-menu-button" type="button" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><span></span><span></span><span></span></button>
       </div>
@@ -192,7 +198,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
           <section className="menu-v2-account">
             <span className="menu-v2-avatar"><MenuIcon name="user" /></span>
             <div className="menu-v2-account-copy"><strong>Welcome, player</strong><p>Log in to see your rank and rating.</p></div>
-            <Link className="menu-v2-login" href="/login" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Player Login <span>→</span></Link>
+            <Link className="menu-v2-login" href={loginHref} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Player Login <span>→</span></Link>
             <Link className="menu-v2-register" href="/register" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>New here? <b>Create account</b></Link>
           </section>
         )}
@@ -240,7 +246,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
           <span>Me</span>
         </Link>
       ) : (
-        <Link className={pathname === "/login" ? "active" : ""} href="/login" aria-current={pathname === "/login" ? "page" : undefined}><MenuIcon name="login" /><span>Log in</span></Link>
+        <Link className={pathname === "/login" ? "active" : ""} href={loginHref} aria-current={pathname === "/login" ? "page" : undefined}><MenuIcon name="login" /><span>Log in</span></Link>
       )}
     </nav>
   </>;

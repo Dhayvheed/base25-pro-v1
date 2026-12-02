@@ -315,7 +315,7 @@ export default function PublicPlayerProfile() {
         {showMatchup && matchupError && <section className="public-login-inline">
           <div className="public-login-inline-head"><strong>Login required</strong><button type="button" onClick={() => setShowMatchup(false)} aria-label="Close login notice">×</button></div>
           <p>Log in to see your odds and rating gap against this player.</p>
-          <Link href="/login">Log in first →</Link>
+          <Link href={`/login?next=${encodeURIComponent(`/players/${id}`)}`}>Log in first →</Link>
         </section>}
 
         {showMatchup && !matchupError && <div className="public-calculator-overlay" role="dialog" aria-modal="true" aria-label="Matchup calculator">
