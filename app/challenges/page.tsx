@@ -7,7 +7,7 @@ import SiteNavigation from "@/components/SiteNavigation";
 
 type PlayerOption = { id:string; username:string; player_code:string|null; elo_rating:number; designation:string; account_status:string };
 type Challenge = { id:string; challenger_player_id:string; challenged_player_id:string; status:string; created_at:string; accepted_at:string|null; expires_at:string; completed_at:string|null; official_match_id:string|null; challenger:any; challenged:any; official_match:any };
-type Mission = { id:string; title:string; description:string; category:string; challenge_type:"daily"|"weekly"|"bounty"; condition_key:string; target_count:number; xp_reward:number; sort_order:number; starts_at:string|null; ends_at:string|null; period_key:string; assignment_status:string; assignment_reason:string|null };
+type Mission = { id:string; title:string; description:string; category:string; challenge_type:"daily"|"weekly"|"monthly"|"bounty"; condition_key:string; target_count:number; xp_reward:number; sort_order:number; starts_at:string|null; ends_at:string|null; period_key:string; assignment_status:string; assignment_reason:string|null };
 type Progress = { challenge_id:string; progress_count:number; status:string; period_key:string; completed_at:string|null };
 type Achievement = { id:string; name:string; description:string; category:string; icon:string; rarity:string; condition_key:string; unlock_threshold:number; is_repeatable:boolean; reward_xp:number; sort_order:number };
 type Earned = { achievement_id:string; progress_count:number; unlocked_at:string|null };
@@ -22,9 +22,10 @@ const getLagosDateKey=(date=new Date())=>{
  const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
  return `${values.year}-${values.month}-${values.day}`;
 };
-const getCurrentChallengePeriodKey=(kind:"daily"|"weekly")=>{
+const getCurrentChallengePeriodKey=(kind:"daily"|"weekly"|"monthly")=>{
  const today=getLagosDateKey();
  if(kind==="daily")return `daily:${today}`;
+ if(kind==="monthly")return `monthly:${today.slice(0,7)}-01`;
  const [year,month,day]=today.split("-").map(Number);
  const localDate=new Date(Date.UTC(year,month-1,day));
  const daysSinceSaturday=(localDate.getUTCDay()+1)%7;
@@ -37,17 +38,17 @@ const getMissionEvidenceWindow=(mission:Mission)=>{
   const start=new Date(mission.starts_at),end=new Date(mission.ends_at);
   return Number.isNaN(start.getTime())||Number.isNaN(end.getTime())||end<=start?null:{start,end};
  }
- const expectedPrefix=mission.challenge_type==="daily"?"daily:":"weekly:";
+ const expectedPrefix=mission.challenge_type==="daily"?"daily:":mission.challenge_type==="weekly"?"weekly:":"monthly:";
  if(!mission.period_key.startsWith(expectedPrefix))return null;
  const datePart=mission.period_key.slice(expectedPrefix.length);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(datePart))return null;
  const [year,month,day]=datePart.split("-").map(Number);
  const start=new Date(Date.UTC(year,month-1,day)-60*60*1000);
  if(Number.isNaN(start.getTime()))return null;
- const end=new Date(start.getTime()+(mission.challenge_type==="daily"?86400000:604800000));
+ const end=new Date(start.getTime()+(mission.challenge_type==="daily"?86400000:mission.challenge_type==="weekly"?604800000:Date.UTC(year,month,1)-Date.UTC(year,month-1,1)));
  return {start,end};
 };
-const tabs=["Overview","Player Challenges","Daily Missions","Weekly Missions","Lifetime Challenges","Bounty Board","Rivalry Centre","Achievements","XP & Progress"] as const;
+const tabs=["Overview","Player Challenges","Daily Missions","Weekly Missions","Monthly Challenge","Lifetime Challenges","Bounty Board","Rivalry Centre","Achievements","XP & Progress"] as const;
 type Tab=typeof tabs[number];
 
 export default function ChallengesPage(){
@@ -103,6 +104,7 @@ export default function ChallengesPage(){
    if(!definition)return false;
    if(definition.challenge_type==="daily")return a.period_key===currentDailyKey;
    if(definition.challenge_type==="weekly")return a.period_key===currentWeeklyKey;
+   if(definition.challenge_type==="monthly")return a.period_key===getCurrentChallengePeriodKey("monthly");
    if(definition.challenge_type==="bounty"){
     const now=Date.now();
     return (!definition.starts_at||new Date(definition.starts_at).getTime()<=now)&&(!definition.ends_at||new Date(definition.ends_at).getTime()>=now);
@@ -148,6 +150,7 @@ export default function ChallengesPage(){
  },[rivalMatches,playerId]);
  const daily=missions.filter(m=>m.challenge_type==="daily");
  const weekly=missions.filter(m=>m.challenge_type==="weekly");
+ const monthly=missions.filter(m=>m.challenge_type==="monthly");
  const bounties=missions.filter(m=>m.challenge_type==="bounty");
 
  async function sendChallenge(){if(!supabase||!selected||busyId)return;setBusyId("send");setMessage("");const {error}=await supabase.rpc("create_player_challenge",{p_opponent_player_id:selected});if(error)setMessage(error.message);else{setMessage("Challenge sent. Your opponent has 48 hours to respond.");setSelected("");await load();}setBusyId("");}
@@ -157,20 +160,22 @@ export default function ChallengesPage(){
  if(loading)return <main className="shell"><SiteNavigation/><p style={{padding:24}}>Loading BASE25 Challenges…</p></main>;
 
  const missionCards=(items:Mission[],empty:string,guest=false)=><div className="mission-grid">{items.length?items.map(m=>{const p=guest?undefined:recordMap.get(`${m.id}:${m.period_key}`);const count=p?.progress_count||0;const pct=Math.min(100,Math.round(count/Math.max(1,m.target_count)*100));const glyph=/win|rack/i.test(m.title)?"◎":/show|play|match/i.test(m.title)?"♜":/hot|streak/i.test(m.title)?"♨":"▦";return <article className={"mission-card "+(!guest?"interactive-card":"")} role={!guest?"button":undefined} tabIndex={!guest?0:undefined} onClick={!guest?()=>setEvidence({kind:"mission",item:m}):undefined} onKeyDown={!guest?(e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setEvidence({kind:"mission",item:m});}}:undefined} key={`${m.id}:${m.period_key||"preview"}`}><div className="mission-icon">{glyph}</div><div className="mission-content"><div className="mission-top"><h3>{m.title}</h3><span className="xp-pill">+{m.xp_reward} XP</span></div><p>{m.description}</p><div className="mission-progress"><div className="progress-track"><i style={{width:(guest?0:pct)+"%"}}/></div><span>{count} / {m.target_count}</span><b className={guest?"guest-status":p?.status==="completed"?"done":""}>{guest?"LOG IN":p?.status==="completed"?"COMPLETED":p?.status==="accepted"?"ACCEPTED":"IN PROGRESS"}</b></div></div></article>; }):<div className="empty">{empty}</div>}</div>;
- const missionPreview=(kind:"daily"|"weekly")=>previewMissions.filter(m=>m.challenge_type===kind).slice(0,2).map(m=>({...m,period_key:"preview",assignment_status:"assigned",assignment_reason:null} as Mission));
+ const missionPreview=(kind:"daily"|"weekly"|"monthly")=>previewMissions.filter(m=>m.challenge_type===kind).slice(0,3).map(m=>({...m,period_key:"preview",assignment_status:"assigned",assignment_reason:null} as Mission));
 
  return <main className="shell redesign-shell"><SiteNavigation/><section className="challenge-page">
   <header className="brand-hero"><div className="brand-kicker">CHALLENGES · BILLIARDS</div><h1>Level up your <em>game</em></h1></header>
   {!playerId?<><section className="guest-card"><small>CHALLENGES · BILLIARDS</small><h2>Missions and achievements</h2><p>Earn XP for every official match. Log in to track your progress.</p><Link href="/login" className="login-cta">Player login</Link><span>No login yet? Ask the admin at the base.</span></section>
    <section className="showcase-section"><div className="section-head"><div><small>TODAY · DAILY OBJECTIVES</small><h2>Daily missions</h2></div><button onClick={()=>setTab("Daily Missions")}>View all →</button></div>{missionCards(missionPreview("daily"),"No daily missions are published.",true)}</section>
    <section className="showcase-section"><div className="section-head"><div><small>LONG GAME · WEEKLY OBJECTIVES</small><h2>Weekly missions</h2></div><button onClick={()=>setTab("Weekly Missions")}>View all →</button></div>{missionCards(missionPreview("weekly"),"No weekly missions are published.",true)}</section>
+   <section className="showcase-section"><div className="section-head"><div><small>MONTHLY TITLE OBJECTIVE</small><h2>Monthly challenge</h2></div><button onClick={()=>setTab("Monthly Challenge")}>View all →</button></div>{missionCards(missionPreview("monthly"),"No monthly challenge is published.",true)}</section>
    <section className="showcase-section"><div className="section-head"><div><small>{previewAchievements.length} TO EARN</small><h2>Achievements</h2></div><button onClick={()=>setTab("Achievements")}>View all →</button></div><div className="achievement-grid showcase-achievements">{previewAchievements.slice(0,4).map(a=><article className="achievement-card locked" key={a.id}><span>♙</span><div><b>{a.name}</b><small>{a.description}</small></div><small className="achievement-state">LOCKED</small></article>)}</div></section>
    <section className="how-card"><small>HOW IT WORKS</small><p>Missions and achievements count <b>official matches</b> recorded by an admin. XP is added automatically when a mission is completed. Daily missions reset every day, weekly missions reset every Saturday with the weekly snapshot.</p></section>
   </>:<>
    {tab==="Overview"&&<><section className="welcome"><div><small>PLAYER DASHBOARD</small><h2>Welcome back, @{username}</h2><p>Every official match moves your progress forward.</p><Link href="/competition">View leaderboard →</Link></div></section>
     <div className="stat-grid"><article><strong>{activeCount}</strong><span>Active objectives</span></article><article><strong>{completedCount}</strong><span>Completed objectives</span></article><article><strong>{unlockedCount}/{achievements.length}</strong><span>Achievements unlocked</span></article><article><strong>{totalXP.toLocaleString("en-NG")}</strong><span>Total XP earned</span></article></div>
-    <section className="showcase-section"><div className="section-head"><div><small>TODAY · RESETS DAILY</small><h2>Daily missions</h2></div><button onClick={()=>setTab("Daily Missions")}>View all →</button></div>{missionCards(daily.slice(0,2),"No daily missions are available right now.")}</section>
-    <section className="showcase-section"><div className="section-head"><div><small>LONG GAME · RESETS SATURDAY</small><h2>Weekly missions</h2></div><button onClick={()=>setTab("Weekly Missions")}>View all →</button></div>{missionCards(weekly.slice(0,2),"No weekly missions are available right now.")}</section>
+    <section className="showcase-section"><div className="section-head"><div><small>TODAY · RESETS DAILY</small><h2>Daily missions</h2></div><button onClick={()=>setTab("Daily Missions")}>View all →</button></div>{missionCards(daily.slice(0,3),"No daily missions are available right now.")}</section>
+    <section className="showcase-section"><div className="section-head"><div><small>LONG GAME · RESETS SATURDAY</small><h2>Weekly missions</h2></div><button onClick={()=>setTab("Weekly Missions")}>View all →</button></div>{missionCards(weekly.slice(0,3),"No weekly missions are available right now.")}</section>
+    <section className="showcase-section"><div className="section-head"><div><small>MONTHLY TITLE OBJECTIVE</small><h2>Monthly challenge</h2></div><button onClick={()=>setTab("Monthly Challenge")}>View all →</button></div>{missionCards(monthly,"No monthly challenge is available right now.")}</section>
     <section className="showcase-section"><div className="section-head"><div><small>{unlockedCount} / {achievements.length} UNLOCKED</small><h2>Achievements</h2></div><button onClick={()=>setTab("Achievements")}>View all →</button></div><div className="achievement-grid showcase-achievements">{achievements.map(a=>{const e=earnedMap.get(a.id);const unlocked=Boolean(e?.unlocked_at);const count=e?.progress_count||0;const pct=Math.min(100,Math.round(count/Math.max(1,a.unlock_threshold)*100));return <article className={"achievement-card "+(unlocked?"earned":"locked")+" interactive-card"} role="button" tabIndex={0} onClick={()=>setEvidence({kind:"achievement",item:a})} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setEvidence({kind:"achievement",item:a});}}} key={a.id}><span>{unlocked?"◎":"♙"}</span><div><b>{a.name}</b><small>{unlocked?"UNLOCKED":a.description}</small>{!unlocked&&<div className="achievement-mini-progress"><i style={{width:pct+"%"}}/></div>}</div><small className="achievement-state">{unlocked?"UNLOCKED":count>0?count+" / "+a.unlock_threshold:"LOCKED"}</small></article>})}</div></section>
     {rival&&<section className="rival-card overview-rival"><div className="rival-kicker">RIVAL TO WATCH</div><h3>@{rival.player.username}</h3><p>{rival.played} meetings · {rival.wins} wins for you · {rival.losses} losses</p><button onClick={()=>setTab("Rivalry Centre")}>Open rivalry centre →</button></section>}
     <section className="how-card"><small>HOW IT WORKS</small><p>Missions and achievements count <b>official matches</b> recorded by an admin. XP is added automatically when a mission is completed. Daily missions reset every day, weekly missions reset every Saturday with the weekly snapshot.</p></section>
@@ -179,6 +184,7 @@ export default function ChallengesPage(){
    {tab==="Player Challenges"&&<section className="panel compose"><div><small>MAKE YOUR MOVE</small><h2>Who do you want to challenge?</h2><p>Challenge a BASE25 player. Accepted challenges are settled only through an official admin-recorded match.</p></div><div className="compose-controls"><select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select opponent</option>{players.map(p=><option key={p.id} value={p.id}>@{p.username} · {p.player_code||"BASE25"} · {Number(p.elo_rating||1000).toLocaleString()} ELO</option>)}</select><button onClick={sendChallenge} disabled={!selected||!!busyId}>{busyId==="send"?"Sending…":"Send challenge"}</button></div><small className="muted">48-hour response window. No money or stakes. Boardman is excluded.</small></section>}
    {tab==="Daily Missions"&&<section className="showcase-section"><div className="section-head"><div><small>DAILY OBJECTIVES</small><h2>Daily missions</h2></div></div>{missionCards(daily,"No daily missions are published.")}</section>}
    {tab==="Weekly Missions"&&<section className="showcase-section"><div className="section-head"><div><small>SATURDAY–FRIDAY COMPETITION WEEK</small><h2>Weekly missions</h2></div></div>{missionCards(weekly,"No weekly missions are published.")}</section>}
+   {tab==="Monthly Challenge"&&<section className="showcase-section"><div className="section-head"><div><small>CALENDAR MONTH · LONG-TERM OBJECTIVE</small><h2>Monthly challenge</h2></div></div>{missionCards(monthly,"No monthly challenge is published.")}</section>}
    {tab==="Lifetime Challenges"&&<section className="showcase-section"><div className="section-head"><div><small>PERMANENT PLAYER MILESTONES</small><h2>Lifetime challenges</h2></div><b>{unlockedCount}/{achievements.length} unlocked</b></div><p className="muted">These goals never reset. Every official Billiards match can move your long-term legacy forward.</p><div className="achievement-grid showcase-achievements">{achievements.map(a=>{const e=earnedMap.get(a.id);const unlocked=Boolean(e?.unlocked_at);const count=e?.progress_count||0;const pct=Math.min(100,Math.round(count/Math.max(1,a.unlock_threshold)*100));return <article className={"achievement-card "+(unlocked?"earned":"locked")+" interactive-card"} role="button" tabIndex={0} onClick={()=>setEvidence({kind:"achievement",item:a})} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setEvidence({kind:"achievement",item:a});}}} key={a.id}><span>{unlocked?"◎":"♙"}</span><div><b>{a.name}</b><small>{a.description}</small>{!unlocked&&<div className="achievement-mini-progress"><i style={{width:pct+"%"}}/></div>}</div><small className="achievement-state">{unlocked?"UNLOCKED":count+" / "+a.unlock_threshold}</small></article>})}</div></section>}
    {tab==="Rivalry Centre"&&<section className="panel"><div className="section-head"><div><small>HEAD-TO-HEAD INTELLIGENCE</small><h2>Your rivalry centre</h2></div></div>{rival?<><div className="rival-card"><div className="rival-kicker">YOUR CURRENT RIVAL</div><h3>@{rival.player.username}</h3><p>{rival.played} official meetings · You have {rival.wins} wins and {rival.losses} losses.</p><div className="rival-record"><span><b>{rival.wins}</b><small>YOUR WINS</small></span><span><b>{rival.losses}</b><small>THEIR WINS</small></span><span><b>{Math.round(rival.wins/Math.max(1,rival.played)*100)}%</b><small>WIN RATE</small></span></div><p className="rival-callout">The next objective is simple: get back to the table and take the next win.</p><button onClick={()=>{setSelected(rival.player.id);setTab("Player Challenges");}}>Challenge your rival</button></div><p className="muted">Rival is estimated from official head-to-head volume, balance of wins and losses, and rating gap. It updates as new Billiards matches are recorded.</p></>:<div className="empty">Play at least two official matches against another player to establish your first rivalry.</div>}</section>}
    {tab==="Bounty Board"&&<section className="panel"><div className="section-head"><div><small>SPECIAL OBJECTIVES</small><h2>Bounty Board</h2></div></div>{missionCards(bounties,"No active bounties.")}</section>}
