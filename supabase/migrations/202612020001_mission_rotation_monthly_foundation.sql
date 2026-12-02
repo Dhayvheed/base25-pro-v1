@@ -117,6 +117,12 @@ begin
     select cd.*
     from public.challenge_definitions cd
     join public.player_mission_assignments a on a.challenge_id=cd.id and a.player_id=p_player_id
+      and a.period_key=case
+        when cd.challenge_type='daily' then 'daily:'||v_today::text
+        when cd.challenge_type='weekly' then 'weekly:'||v_week_start::text
+        when cd.challenge_type='monthly' then 'monthly:'||v_month_start::text
+        else 'bounty:'||cd.id
+      end
     where cd.is_active=true and a.status in ('assigned','accepted','completed')
       and (cd.starts_at is null or cd.starts_at<=now())
       and (cd.ends_at is null or cd.ends_at>now())
