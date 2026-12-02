@@ -54,11 +54,17 @@ export async function POST(request: NextRequest) {
   if (!body.match_id || !["void", "delete", "edit"].includes(body.action || "") || typeof body.reason !== "string" || (body.action === "edit" && !Array.isArray(body.games))) {
     return NextResponse.json({ error: "Match action, match ID and reason are required." }, { status: 400 });
   }
-  const { data, error } = await auth.supabase.rpc("admin_manage_kombat_match", {
-    p_action: body.action,
-    p_match_id: body.match_id,
-    p_reason: body.reason,
-  });
+  const { data, error } = body.action === "edit"
+    ? await auth.supabase.rpc("admin_edit_kombat_match", {
+        p_match_id: body.match_id,
+        p_games: body.games,
+        p_reason: body.reason,
+      })
+    : await auth.supabase.rpc("admin_manage_kombat_match", {
+        p_action: body.action,
+        p_match_id: body.match_id,
+        p_reason: body.reason,
+      });
   if (error) {
     const status = error.code === "42501" ? 403 : error.code === "P0002" ? 404 : error.code === "22023" ? 400 : 500;
     return NextResponse.json({ error: error.message || "Kombat match action failed." }, { status });
