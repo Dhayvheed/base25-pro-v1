@@ -56,7 +56,7 @@ export default function ChallengesPage(){
    supabase.from("achievement_definitions").select("id,name,description,category,icon,rarity,unlock_threshold,is_repeatable,reward_xp,sort_order").eq("is_active",true).order("sort_order"),
    supabase.from("player_achievements").select("achievement_id,progress_count,unlocked_at").eq("player_id",own.id),
    supabase.from("player_xp_events").select("id,event_type,source_label,xp_delta,created_at").eq("player_id",own.id).order("created_at",{ascending:false}),
-   supabase.from("matches").select("id,played_at,player_one_id,player_two_id,winner_id,player_one_elo_before,player_two_elo_before,one:players!matches_player_one_id_fkey(id,username,player_code,elo_rating),two:players!matches_player_two_id_fkey(id,username,player_code,elo_rating)").or(`player_one_id.eq.${own.id},player_two_id.eq.${own.id}`).order("played_at",{ascending:false}).limit(500)
+   supabase.from("matches").select("id,played_at,player_one_id,player_two_id,winner_id,player_one_elo_before,player_two_elo_before,one:players!matches_player_one_id_fkey(id,username,player_code,elo_rating,designation),two:players!matches_player_two_id_fkey(id,username,player_code,elo_rating,designation)").or(`player_one_id.eq.${own.id},player_two_id.eq.${own.id}`).order("played_at",{ascending:false}).limit(500)
   ]);
   if(challengeResult.error)setMessage(challengeResult.error.message);else setChallenges((challengeResult.data||[]) as unknown as Challenge[]);
   if(playerResult.error)setMessage(playerResult.error.message);else setPlayers(((playerResult.data||[]) as PlayerOption[]).filter(p=>p.id!==own.id));
