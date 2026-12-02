@@ -1,6 +1,9 @@
 -- BASE25 PRO: align Mission Manager RPC validation with monthly mission UI.
 -- New migration; do not edit/replay the already-applied foundation migration.
--- Preserves the existing function signatures and admin authorization checks.
+-- Preserves existing function signatures and admin authorization checks.
+-- Personalized missions must be assignment-eligible: the rotation engine filters
+-- auto_enroll=true before it evaluates the personalized eligibility rule.
+-- Opt-in bounties remain excluded from automatic assignment.
 
 create or replace function public.admin_create_challenge_definition(
   p_id text,
@@ -65,7 +68,7 @@ begin
     trim(p_id),trim(p_title),trim(p_description),
     coalesce(nullif(trim(p_category),''),'Missions'),
     p_challenge_type,p_condition_key,p_target_count,p_xp_reward,
-    p_assignment_mode='automatic',true,p_starts_at,p_ends_at,
+    p_assignment_mode in ('automatic','personalized'),true,p_starts_at,p_ends_at,
     p_assignment_mode,coalesce(p_eligibility_rule,'{}'::jsonb)
   );
 
@@ -138,7 +141,7 @@ begin
       target_count=p_target_count,
       xp_reward=p_xp_reward,
       assignment_mode=p_assignment_mode,
-      auto_enroll=(p_assignment_mode='automatic'),
+      auto_enroll=(p_assignment_mode in ('automatic','personalized')),
       eligibility_rule=coalesce(p_eligibility_rule,'{}'::jsonb),
       starts_at=p_starts_at,
       ends_at=p_ends_at,
