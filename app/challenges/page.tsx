@@ -17,6 +17,36 @@ type EvidenceSelection = {kind:"mission"|"achievement";item:Mission|Achievement}
 
 const statusLabel:Record<string,string>={pending:"Awaiting response",accepted:"Accepted",declined:"Declined",expired:"Expired",cancelled:"Cancelled",completed:"Completed"};
 const dateLabel=(value?:string|null)=>value?new Date(value).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"}):"—";
+const getLagosDateKey=(date=new Date())=>{
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+ const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+ return `${values.year}-${values.month}-${values.day}`;
+};
+const getCurrentChallengePeriodKey=(kind:"daily"|"weekly")=>{
+ const today=getLagosDateKey();
+ if(kind==="daily")return `daily:${today}`;
+ const [year,month,day]=today.split("-").map(Number);
+ const localDate=new Date(Date.UTC(year,month-1,day));
+ const daysSinceSaturday=(localDate.getUTCDay()+1)%7;
+ localDate.setUTCDate(localDate.getUTCDate()-daysSinceSaturday);
+ return `weekly:${localDate.toISOString().slice(0,10)}`;
+};
+const getMissionEvidenceWindow=(mission:Mission)=>{
+ if(mission.challenge_type==="bounty"){
+  if(!mission.starts_at||!mission.ends_at)return null;
+  const start=new Date(mission.starts_at),end=new Date(mission.ends_at);
+  return Number.isNaN(start.getTime())||Number.isNaN(end.getTime())||end<=start?null:{start,end};
+ }
+ const expectedPrefix=mission.challenge_type==="daily"?"daily:":"weekly:";
+ if(!mission.period_key.startsWith(expectedPrefix))return null;
+ const datePart=mission.period_key.slice(expectedPrefix.length);
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(datePart))return null;
+ const [year,month,day]=datePart.split("-").map(Number);
+ const start=new Date(Date.UTC(year,month-1,day)-60*60*1000);
+ if(Number.isNaN(start.getTime()))return null;
+ const end=new Date(start.getTime()+(mission.challenge_type==="daily"?86400000:604800000));
+ return {start,end};
+};
 const tabs=["Overview","Player Challenges","Daily Missions","Weekly Missions","Lifetime Challenges","Bounty Board","Rivalry Centre","Achievements","XP & Progress"] as const;
 type Tab=typeof tabs[number];
 
@@ -63,11 +93,24 @@ export default function ChallengesPage(){
   if(challengeResult.error)setMessage(challengeResult.error.message);else setChallenges((challengeResult.data||[]) as unknown as Challenge[]);
   if(playerResult.error)setMessage(playerResult.error.message);else setPlayers(((playerResult.data||[]) as PlayerOption[]).filter(p=>p.id!==own.id));
   if(assignmentResult.error||definitionResult.error||progressResult.error||achievementResult.error||earnedResult.error||xpResult.error)setMessage("Some progress data could not be loaded. Refresh the page to try again.");
-  const assignedRows=(assignmentResult.data||[]) as {challenge_id:string;period_key:string;status:string;assignment_reason:string|null}[];
-  setAssignments(assignedRows);
+  const allAssignedRows=(assignmentResult.data||[]) as {challenge_id:string;period_key:string;status:string;assignment_reason:string|null}[];
   const definitionRows=(definitionResult.data||[]) as Omit<Mission,"period_key"|"assignment_status"|"assignment_reason">[];
-  const assignedIds=new Set(assignedRows.map(a=>a.challenge_id));
-  setMissions(definitionRows.filter(d=>assignedIds.has(d.id)).flatMap(d=>assignedRows.filter(a=>a.challenge_id===d.id).map(a=>({...d,period_key:a.period_key,assignment_status:a.status,assignment_reason:a.assignment_reason}))));
+  const definitionsById=new Map(definitionRows.map(d=>[d.id,d]));
+  const currentDailyKey=getCurrentChallengePeriodKey("daily");
+  const currentWeeklyKey=getCurrentChallengePeriodKey("weekly");
+  const assignedRows=allAssignedRows.filter(a=>{
+   const definition=definitionsById.get(a.challenge_id);
+   if(!definition)return false;
+   if(definition.challenge_type==="daily")return a.period_key===currentDailyKey;
+   if(definition.challenge_type==="weekly")return a.period_key===currentWeeklyKey;
+   if(definition.challenge_type==="bounty"){
+    const now=Date.now();
+    return (!definition.starts_at||new Date(definition.starts_at).getTime()<=now)&&(!definition.ends_at||new Date(definition.ends_at).getTime()>=now);
+   }
+   return false;
+  });
+  setAssignments(assignedRows);
+  setMissions(definitionRows.filter(d=>assignedRows.some(a=>a.challenge_id===d.id)).flatMap(d=>assignedRows.filter(a=>a.challenge_id===d.id).map(a=>({...d,period_key:a.period_key,assignment_status:a.status,assignment_reason:a.assignment_reason}))));
   setProgress((progressResult.data||[]) as Progress[]);
   setAchievements((achievementResult.data||[]) as Achievement[]);setEarned((earnedResult.data||[]) as Earned[]);setXpEvents((xpResult.data||[]) as XPEvent[]);
   if(rivalResult.error)setMessage("Rivalry recommendations could not be loaded. Refresh to try again.");else setRivalMatches((rivalResult.data||[]) as unknown as RivalMatch[]);
@@ -148,26 +191,26 @@ export default function ChallengesPage(){
   {evidence&&playerId&&(()=>{const item=evidence.item;const isMission=evidence.kind==="mission";const mission=isMission?item as Mission:null;const achievement=!isMission?item as Achievement:null;
    const key=isMission?mission!.condition_key:achievement!.condition_key;
    const period=isMission?mission!.period_key:null;
-   const start=mission?(mission!.challenge_type==="bounty"&&mission!.starts_at?new Date(mission!.starts_at):new Date(period+"T00:00:00")):null;
-   const end=mission?(mission!.challenge_type==="bounty"&&mission!.ends_at?new Date(mission!.ends_at):new Date(start!.getTime()+(mission!.challenge_type==="daily"?86400000:604800000))):null;
+   const missionWindow=mission?getMissionEvidenceWindow(mission!):null;
+   const start=missionWindow?.start||null;
+   const end=missionWindow?.end||null;
    let rows=rivalMatches.filter(m=>{if(mission&&(!start||!end||isNaN(start.getTime())||isNaN(end.getTime())||new Date(m.played_at)<start||new Date(m.played_at)>=end))return false;
     const opponentId=m.player_one_id===playerId?m.player_two_id:m.player_one_id;const opponent=m.player_one_id===playerId?m.two:m.one;
     if(key==="play_matches"||key==="matches_played")return true;
     if(key==="win_matches"||key==="match_wins")return m.winner_id===playerId;
     if(key==="beat_boardman"||key==="boardman_slayer_wins")return m.winner_id===playerId&&opponent?.designation==="boardman";
     if(key==="weekly_champions")return false;
-    if(key==="three_win_streak"||key==="win_streak")return m.winner_id===playerId;
     return false;
    });
    rows=rows.sort((a,b)=>new Date(b.played_at).getTime()-new Date(a.played_at).getTime());
    if(achievement&&key==="matches_played")rows=rows.slice(0,achievement.unlock_threshold);
    if(achievement&&key==="match_wins")rows=rows.slice(0,achievement.unlock_threshold);
    if(achievement&&key==="boardman_slayer_wins")rows=rows.slice(0,achievement.unlock_threshold);
-   if(achievement&&key==="win_streak")rows=rows.slice(0,achievement.unlock_threshold);
    const heading=isMission?mission!.title:achievement!.name;
-   const exactUnsupported=key==="weekly_champions"||(!["play_matches","matches_played","win_matches","match_wins","beat_boardman","boardman_slayer_wins","three_win_streak","win_streak"].includes(key));
+   const streakEvidenceUnsupported=key==="three_win_streak"||key==="win_streak";
+   const exactUnsupported=streakEvidenceUnsupported||key==="weekly_champions"||(!["play_matches","matches_played","win_matches","match_wins","beat_boardman","boardman_slayer_wins"].includes(key));
    return <div className="evidence-backdrop" role="presentation" onClick={()=>setEvidence(null)}><section className="evidence-modal" role="dialog" aria-modal="true" aria-label={heading+" completion history"} onClick={e=>e.stopPropagation()}><div className="evidence-heading"><div><small>{isMission?"MISSION HISTORY":"ACHIEVEMENT PROOF"}</small><h2>{heading}</h2><p>{isMission?mission!.description:achievement!.description}</p></div><button onClick={()=>setEvidence(null)} aria-label="Close history">×</button></div>
-   {exactUnsupported?<div className="empty">This achievement is awarded from a separate championship record, not a single match condition. Its match-by-match proof is not currently exposed by the existing records.</div>:rows.length?<><div className="evidence-summary">{rows.length} {rows.length===1?"match":"matches"} found in the official Billiards record{mission&&<span> · {dateLabel(start!.toISOString())} – {dateLabel(end!.toISOString())}</span>}</div><div className="evidence-list">{rows.map(m=>{const ownOne=m.player_one_id===playerId,opponent=ownOne?m.two:m.one,won=m.winner_id===playerId;return <Link href={"/matches/"+m.id} className="evidence-match" key={m.id}><div><b>{ownOne?"vs":"vs"} @{opponent?.username||"Unknown player"}</b><small>{dateLabel(m.played_at)}{m.venue?" · "+m.venue:""}{m.table_label?" · "+m.table_label:""}</small></div><strong className={won?"evidence-win":"evidence-loss"}>{m.player_one_score??"—"} – {m.player_two_score??"—"}<small>{won?"VICTORY":"DEFEAT"}</small></strong><span>View →</span></Link>})}</div></>:<div className="empty">{isMission?"No matching official games were found in this mission period.":"No matching official games were found for this achievement in the available match history."}</div>}
+   {exactUnsupported?<div className="empty">{streakEvidenceUnsupported?"A win streak must be proven by consecutive wins in the correct match order. The current achievement records store progress totals, not the exact match sequence, so we will not label ordinary wins as streak proof.":"This achievement is awarded from a separate championship record, not a single match condition. Its match-by-match proof is not currently exposed by the existing records."}</div>:rows.length?<><div className="evidence-summary">{rows.length} {rows.length===1?"match":"matches"} found in the official Billiards record{mission&&<span> · {dateLabel(start!.toISOString())} – {dateLabel(end!.toISOString())}</span>}</div><div className="evidence-list">{rows.map(m=>{const ownOne=m.player_one_id===playerId,opponent=ownOne?m.two:m.one,won=m.winner_id===playerId;return <Link href={"/matches/"+m.id} className="evidence-match" key={m.id}><div><b>{ownOne?"vs":"vs"} @{opponent?.username||"Unknown player"}</b><small>{dateLabel(m.played_at)}{m.venue?" · "+m.venue:""}{m.table_label?" · "+m.table_label:""}</small></div><strong className={won?"evidence-win":"evidence-loss"}>{m.player_one_score??"—"} – {m.player_two_score??"—"}<small>{won?"VICTORY":"DEFEAT"}</small></strong><span>View →</span></Link>})}</div></>:<div className="empty">{isMission?"No matching official games were found in this mission period.":"No matching official games were found for this achievement in the available match history."}</div>}
    <p className="evidence-footnote">Only official Billiards matches are shown. Each result opens its full match record, including rack details when recorded. The current achievement engine stores progress totals and unlock dates, not a permanent list of match IDs per badge, so achievement evidence is reconstructed from qualifying match history rather than claimed as an exact trigger audit.</p></section></div>;
   })()}
   {message&&playerId&&<p className="message" role="status">{message}</p>}
