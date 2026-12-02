@@ -18,10 +18,9 @@ function getLagosWeekStartDate(){const parts=new Intl.DateTimeFormat("en-CA",{ti
 function CountValue({value,gold=false,loading=false}:{value:number;gold?:boolean;loading?:boolean}){const [shown,setShown]=useState(value);useEffect(()=>{const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;if(reduced){setShown(value);return;}let frame=0,start=0;const duration=1000;const tick=(now:number)=>{if(!start)start=now;const t=Math.min(1,(now-start)/duration);const eased=1-Math.pow(1-t,3);setShown(Math.round(value*eased));if(t<1)frame=requestAnimationFrame(tick);};setShown(0);frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);},[value]);return loading?<i className="home-total-skeleton" aria-label="Loading total"/>:<strong className={gold?"is-gold":""}>{gold?money(shown):shown.toLocaleString("en-NG")}</strong>;}
 export default function Home(){
  const [account,setAccount]=useState<HomeAccount>({signedIn:false,authReady:false,profile:null,accountName:""});
- const [unreadNotifications,setUnreadNotifications]=useState(0);
  const [players,setPlayers]=useState<Player[]>([]),[weeklyPlayers,setWeeklyPlayers]=useState<Player[]>([]),[matches,setMatches]=useState<Match[]>([]);
  const [champion,setChampion]=useState<Champion|null>(null),[matchesSinceSaturday,setMatchesSinceSaturday]=useState(0),[potAmount,setPotAmount]=useState(0),[paidOut,setPaidOut]=useState(0),[allMatchCount,setAllMatchCount]=useState(0);
- const [loading,setLoading]=useState(true),[error,setError]=useState(""),[showAllWeekly,setShowAllWeekly]=useState(false),[selectedGame,setSelectedGame]=useState("billiards"),[bonusByMatch,setBonusByMatch]=useState<Map<string,number>>(new Map());
+ const [loading,setLoading]=useState(true),[error,setError]=useState(""),[selectedGame,setSelectedGame]=useState("billiards"),[bonusByMatch,setBonusByMatch]=useState<Map<string,number>>(new Map());
 
  useEffect(()=>{const params=new URLSearchParams(window.location.search);const game=params.get("game");if(game==="fifa"||game==="mortal-kombat")setSelectedGame(game);},[]);
  const chooseGame=(game:string)=>{setSelectedGame(game);const url=new URL(window.location.href);if(game==="billiards")url.searchParams.delete("game");else url.searchParams.set("game",game);window.history.replaceState({}, "",url.toString());};
@@ -42,17 +41,15 @@ export default function Home(){
  }load();const timer=setInterval(load,15000);return()=>{active=false;clearInterval(timer);};},[]);
  const totalMatches=allMatchCount||Math.round(players.reduce((n,p)=>n+p.matches_played,0)/2);
  const newest=matches[0]?.played_at;const lastMatchText=useMemo(()=>{if(!newest)return "";const mins=Math.max(0,Math.floor((Date.now()-new Date(newest).getTime())/60000));return mins<1?"just now":mins<60?mins+" min ago":Math.floor(mins/60)<24?Math.floor(mins/60)+" hr ago":Math.floor(mins/1440)+" days ago";},[newest]);
- const visiblePlayers=weeklyPlayers.filter(p=>p.designation==="boardman"||!p.designation||p.designation==="regular").slice(0,6);
+ const realPlayers=weeklyPlayers.filter(p=>!p.designation||p.designation==="regular");
+ const boardman=weeklyPlayers.find(p=>p.designation==="boardman");
+ const visiblePlayers=[...(boardman?[boardman]:[]),...realPlayers.slice(0,5)];
  const isBilliards=selectedGame==="billiards",gameName=selectedGame==="billiards"?"BILLIARDS":selectedGame==="fifa"?"FIFA":"MORTAL KOMBAT";
- const rows=visiblePlayers.map(p=>({p,rank:realBefore(weeklyPlayers.findIndex(x=>x.id===p.id))}));
+ const rows=visiblePlayers.map(p=>({p,rank:realPlayers.findIndex(x=>x.id===p.id)+1}));
  if(selectedGame==="mortal-kombat") return <KombatArenaHome account={account}/>;
- const realBefore=(index:number)=>weeklyPlayers.slice(0,index+1).filter(p=>!p.designation||p.designation==="regular").length;
  return <main className="shell redesign-shell home-v2 home-simple">
  <SiteNavigation onHomeAccountChange={setAccount}/>
- <header className="home-header">
-  <Link href="/" className="home-header-brand"><span className="home-header-ball">8</span><strong>BASE25 <b>PRO</b></strong></Link>
-  <div className="home-header-actions">{account.signedIn?<><Link href="/notifications" className={"home-header-bell" + (unreadNotifications>0?" has-unread":"")} aria-label={unreadNotifications>0?`Notifications, ${unreadNotifications} unread`:"Notifications"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></Link><Link href="/account" className="home-header-avatar" aria-label="My profile">{account.profile?.photo_url?<img src={account.profile.photo_url} alt=""/>:(account.profile?.username||account.accountName||"P").charAt(0).toUpperCase()}</Link></>:<Link href="/login" className="home-header-login">Log in</Link>}<button type="button" className="home-menu-button" aria-label="Open navigation menu" onClick={()=>window.dispatchEvent(new Event("base25:open-menu"))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
- </header>
+>
  <div className="home-game-row"><div className="home-game-chips" role="group" aria-label="Choose game">{[["billiards","Billiards"],["fifa","FIFA"],["mortal-kombat","Mortal Kombat"]].map(([id,label])=><button key={id} type="button" className={selectedGame===id?"active":""} onClick={()=>chooseGame(id)}>{label}</button>)}</div><button type="button" className="home-share" onClick={share} aria-label="Share BASE25 PRO"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v7h14v-7"/></svg></button></div>
  {isBilliards&&(<section className="home-simple-totals"><div className="home-v2-eyebrow">SINCE LAUNCH · BILLIARDS</div><div className="home-simple-total-grid"><div><CountValue value={players.length} loading={loading}/><span>Players joined</span></div><div><CountValue value={totalMatches} loading={loading}/><span>Matches recorded</span></div><div><CountValue value={paidOut} gold loading={loading}/><span>Paid out</span></div></div>{newest&&<small className="home-last-match"><i/>Last match recorded {lastMatchText}</small>}</section> )}
  {isBilliards&&(<section className="home-v2-hero"><div className="home-v2-hero-copy"><h1>Every match<br/><span>counts.</span></h1><p>Your game. Your ranking. Your crown.</p><div className="home-v2-actions"><Link className="home-v2-primary" href="/leaderboard">Leaderboard</Link><Link className="home-v2-secondary" href="/hall-of-fame">Hall of Fame</Link></div></div><div className="home-v2-ball-art" aria-hidden="true"><div className="home-v2-eight"><span>8</span></div></div></section> )}
