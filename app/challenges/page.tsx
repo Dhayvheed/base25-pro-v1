@@ -290,7 +290,6 @@ export default function ChallengesPage(){
 .challenge-page .evidence-match>strong small{display:block;font:8px monospace;margin-top:3px}
 .challenge-page .evidence-match>span{font-size:10px;color:#c5f36a;white-space:nowrap}
 @media(min-width:700px){.challenge-page .mission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-`}
 .challenge-page .xp-leaderboard{margin:18px 0;padding:18px;border:1px solid #314533;border-radius:18px;background:linear-gradient(145deg,#17231a,#101812);box-shadow:0 12px 32px #0004}
 .challenge-page .xp-leaderboard-intro{margin:0 0 14px;color:#aebca9;font-size:12px;line-height:1.5}
 .challenge-page .xp-periods{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px}
@@ -305,7 +304,8 @@ export default function ChallengesPage(){
 .challenge-page .xp-rank-player small{font-size:9px;color:#8e9d89}
 .challenge-page .xp-rank-row>strong{font:900 13px monospace;text-align:right;white-space:nowrap}
 .challenge-page .xp-rank-row>strong small{font-size:9px;color:#c5f36a}
-</style>
+
+`}</style>
  
  </main>;
 }
