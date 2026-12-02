@@ -193,8 +193,30 @@ begin
     elsif d.condition_key='win_with_balls_remaining' then
       select count(*)::integer into v_count
       from public.match_racks r join public.matches m on m.id=r.match_id
-      where r.winner_id=p_player_id and r.loser_balls_remaining>=v_threshold
+      where r.winner_id=p_player_id
+        and r.loser_balls_remaining>=v_threshold
+        and (d.eligibility_rule->>'max_balls_remaining' is null
+          or r.loser_balls_remaining<=(d.eligibility_rule->>'max_balls_remaining')::integer)
         and m.played_at>=v_start and m.played_at<v_end;
+    elsif d.condition_key='comeback_wins' then
+      select count(*)::integer into v_count
+      from public.matches m
+      where m.winner_id=p_player_id and m.played_at>=v_start and m.played_at<v_end
+        and exists (
+          select 1 from public.match_racks first_rack
+          where first_rack.match_id=m.id and first_rack.rack_number=1
+            and first_rack.winner_id<>p_player_id
+        );
+    elsif d.condition_key='rival_hunter' then
+      select coalesce(max(opponent_wins),0)::integer into v_count
+      from (
+        select case when m.player_one_id=p_player_id then m.player_two_id else m.player_one_id end as opponent_id,
+          count(*)::integer as opponent_wins
+        from public.matches m
+        where m.winner_id=p_player_id and p_player_id in(m.player_one_id,m.player_two_id)
+          and m.played_at>=v_start and m.played_at<v_end
+        group by case when m.player_one_id=p_player_id then m.player_two_id else m.player_one_id end
+      ) rival_counts;
     elsif d.condition_key='giant_slayer' then
       select count(*)::integer into v_count from public.matches m
       where m.winner_id=p_player_id and m.played_at>=v_start and m.played_at<v_end
@@ -281,7 +303,7 @@ values
 ('monthly_clean_finish','Clean Finish','Win 3 racks with at least 3 balls remaining for your opponent.','Monthly Objectives','monthly','win_with_balls_remaining',3,200,true,true,20,'{"min_balls_remaining":3}'::jsonb,'automatic'),
 ('monthly_comeback_king','Comeback King','Win a multi-rack match after losing the first rack.','Monthly Objectives','monthly','comeback_wins',1,200,true,true,30,'{}'::jsonb,'automatic'),
 ('monthly_giant_slayer','Giant Slayer','Beat an opponent rated at least 150 Elo above you.','Monthly Objectives','monthly','giant_slayer',1,200,true,true,40,'{}'::jsonb,'automatic'),
-('monthly_rival_hunter','Rival Hunter','Beat the same opponent at least twice this month.','Monthly Objectives','monthly','rival_hunter',1,200,true,true,50,'{}'::jsonb,'automatic'),
+('monthly_rival_hunter','Rival Hunter','Beat the same opponent at least twice this month.','Monthly Objectives','monthly','rival_hunter',2,200,true,true,50,'{}'::jsonb,'automatic'),
 ('monthly_boardman_hunter','Boardman Hunter','Defeat Boardman once this month.','Monthly Objectives','monthly','beat_boardman',1,200,true,true,60,'{}'::jsonb,'automatic'),
 ('monthly_consistent_one','The Consistent One','Play official matches on 8 different days this month.','Monthly Objectives','monthly','play_on_days',8,250,true,true,70,'{}'::jsonb,'automatic'),
 ('monthly_championship_winner','Championship Winner','Win one weekly championship this month.','Monthly Objectives','monthly','weekly_champions',1,250,true,true,80,'{}'::jsonb,'automatic'),
