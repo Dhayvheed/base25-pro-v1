@@ -22,7 +22,18 @@ function EmptyState({ children }: { children: React.ReactNode }) {
   return <p className="kombat-empty-state">{children}</p>;
 }
 
-function getKombatWeekBounds() {\n  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());\n  const part = (type: string) => Number(parts.find((item) => item.type === type)?.value || 0);\n  const today = Date.UTC(part("year"), part("month") - 1, part("day"));\n  const weekday = new Date(today).getUTCDay();\n  const saturday = new Date(today - ((weekday + 1) % 7) * 86400000);\n  const nextSaturday = new Date(saturday.getTime() + 7 * 86400000);\n  const date = (value: Date) => value.toISOString().slice(0, 10);\n  return { start: date(saturday) + "T00:00:00+01:00", end: date(nextSaturday) + "T00:00:00+01:00" };\n}\n\nfunction money(value: number) {
+function getKombatWeekBounds() {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const part = (type: string) => Number(parts.find((item) => item.type === type)?.value || 0);
+  const today = Date.UTC(part("year"), part("month") - 1, part("day"));
+  const weekday = new Date(today).getUTCDay();
+  const saturday = new Date(today - ((weekday + 1) % 7) * 86400000);
+  const nextSaturday = new Date(saturday.getTime() + 7 * 86400000);
+  const date = (value: Date) => value.toISOString().slice(0, 10);
+  return { start: date(saturday) + "T00:00:00+01:00", end: date(nextSaturday) + "T00:00:00+01:00" };
+}
+
+function money(value: number) {
   return "₦" + Number(value || 0).toLocaleString("en-NG");
 }
 
@@ -60,7 +71,8 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
         if (active) setArena((old) => ({ ...old, loading: false }));
         return;
       }
-      const weekBounds = getKombatWeekBounds();\n      const [ratingResult, matchResult, fighterResult, configResult, potCountResult] = await Promise.all([
+      const weekBounds = getKombatWeekBounds();
+      const [ratingResult, matchResult, fighterResult, configResult, potCountResult] = await Promise.all([
         supabase.from("kombat_ratings").select("player_id,all_time_elo,ranked_wins,ranked_losses").order("all_time_elo", { ascending: false }).limit(5),
         supabase.from("kombat_matches").select("id,player_one_id,player_two_id,fighter_one_id,fighter_two_id,winner_id,player_one_score,player_two_score,match_format,match_type,published_at").eq("status", "published").not("published_at", "is", null).is("voided_at", null).order("published_at", { ascending: false }).limit(5),
         supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src").eq("enabled", true).order("sort_order", { ascending: true }),
@@ -70,11 +82,9 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
       if (!active) return;
       const ratings = (ratingResult.data || []) as Rating[];
       const matches = (matchResult.data || []) as KombatMatch[];
-      let livePotAmount = 0;
-      if (!weekResult.error && weekResult.data?.id) {
-        const potResult = await supabase.from("kombat_matches").select("pot_contribution").eq("week_id", weekResult.data.id).eq("match_type", "ranked").eq("is_final", false).not("published_at", "is", null).is("voided_at", null);
-        if (!potResult.error) livePotAmount = (potResult.data || []).reduce((total, row) => total + Number(row.pot_contribution || 0), 0);
-      }
+      const livePotAmount = potCountResult.error
+        ? 0
+        : (potCountResult.count || 0) * Number(configResult.data?.pot_per_ranked_match ?? 100);
       const fighters = new Map(((fighterResult.data || []) as Fighter[]).map((fighter) => [fighter.id, fighter]));
       const ids = [...new Set([...ratings.map((row) => row.player_id), ...matches.flatMap((row) => [row.player_one_id, row.player_two_id])])];
       let players = new Map<string, Player>();
