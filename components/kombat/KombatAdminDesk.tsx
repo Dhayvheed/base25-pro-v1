@@ -34,7 +34,9 @@ export default function KombatAdminDesk({ email, role, onLogout }: { email:strin
   const [manageLoading,setManageLoading]=useState(false);
   const [manageError,setManageError]=useState("");
   const [manageNotice,setManageNotice]=useState("");
-  const [busyMatch,setBusyMatch]=useState<string|null>(null);\n  const [editMatch,setEditMatch]=useState<Match|null>(null);\n  const [editGames,setEditGames]=useState<{game_number:number;winner_id:string;player_one_round_score:number|null;player_two_round_score:number|null}[]>([]);
+  const [busyMatch,setBusyMatch]=useState<string|null>(null);
+  const [editMatch,setEditMatch]=useState<Match|null>(null);
+  const [editGames,setEditGames]=useState<{game_number:number;winner_id:string;player_one_round_score:number|null;player_two_round_score:number|null}[]>([]);
   const isOwner=role==="owner";
 
   useEffect(()=>{if(typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("section")==="match")setTab("record")},[]);
@@ -142,7 +144,8 @@ export default function KombatAdminDesk({ email, role, onLogout }: { email:strin
     }catch(e){setManageError(e instanceof Error?e.message:"Match action failed.");}
     finally{setBusyMatch(null);}
   }
-\n  const nav: {key:Tab;label:string;icon:string}[]=[
+
+  const nav: {key:Tab;label:string;icon:string}[]=[
     {key:"home",label:"Home",icon:"⌂"},{key:"competition",label:"Competition",icon:"♜"},
     {key:"record",label:"Record",icon:"＋"},{key:"players",label:"Players",icon:"♧"},{key:"me",label:"Me",icon:"○"}
   ];
