@@ -8,7 +8,7 @@ alter table public.challenge_definitions
   add constraint challenge_definitions_challenge_type_check
   check (challenge_type in ('daily','weekly','monthly','bounty')),
   add constraint challenge_definitions_condition_key_check
-  check (condition_key in ('play_matches','win_matches','beat_boardman','weekly_champions','play_on_days','win_with_balls_remaining','giant_slayer','monthly_master'));
+  check (condition_key in ('play_matches','win_matches','beat_boardman','weekly_champions','play_on_days','win_with_balls_remaining','giant_slayer','monthly_master','comeback_wins','rival_hunter'));
 
 -- Monthly objective snapshots are separate from normal mission counters.
 create table if not exists public.player_monthly_challenge_progress (
@@ -80,20 +80,21 @@ begin
 
     select cd.*, 1 as rotation_rank
     from public.challenge_definitions cd
-    where cd.id = (select cd2.id from public.challenge_definitions cd2
-      where cd2.is_active=true and cd2.auto_enroll=true and cd2.challenge_type='monthly'
-        and (cd2.starts_at is null or cd2.starts_at<=now())
-        and (cd2.ends_at is null or cd2.ends_at>now())
-        and (cd2.assignment_mode='automatic' or (cd2.assignment_mode='personalized' and private.player_matches_eligibility(p_player_id,cd2.eligibility_rule)))
-      order by md5(p_player_id::text||':'||v_month_start::text||':'||cd2.id),cd2.sort_order,cd2.id limit 1)
+    where cd.id='monthly_title_6_of_9'
       and cd.is_active=true and cd.auto_enroll=true
-      and cd.challenge_type='monthly'
       and (cd.starts_at is null or cd.starts_at<=now())
       and (cd.ends_at is null or cd.ends_at>now())
-      and (
-        cd.assignment_mode='automatic'
-        or (cd.assignment_mode='personalized' and private.player_matches_eligibility(p_player_id,cd.eligibility_rule))
-      )
+    union all
+    select ranked.* from (
+      select cd.*,
+        row_number() over(order by md5(p_player_id::text||':'||v_month_start::text||':'||cd.id),cd.sort_order,cd.id) as rotation_rank
+      from public.challenge_definitions cd
+      where cd.is_active=true and cd.auto_enroll=true
+        and cd.challenge_type='monthly' and cd.id<>'monthly_title_6_of_9'
+        and (cd.starts_at is null or cd.starts_at<=now())
+        and (cd.ends_at is null or cd.ends_at>now())
+        and (cd.assignment_mode='automatic' or (cd.assignment_mode='personalized' and private.player_matches_eligibility(p_player_id,cd.eligibility_rule)))
+    ) ranked where ranked.rotation_rank<=9
     order by challenge_type,rotation_rank
   loop
     if d.challenge_type='daily' then
@@ -141,12 +142,14 @@ begin
   perform private.assign_player_missions(p_player_id,'activity_engine');
 
   for d in
-    select distinct cd.*
+    select cd.*
     from public.challenge_definitions cd
     join public.player_mission_assignments a on a.challenge_id=cd.id and a.player_id=p_player_id
     where cd.is_active=true and a.status in ('assigned','accepted','completed')
       and (cd.starts_at is null or cd.starts_at<=now())
       and (cd.ends_at is null or cd.ends_at>now())
+    group by cd.id
+    order by (cd.condition_key='monthly_master')
   loop
     if d.challenge_type='daily' then
       v_period_key:='daily:'||v_today::text;
@@ -195,8 +198,10 @@ begin
         and ((m.player_one_id=p_player_id and m.player_two_elo_before-m.player_one_elo_before>=150)
           or (m.player_two_id=p_player_id and m.player_one_elo_before-m.player_two_elo_before>=150));
     elsif d.condition_key='monthly_master' then
-      select count(*)::integer into v_count from public.weekly_champions wc
-      where wc.player_id=p_player_id and wc.created_at>=v_start and wc.created_at<v_end;
+      select count(*)::integer into v_count
+      from public.player_challenge_progress p
+      where p.player_id=p_player_id and p.period_key=v_period_key
+        and p.status='completed' and p.challenge_id<>'monthly_title_6_of_9';
     else
       v_count:=0;
     end if;
@@ -264,11 +269,41 @@ on conflict(id) do update set title=excluded.title,description=excluded.descript
 condition_key=excluded.condition_key,target_count=excluded.target_count,xp_reward=excluded.xp_reward,is_active=true,
 auto_enroll=true,sort_order=excluded.sort_order,eligibility_rule=excluded.eligibility_rule,assignment_mode='automatic';
 
--- Monthly title challenge: collect four weekly crowns within one calendar month.
+-- Monthly challenge: 9 rotating objective templates; complete 6 for the title.
 insert into public.challenge_definitions
 (id,title,description,category,challenge_type,condition_key,target_count,xp_reward,is_active,auto_enroll,sort_order,eligibility_rule,assignment_mode)
 values
-('monthly_four_time_champion','Four-Time Champion','Win the weekly championship 4 times this month.','Monthly Challenge','monthly','weekly_champions',4,1000,true,true,10,'{}'::jsonb,'automatic')
-on conflict(id) do update set title=excluded.title,description=excluded.description,challenge_type=excluded.challenge_type,
-condition_key=excluded.condition_key,target_count=excluded.target_count,xp_reward=excluded.xp_reward,is_active=true,
-auto_enroll=true,sort_order=excluded.sort_order,eligibility_rule=excluded.eligibility_rule,assignment_mode='automatic';
+('monthly_title_6_of_9','Monthly Champion','Complete any 6 of your 9 monthly objectives to earn the monthly title.','Monthly Challenge','monthly','monthly_master',6,1000,true,true,0,'{}'::jsonb,'automatic'),
+('monthly_clutch_finish','Clutch Finish','Win a rack with exactly 1 ball remaining for your opponent.','Monthly Objectives','monthly','win_with_balls_remaining',1,150,true,true,10,'{"min_balls_remaining":1}'::jsonb,'automatic'),
+('monthly_clean_finish','Clean Finish','Win 3 racks with at least 3 balls remaining for your opponent.','Monthly Objectives','monthly','win_with_balls_remaining',3,200,true,true,20,'{"min_balls_remaining":3}'::jsonb,'automatic'),
+('monthly_comeback_king','Comeback King','Win a multi-rack match after losing the first rack.','Monthly Objectives','monthly','comeback_wins',1,200,true,true,30,'{}'::jsonb,'automatic'),
+('monthly_giant_slayer','Giant Slayer','Beat an opponent rated at least 150 Elo above you.','Monthly Objectives','monthly','giant_slayer',1,200,true,true,40,'{}'::jsonb,'automatic'),
+('monthly_rival_hunter','Rival Hunter','Beat the same opponent at least twice this month.','Monthly Objectives','monthly','rival_hunter',1,200,true,true,50,'{}'::jsonb,'automatic'),
+('monthly_boardman_hunter','Boardman Hunter','Defeat Boardman once this month.','Monthly Objectives','monthly','beat_boardman',1,200,true,true,60,'{}'::jsonb,'automatic'),
+('monthly_consistent_one','The Consistent One','Play official matches on 8 different days this month.','Monthly Objectives','monthly','play_on_days',8,250,true,true,70,'{}'::jsonb,'automatic'),
+('monthly_championship_winner','Championship Winner','Win one weekly championship this month.','Monthly Objectives','monthly','weekly_champions',1,250,true,true,80,'{}'::jsonb,'automatic'),
+('monthly_four_time_champion','Four-Time Champion','Win 4 weekly championships this month.','Monthly Objectives','monthly','weekly_champions',4,500,true,true,90,'{}'::jsonb,'automatic')
+on conflict(id) do update set title=excluded.title,description=excluded.description,category=excluded.category,
+challenge_type=excluded.challenge_type,condition_key=excluded.condition_key,target_count=excluded.target_count,
+xp_reward=excluded.xp_reward,is_active=true,auto_enroll=true,sort_order=excluded.sort_order,
+eligibility_rule=excluded.eligibility_rule,assignment_mode='automatic';
+
+-- Expand the daily/weekly catalogue; the assignment engine rotates 3 from each pool.
+insert into public.challenge_definitions
+(id,title,description,category,challenge_type,condition_key,target_count,xp_reward,is_active,auto_enroll,sort_order,eligibility_rule,assignment_mode)
+values
+('daily_two_matches','Two at the Table','Play 2 official matches today.','Daily Missions','daily','play_matches',2,40,true,true,40,'{}'::jsonb,'automatic'),
+('daily_three_matches','Keep Playing','Play 3 official matches today.','Daily Missions','daily','play_matches',3,60,true,true,50,'{}'::jsonb,'automatic'),
+('daily_two_wins','Double Victory','Win 2 official matches today.','Daily Missions','daily','win_matches',2,100,true,true,60,'{}'::jsonb,'automatic'),
+('daily_boardman','Boardman Hunter','Defeat Boardman today.','Daily Missions','daily','beat_boardman',1,100,true,true,70,'{}'::jsonb,'automatic'),
+('daily_clean_rack','Clean Rack','Win a rack with 3+ balls remaining for your opponent.','Daily Missions','daily','win_with_balls_remaining',1,80,true,true,80,'{"min_balls_remaining":3}'::jsonb,'automatic'),
+('weekly_two_days','Two-Day Regular','Play official matches on 2 different days this week.','Weekly Missions','weekly','play_on_days',2,80,true,true,40,'{}'::jsonb,'automatic'),
+('weekly_three_days','Three-Day Regular','Play official matches on 3 different days this week.','Weekly Missions','weekly','play_on_days',3,120,true,true,50,'{}'::jsonb,'automatic'),
+('weekly_five_wins','Five Wins','Win 5 official matches this week.','Weekly Missions','weekly','win_matches',5,300,true,true,60,'{}'::jsonb,'automatic'),
+('weekly_boardman_two','Boardman Double','Defeat Boardman twice this week.','Weekly Missions','weekly','beat_boardman',2,250,true,true,70,'{}'::jsonb,'automatic'),
+('weekly_giant_slayer','Giant Slayer','Beat an opponent rated 150 Elo above you this week.','Weekly Missions','weekly','giant_slayer',1,250,true,true,80,'{}'::jsonb,'automatic'),
+('weekly_clean_racks','Clean Racks','Win 2 racks with 3+ balls remaining for your opponent this week.','Weekly Missions','weekly','win_with_balls_remaining',2,200,true,true,90,'{"min_balls_remaining":3}'::jsonb,'automatic')
+on conflict(id) do update set title=excluded.title,description=excluded.description,category=excluded.category,
+challenge_type=excluded.challenge_type,condition_key=excluded.condition_key,target_count=excluded.target_count,
+xp_reward=excluded.xp_reward,is_active=true,auto_enroll=true,sort_order=excluded.sort_order,
+eligibility_rule=excluded.eligibility_rule,assignment_mode='automatic';
