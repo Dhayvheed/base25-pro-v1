@@ -91,7 +91,7 @@ export default function NotificationsPage() {
         <button className={filter==="unread"?"active":""} onClick={()=>setFilter("unread")}>Unread <span>{unreadCount}</span></button>
       </div>}
       {loading ? <div className="notifications-empty">Loading notifications…</div>
-      : message && !rows.length ? <div className="notifications-empty"><p>{message}</p>{message.startsWith("You're signed out") && <Link href="/login">Player login →</Link>}</div>
+      : message && !rows.length ? <div className="notifications-empty"><p>{message}</p>{message.startsWith("You're signed out") && <Link href={`/login?next=${encodeURIComponent("/notifications")}`}>Player login →</Link>}</div>
       : visible.length===0 ? <div className="notifications-empty"><h2>You're all caught up</h2><p>New challenges and competition updates will appear here.</p></div>
       : <div className="notifications-list">{visible.map(n=><article className={"notification-card"+(!n.read_at?" unread":"")} key={n.id}>
           <span className="notification-mark" aria-hidden="true">●</span>
