@@ -1,0 +1,255 @@
+-- BASE25 PRO mission rotation + monthly challenge foundations
+-- Safe to apply as a migration; does not alter matches, Elo, FIFA, or Kombat tables.
+
+alter table public.challenge_definitions
+  drop constraint if exists challenge_definitions_challenge_type_check;
+
+-- Monthly objective snapshots are separate from normal mission counters.
+create table if not exists public.player_monthly_challenge_progress (
+  id uuid primary key default gen_random_uuid(),
+  player_id uuid not null references public.players(id) on delete cascade,
+  month_key text not null,
+  challenge_id text not null references public.challenge_definitions(id) on delete cascade,
+  completed_objectives jsonb not null default '[]'::jsonb,
+  objective_count integer not null default 0,
+  status text not null default 'active' check (status in ('active','completed')),
+  started_at timestamptz not null default now(),
+  completed_at timestamptz,
+  updated_at timestamptz not null default now(),
+  unique(player_id, month_key, challenge_id)
+);
+
+alter table public.player_monthly_challenge_progress enable row level security;
+drop policy if exists "Players read own monthly challenge progress" on public.player_monthly_challenge_progress;
+create policy "Players read own monthly challenge progress"
+on public.player_monthly_challenge_progress for select to authenticated
+using (
+  exists (
+    select 1 from private.player_account_links l
+    where l.user_id = (select auth.uid()) and l.player_id = player_id
+  ) or private.is_base25_admin()
+);
+revoke all on public.player_monthly_challenge_progress from anon, authenticated;
+grant select on public.player_monthly_challenge_progress to authenticated;
+
+-- Daily/weekly mission assignment now selects a maximum of three definitions
+-- per player/period from the active catalogue. Monthly challenges are assigned
+-- once per calendar month. Bounties remain separately managed.
+create or replace function private.assign_player_missions(p_player_id uuid, p_reason text default 'activity_engine')
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  d record;
+  v_today date := (now() at time zone 'Africa/Lagos')::date;
+  v_week_start date;
+  v_month_start date;
+  v_period_key text;
+  v_count integer := 0;
+begin
+  if p_player_id is null then return 0; end if;
+  v_week_start := v_today - ((extract(dow from v_today)::integer + 1) % 7);
+  v_month_start := date_trunc('month',v_today)::date;
+
+  for d in
+    select * from (
+      select cd.*,
+        row_number() over(partition by cd.challenge_type order by random(),cd.sort_order,cd.id) as rotation_rank
+      from public.challenge_definitions cd
+      where cd.is_active=true
+        and cd.auto_enroll=true
+        and (cd.starts_at is null or cd.starts_at<=now())
+        and (cd.ends_at is null or cd.ends_at>now())
+        and (
+          cd.assignment_mode='automatic'
+          or (cd.assignment_mode='personalized' and private.player_matches_eligibility(p_player_id,cd.eligibility_rule))
+        )
+        and cd.challenge_type in ('daily','weekly')
+    ) ranked
+    where ranked.rotation_rank<=3
+
+    union all
+
+    select cd.*, 1 as rotation_rank
+    from public.challenge_definitions cd
+    where cd.is_active=true and cd.auto_enroll=true
+      and cd.challenge_type='monthly'
+      and (cd.starts_at is null or cd.starts_at<=now())
+      and (cd.ends_at is null or cd.ends_at>now())
+      and (
+        cd.assignment_mode='automatic'
+        or (cd.assignment_mode='personalized' and private.player_matches_eligibility(p_player_id,cd.eligibility_rule))
+      )
+    order by challenge_type,rotation_rank
+  loop
+    if d.challenge_type='daily' then
+      v_period_key := 'daily:'||v_today::text;
+    elsif d.challenge_type='weekly' then
+      v_period_key := 'weekly:'||v_week_start::text;
+    elsif d.challenge_type='monthly' then
+      v_period_key := 'monthly:'||v_month_start::text;
+    else
+      continue;
+    end if;
+    insert into public.player_mission_assignments(player_id,challenge_id,period_key,status,assignment_reason,metadata)
+    values(p_player_id,d.id,v_period_key,'assigned',p_reason,private.player_activity_snapshot(p_player_id))
+    on conflict(player_id,challenge_id,period_key) do nothing;
+    if found then v_count:=v_count+1; end if;
+  end loop;
+  return v_count;
+end;
+$function$;
+
+-- Daily/weekly and bounty progress engine. New conditions are backed by the
+-- existing official match and rack records only.
+create or replace function private.refresh_player_challenge_progress(p_player_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_today date := (now() at time zone 'Africa/Lagos')::date;
+  v_week_start date;
+  v_month_start date;
+  d record;
+  v_period_key text;
+  v_start timestamptz;
+  v_end timestamptz;
+  v_count integer;
+  v_status text;
+  v_completed_at timestamptz;
+  v_threshold integer;
+begin
+  if p_player_id is null then return; end if;
+  v_week_start := v_today - ((extract(dow from v_today)::integer + 1) % 7);
+  v_month_start := date_trunc('month',v_today)::date;
+  perform private.assign_player_missions(p_player_id,'activity_engine');
+
+  for d in
+    select distinct cd.*
+    from public.challenge_definitions cd
+    join public.player_mission_assignments a on a.challenge_id=cd.id and a.player_id=p_player_id
+    where cd.is_active=true and a.status in ('assigned','accepted','completed')
+      and (cd.starts_at is null or cd.starts_at<=now())
+      and (cd.ends_at is null or cd.ends_at>now())
+  loop
+    if d.challenge_type='daily' then
+      v_period_key:='daily:'||v_today::text;
+      v_start:=v_today::timestamp at time zone 'Africa/Lagos';
+      v_end:=(v_today+1)::timestamp at time zone 'Africa/Lagos';
+    elsif d.challenge_type='weekly' then
+      v_period_key:='weekly:'||v_week_start::text;
+      v_start:=v_week_start::timestamp at time zone 'Africa/Lagos';
+      v_end:=(v_week_start+7)::timestamp at time zone 'Africa/Lagos';
+    elsif d.challenge_type='monthly' then
+      v_period_key:='monthly:'||v_month_start::text;
+      v_start:=v_month_start::timestamp at time zone 'Africa/Lagos';
+      v_end:=(v_month_start+interval '1 month')::timestamp at time zone 'Africa/Lagos';
+    else
+      v_period_key:='bounty:'||d.id;
+      v_start:=coalesce(d.starts_at,'-infinity'::timestamptz);
+      v_end:=coalesce(d.ends_at,'infinity'::timestamptz);
+    end if;
+
+    v_threshold:=greatest(1,coalesce((d.eligibility_rule->>'min_balls_remaining')::integer,3));
+    if d.condition_key='play_matches' then
+      select count(*)::integer into v_count from public.matches m
+      where p_player_id in(m.player_one_id,m.player_two_id) and m.played_at>=v_start and m.played_at<v_end;
+    elsif d.condition_key='win_matches' then
+      select count(*)::integer into v_count from public.matches m
+      where m.winner_id=p_player_id and m.played_at>=v_start and m.played_at<v_end;
+    elsif d.condition_key='beat_boardman' then
+      select count(*)::integer into v_count from public.matches m
+      join public.players b on b.designation='boardman' and b.id in(m.player_one_id,m.player_two_id)
+      where m.winner_id=p_player_id and p_player_id<>b.id and m.played_at>=v_start and m.played_at<v_end;
+    elsif d.condition_key='weekly_champions' then
+      select count(*)::integer into v_count from public.weekly_champions wc
+      where wc.player_id=p_player_id and wc.created_at>=v_start and wc.created_at<v_end;
+    elsif d.condition_key='play_on_days' then
+      select count(distinct (m.played_at at time zone 'Africa/Lagos')::date)::integer into v_count
+      from public.matches m where p_player_id in(m.player_one_id,m.player_two_id)
+        and m.played_at>=v_start and m.played_at<v_end;
+    elsif d.condition_key='win_with_balls_remaining' then
+      select count(distinct r.match_id)::integer into v_count
+      from public.match_racks r join public.matches m on m.id=r.match_id
+      where r.winner_id=p_player_id and r.loser_balls_remaining>=v_threshold
+        and m.played_at>=v_start and m.played_at<v_end;
+    elsif d.condition_key='giant_slayer' then
+      select count(*)::integer into v_count from public.matches m
+      where m.winner_id=p_player_id and m.played_at>=v_start and m.played_at<v_end
+        and ((m.player_one_id=p_player_id and m.player_two_elo_before-m.player_one_elo_before>=150)
+          or (m.player_two_id=p_player_id and m.player_one_elo_before-m.player_two_elo_before>=150));
+    elsif d.condition_key='monthly_master' then
+      select coalesce(mp.objective_count,0) into v_count
+      from public.player_monthly_challenge_progress mp
+      where mp.player_id=p_player_id and mp.challenge_id=d.id and mp.month_key=v_month_start::text;
+      v_count:=coalesce(v_count,0);
+    else
+      v_count:=0;
+    end if;
+
+    v_status:=case when v_count>=d.target_count then 'completed' else 'active' end;
+    v_completed_at:=case when v_status='completed' then now() else null end;
+    insert into public.player_challenge_progress(player_id,challenge_id,period_key,progress_count,status,completed_at,updated_at)
+    values(p_player_id,d.id,v_period_key,v_count,v_status,v_completed_at,now())
+    on conflict(player_id,challenge_id,period_key) do update
+    set progress_count=excluded.progress_count,status=excluded.status,
+      completed_at=case when excluded.status='completed' then coalesce(public.player_challenge_progress.completed_at,now()) else null end,
+      updated_at=now();
+
+    if v_status='completed' and d.xp_reward>0 then
+      insert into public.player_xp_events(player_id,event_type,source_key,source_label,xp_delta,metadata)
+      values(p_player_id,'mission_completed','mission:'||p_player_id::text||':'||d.id||':'||v_period_key,
+        d.title,d.xp_reward,jsonb_build_object('challenge_id',d.id,'period_key',v_period_key))
+      on conflict(source_key) do nothing;
+      update public.player_mission_assignments set status='completed',completed_at=coalesce(completed_at,now())
+      where player_id=p_player_id and challenge_id=d.id and period_key=v_period_key;
+    end if;
+  end loop;
+end;
+$function$;
+
+-- Seed the agreed 3 daily + 3 weekly structure. Existing IDs are updated in
+-- place; these definitions are Billiards-only and do not touch other arenas.
+update public.challenge_definitions
+set title='First Rack',description='Play 1 official match today.',challenge_type='daily',
+    condition_key='play_matches',target_count=1,xp_reward=25,is_active=true,auto_enroll=true,
+    assignment_mode='automatic',sort_order=10
+where id='daily_first_match';
+
+update public.challenge_definitions
+set title='Get a Win',description='Win 1 official match today.',challenge_type='daily',
+    condition_key='win_matches',target_count=1,xp_reward=50,is_active=true,auto_enroll=true,
+    assignment_mode='automatic',sort_order=20
+where id='daily_first_win';
+
+insert into public.challenge_definitions
+(id,title,description,category,challenge_type,condition_key,target_count,xp_reward,is_active,auto_enroll,sort_order,eligibility_rule,assignment_mode)
+values
+('daily_clean_victory','Clean Victory','Win an official rack with at least 3 balls remaining for your opponent.','Daily Missions','daily','win_with_balls_remaining',1,75,true,true,30,'{"min_balls_remaining":3}'::jsonb,'automatic')
+on conflict(id) do update set title=excluded.title,description=excluded.description,challenge_type=excluded.challenge_type,
+condition_key=excluded.condition_key,target_count=excluded.target_count,xp_reward=excluded.xp_reward,is_active=true,
+auto_enroll=true,sort_order=excluded.sort_order,eligibility_rule=excluded.eligibility_rule,assignment_mode='automatic';
+
+update public.challenge_definitions
+set title='Regular Player',description='Play official matches on 4 different days this week.',challenge_type='weekly',
+    condition_key='play_on_days',target_count=4,xp_reward=100,is_active=true,auto_enroll=true,
+    assignment_mode='automatic',sort_order=10
+where id='weekly_three_matches';
+
+update public.challenge_definitions
+set title='Weekly Warrior',description='Win 3 official matches this week.',challenge_type='weekly',
+    condition_key='win_matches',target_count=3,xp_reward=150,is_active=true,auto_enroll=true,
+    assignment_mode='automatic',sort_order=20
+where id='weekly_two_wins';
+
+insert into public.challenge_definitions
+(id,title,description,category,challenge_type,condition_key,target_count,xp_reward,is_active,auto_enroll,sort_order,eligibility_rule,assignment_mode)
+values
+('weekly_dominator','Dominator','Win 3 official racks with at least 3 balls remaining for your opponent this week.','Weekly Missions','weekly','win_with_balls_remaining',3,250,true,true,30,'{"min_balls_remaining":3}'::jsonb,'automatic')
+on conflict(id) do update set title=excluded.title,description=excluded.description,challenge_type=excluded.challenge_type,
+condition_key=excluded.condition_key,target_count=excluded.target_count,xp_reward=excluded.xp_reward,is_active=true,
+auto_enroll=true,sort_order=excluded.sort_order,eligibility_rule=excluded.eligibility_rule,assignment_mode='automatic';
