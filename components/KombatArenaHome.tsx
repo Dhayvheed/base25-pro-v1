@@ -73,7 +73,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
       }
       const weekBounds = getKombatWeekBounds();
       const [ratingResult, matchResult, fighterResult, configResult, potCountResult] = await Promise.all([
-        supabase.from("kombat_ratings").select("player_id,all_time_elo,ranked_wins,ranked_losses").order("all_time_elo", { ascending: false }).limit(5),
+        supabase.from("kombat_ratings").select("player_id,all_time_elo,ranked_wins,ranked_losses").or("ranked_wins.gt.0,ranked_losses.gt.0").order("all_time_elo", { ascending: false }).limit(5),
         supabase.from("kombat_matches").select("id,player_one_id,player_two_id,fighter_one_id,fighter_two_id,winner_id,player_one_score,player_two_score,match_format,match_type,published_at").eq("status", "published").not("published_at", "is", null).is("voided_at", null).order("published_at", { ascending: false }).limit(5),
         supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src").eq("enabled", true).order("sort_order", { ascending: true }),
         supabase.from("kombat_public_config").select("pot_mode,fixed_pot_amount,pot_per_ranked_match").maybeSingle(),
