@@ -240,7 +240,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
           <span>Me</span>
         </Link>
       ) : (
-        <Link className={pathname === "/login" ? "active" : ""} href="/login" aria-current={pathname === "/login" ? "page" : undefined}><MenuIcon name="login" /><span>Log in</span></Link>
+        <Link className={pathname === "/login" ? "active" : ""} href={`/login?next=${encodeURIComponent(pathname)}`} aria-current={pathname === "/login" ? "page" : undefined}><MenuIcon name="login" /><span>Log in</span></Link>
       )}
     </nav>
   </>;
