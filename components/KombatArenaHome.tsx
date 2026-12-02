@@ -22,7 +22,7 @@ function EmptyState({ children }: { children: React.ReactNode }) {
   return <p className="kombat-empty-state">{children}</p>;
 }
 
-function money(value: number) {
+function getKombatWeekBounds() {\n  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());\n  const part = (type: string) => Number(parts.find((item) => item.type === type)?.value || 0);\n  const today = Date.UTC(part("year"), part("month") - 1, part("day"));\n  const weekday = new Date(today).getUTCDay();\n  const saturday = new Date(today - ((weekday + 1) % 7) * 86400000);\n  const nextSaturday = new Date(saturday.getTime() + 7 * 86400000);\n  const date = (value: Date) => value.toISOString().slice(0, 10);\n  return { start: date(saturday) + "T00:00:00+01:00", end: date(nextSaturday) + "T00:00:00+01:00" };\n}\n\nfunction money(value: number) {
   return "₦" + Number(value || 0).toLocaleString("en-NG");
 }
 
@@ -60,12 +60,12 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
         if (active) setArena((old) => ({ ...old, loading: false }));
         return;
       }
-      const [ratingResult, matchResult, fighterResult, configResult, weekResult] = await Promise.all([
+      const weekBounds = getKombatWeekBounds();\n      const [ratingResult, matchResult, fighterResult, configResult, potCountResult] = await Promise.all([
         supabase.from("kombat_ratings").select("player_id,all_time_elo,ranked_wins,ranked_losses").order("all_time_elo", { ascending: false }).limit(5),
         supabase.from("kombat_matches").select("id,player_one_id,player_two_id,fighter_one_id,fighter_two_id,winner_id,player_one_score,player_two_score,match_format,match_type,published_at").eq("status", "published").not("published_at", "is", null).is("voided_at", null).order("published_at", { ascending: false }).limit(5),
         supabase.from("kombat_fighters").select("id,name,slug,tile_color,image_src").eq("enabled", true).order("sort_order", { ascending: true }),
         supabase.from("kombat_public_config").select("pot_mode,fixed_pot_amount,pot_per_ranked_match").maybeSingle(),
-        supabase.from("kombat_weeks").select("id").eq("status", "open").order("starts_at", { ascending: false }).limit(1).maybeSingle()
+        supabase.from("kombat_matches").select("id", { count: "exact", head: true }).eq("status", "published").eq("match_type", "ranked").eq("is_saturday_final", false).not("published_at", "is", null).is("voided_at", null).gte("played_at", weekBounds.start).lt("played_at", weekBounds.end)
       ]);
       if (!active) return;
       const ratings = (ratingResult.data || []) as Rating[];
