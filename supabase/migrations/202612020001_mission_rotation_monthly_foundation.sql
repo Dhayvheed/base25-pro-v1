@@ -31,6 +31,31 @@ begin
   v_week_start := v_today - ((extract(dow from v_today)::integer + 1) % 7);
   v_month_start := date_trunc('month',v_today)::date;
 
+  -- Remove stale, still-assigned daily/weekly missions from the current
+  -- period so players do not keep legacy assignments alongside the rotated 3.
+  delete from public.player_mission_assignments a
+  using public.challenge_definitions cd
+  where a.player_id=p_player_id and a.challenge_id=cd.id and a.status='assigned'
+    and (
+      (cd.challenge_type='daily' and a.period_key='daily:'||v_today::text)
+      or (cd.challenge_type='weekly' and a.period_key='weekly:'||v_week_start::text)
+    )
+    and cd.id not in (
+      select chosen.id from (
+        select cd2.id,
+          row_number() over(partition by cd2.challenge_type order by
+            md5(p_player_id::text||':'||case when cd2.challenge_type='daily' then v_today::text else v_week_start::text end||':'||cd2.id),
+            cd2.sort_order,cd2.id) as rotation_rank
+        from public.challenge_definitions cd2
+        where cd2.is_active=true and cd2.auto_enroll=true
+          and cd2.challenge_type in ('daily','weekly')
+          and (cd2.starts_at is null or cd2.starts_at<=now())
+          and (cd2.ends_at is null or cd2.ends_at>now())
+          and (cd2.assignment_mode='automatic'
+            or (cd2.assignment_mode='personalized' and private.player_matches_eligibility(p_player_id,cd2.eligibility_rule)))
+      ) chosen where chosen.rotation_rank<=3
+    );
+
   for d in
     select * from (
       select cd.*,
