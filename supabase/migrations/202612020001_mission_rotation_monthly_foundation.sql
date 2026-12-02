@@ -2,7 +2,13 @@
 -- Safe to apply as a migration; does not alter matches, Elo, FIFA, or Kombat tables.
 
 alter table public.challenge_definitions
-  drop constraint if exists challenge_definitions_challenge_type_check;
+  drop constraint if exists challenge_definitions_challenge_type_check,
+  drop constraint if exists challenge_definitions_condition_key_check;
+alter table public.challenge_definitions
+  add constraint challenge_definitions_challenge_type_check
+  check (challenge_type in ('daily','weekly','monthly','bounty')),
+  add constraint challenge_definitions_condition_key_check
+  check (condition_key in ('play_matches','win_matches','beat_boardman','weekly_champions','play_on_days','win_with_balls_remaining','giant_slayer','monthly_master'));
 
 -- Monthly objective snapshots are separate from normal mission counters.
 create table if not exists public.player_monthly_challenge_progress (
@@ -26,7 +32,7 @@ on public.player_monthly_challenge_progress for select to authenticated
 using (
   exists (
     select 1 from private.player_account_links l
-    where l.user_id = (select auth.uid()) and l.player_id = player_id
+    where l.user_id = (select auth.uid()) and l.player_id = player_monthly_challenge_progress.player_id
   ) or private.is_base25_admin()
 );
 revoke all on public.player_monthly_challenge_progress from anon, authenticated;
@@ -56,7 +62,7 @@ begin
   for d in
     select * from (
       select cd.*,
-        row_number() over(partition by cd.challenge_type order by random(),cd.sort_order,cd.id) as rotation_rank
+        row_number() over(partition by cd.challenge_type order by md5(p_player_id::text||':'||case when cd.challenge_type='daily' then v_today::text when cd.challenge_type='weekly' then v_week_start::text else v_month_start::text end||':'||cd.id),cd.sort_order,cd.id) as rotation_rank
       from public.challenge_definitions cd
       where cd.is_active=true
         and cd.auto_enroll=true
@@ -74,7 +80,13 @@ begin
 
     select cd.*, 1 as rotation_rank
     from public.challenge_definitions cd
-    where cd.is_active=true and cd.auto_enroll=true
+    where cd.id = (select cd2.id from public.challenge_definitions cd2
+      where cd2.is_active=true and cd2.auto_enroll=true and cd2.challenge_type='monthly'
+        and (cd2.starts_at is null or cd2.starts_at<=now())
+        and (cd2.ends_at is null or cd2.ends_at>now())
+        and (cd2.assignment_mode='automatic' or (cd2.assignment_mode='personalized' and private.player_matches_eligibility(p_player_id,cd2.eligibility_rule)))
+      order by md5(p_player_id::text||':'||v_month_start::text||':'||cd2.id),cd2.sort_order,cd2.id limit 1)
+      and cd.is_active=true and cd.auto_enroll=true
       and cd.challenge_type='monthly'
       and (cd.starts_at is null or cd.starts_at<=now())
       and (cd.ends_at is null or cd.ends_at>now())
@@ -183,10 +195,8 @@ begin
         and ((m.player_one_id=p_player_id and m.player_two_elo_before-m.player_one_elo_before>=150)
           or (m.player_two_id=p_player_id and m.player_one_elo_before-m.player_two_elo_before>=150));
     elsif d.condition_key='monthly_master' then
-      select coalesce(mp.objective_count,0) into v_count
-      from public.player_monthly_challenge_progress mp
-      where mp.player_id=p_player_id and mp.challenge_id=d.id and mp.month_key=v_month_start::text;
-      v_count:=coalesce(v_count,0);
+      select count(*)::integer into v_count from public.weekly_champions wc
+      where wc.player_id=p_player_id and wc.created_at>=v_start and wc.created_at<v_end;
     else
       v_count:=0;
     end if;
@@ -250,6 +260,15 @@ insert into public.challenge_definitions
 (id,title,description,category,challenge_type,condition_key,target_count,xp_reward,is_active,auto_enroll,sort_order,eligibility_rule,assignment_mode)
 values
 ('weekly_dominator','Dominator','Win 3 official racks with at least 3 balls remaining for your opponent this week.','Weekly Missions','weekly','win_with_balls_remaining',3,250,true,true,30,'{"min_balls_remaining":3}'::jsonb,'automatic')
+on conflict(id) do update set title=excluded.title,description=excluded.description,challenge_type=excluded.challenge_type,
+condition_key=excluded.condition_key,target_count=excluded.target_count,xp_reward=excluded.xp_reward,is_active=true,
+auto_enroll=true,sort_order=excluded.sort_order,eligibility_rule=excluded.eligibility_rule,assignment_mode='automatic';
+
+-- Monthly title challenge: collect four weekly crowns within one calendar month.
+insert into public.challenge_definitions
+(id,title,description,category,challenge_type,condition_key,target_count,xp_reward,is_active,auto_enroll,sort_order,eligibility_rule,assignment_mode)
+values
+('monthly_four_time_champion','Four-Time Champion','Win the weekly championship 4 times this month.','Monthly Challenge','monthly','weekly_champions',4,1000,true,true,10,'{}'::jsonb,'automatic')
 on conflict(id) do update set title=excluded.title,description=excluded.description,challenge_type=excluded.challenge_type,
 condition_key=excluded.condition_key,target_count=excluded.target_count,xp_reward=excluded.xp_reward,is_active=true,
 auto_enroll=true,sort_order=excluded.sort_order,eligibility_rule=excluded.eligibility_rule,assignment_mode='automatic';
