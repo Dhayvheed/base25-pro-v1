@@ -198,7 +198,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
           <section className="menu-v2-account">
             <span className="menu-v2-avatar"><MenuIcon name="user" /></span>
             <div className="menu-v2-account-copy"><strong>Welcome, player</strong><p>Log in to see your rank and rating.</p></div>
-            <Link className="menu-v2-login" href="/login" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Player Login <span>→</span></Link>
+            <Link className="menu-v2-login" href={loginHref} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Player Login <span>→</span></Link>
             <Link className="menu-v2-register" href="/register" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>New here? <b>Create account</b></Link>
           </section>
         )}
