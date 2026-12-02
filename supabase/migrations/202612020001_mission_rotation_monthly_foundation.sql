@@ -185,7 +185,7 @@ begin
       where m.winner_id=p_player_id and p_player_id<>b.id and m.played_at>=v_start and m.played_at<v_end;
     elsif d.condition_key='weekly_champions' then
       select count(*)::integer into v_count from public.weekly_champions wc
-      where wc.player_id=p_player_id and wc.created_at>=v_start and wc.created_at<v_end;
+      where wc.player_id=p_player_id and wc.week_start>=v_month_start and wc.week_start<(v_month_start+interval '1 month')::date;
     elsif d.condition_key='play_on_days' then
       select count(distinct (m.played_at at time zone 'Africa/Lagos')::date)::integer into v_count
       from public.matches m where p_player_id in(m.player_one_id,m.player_two_id)
