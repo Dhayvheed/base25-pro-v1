@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
   if ("response" in auth) return auth.response;
   const { data, error } = await auth.supabase
     .from("kombat_matches")
-    .select("id,request_id,player_one_id,player_two_id,fighter_one_id,fighter_two_id,match_type,match_format,is_saturday_final,player_one_score,player_two_score,winner_id,status,played_at,published_at,voided_at,recorded_by,player_one_elo_before,player_two_elo_before,player_one_elo_after,player_two_elo_after,player_one_elo_change,player_two_elo_change,created_at,updated_at,kombat_match_games(id,game_number,winner_id,player_one_round_score,player_two_round_score)")
+    .select("id,request_id,player_one_id,player_two_id,fighter_one_id,fighter_two_id,match_type,match_format,is_saturday_final,player_one_score,player_two_score,winner_id,status,played_at,published_at,voided_at,recorded_by,player_one_elo_before,player_two_elo_before,player_one_elo_after,player_two_elo_after,player_one_elo_change,player_two_elo_change,created_at,updated_at,games:kombat_match_games(id,game_number,winner_id,player_one_round_score,player_two_round_score)")
     .order("played_at", { ascending: false })
     .limit(500);
   if (error) return NextResponse.json({ error: "Kombat match history could not be loaded." }, { status: 500 });
