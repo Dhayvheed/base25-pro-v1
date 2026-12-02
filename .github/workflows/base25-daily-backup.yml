@@ -5,8 +5,8 @@ on:
     branches:
       - backup-automation
   schedule:
-    # 02:00 UTC = 03:00 Nigeria time (WAT)
-    - cron: "0 2 * * *"
+    # 23:58 Nigeria time (WAT) = 22:58 UTC
+    - cron: "58 22 * * *"
   workflow_dispatch:
 
 permissions:
@@ -106,7 +106,7 @@ jobs:
             --request POST \
             --header "Authorization: Bearer $ACCESS_TOKEN" \
             --header "Content-Type: application/octet-stream" \
-            --header "Dropbox-API-Arg: {\"path\": \"/BASE25 Backups/$BACKUP_NAME\", \"mode\": \"add\", \"autorename\": false, \"mute\": true}" \
+            --header "Dropbox-API-Arg: {\\"path\\": \\"/BASE25 Backups/$BACKUP_NAME\\", \\"mode\\": \\"add\\", \\"autorename\\": false, \\"mute\\": true}" \
             --data-binary @base25-database-backup.tar.gz.enc \
             https://content.dropboxapi.com/2/files/upload > dropbox-upload.json
 
