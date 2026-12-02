@@ -1424,3 +1424,51 @@
 .home-simple .home-v2-champion-sun>span{display:none!important;}
 
 .home-simple .home-simple-tags .second-chance-tag,.home-v2-designation-tag.is-second-chance{border:1px solid #c8f169;background:rgba(200,241,105,.12);color:#d9ff91;font-style:normal;font-weight:800;}
+
+/* Challenges page: header integration only. Page layout is owned by its local styles. */
+@media (max-width: 760px) {
+  body:has(.challenge-page) .site-header.challenges-site-header {
+    height: 58px !important;
+    min-height: 58px !important;
+    margin: 0 0 6px !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  body:has(.challenge-page) .challenges-site-header .site-brand { gap: 8px; min-width: 0; }
+  body:has(.challenge-page) .challenges-site-header .site-brand-mark {
+    width: 39px; height: 39px; flex-basis: 39px;
+    border: 2px solid #C8F169; border-radius: 50%;
+    background: #101512; color: #F4F5F2; font-size: 16px;
+  }
+  body:has(.challenge-page) .challenges-site-header .site-brand-copy strong { font-size: 18px; letter-spacing: -.5px; }
+  body:has(.challenge-page) .challenges-site-header .site-brand-copy strong em {
+    padding: 2px 5px; border-radius: 5px; background: #C8F169; color: #0A0E0C;
+    font-size: 14px; font-style: italic;
+  }
+  body:has(.challenge-page) .challenges-site-header .site-brand-copy small,
+  body:has(.challenge-page) .challenges-site-header .site-account-identity { display: none !important; }
+  body:has(.challenge-page) .challenges-site-header .site-header-actions { gap: 9px; }
+  body:has(.challenge-page) .challenges-site-header .site-menu-button {
+    display: flex; width: 40px; height: 40px; min-height: 40px; margin: 0;
+    border: 1px solid #29352E; border-radius: 12px; background: #111714; color: #F4F5F2;
+  }
+  body:has(.challenge-page) .challenges-header-avatar {
+    width: 38px; height: 38px; display: grid; place-items: center;
+    border: 1px solid #C8F169; border-radius: 50%; background: #111714;
+    color: #C8F169; font-weight: 800; text-decoration: none;
+  }
+  body:has(.challenge-page) .challenges-header-login {
+    min-height: 40px; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0 14px; border-radius: 12px; background: #C8F169;
+    color: #0A0E0C; font-size: 12px; font-weight: 800; text-decoration: none;
+  }
+}
+@media (min-width: 761px) {
+  body:has(.challenge-page) .site-header.challenges-site-header .site-desktop-nav { display: none; }
+  body:has(.challenge-page) .site-header.challenges-site-header .site-menu-button { display: flex; }
+  body:has(.challenge-page) .site-header.challenges-site-header .site-brand-copy small { display: none; }
+}
