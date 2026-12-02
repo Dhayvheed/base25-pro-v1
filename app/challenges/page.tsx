@@ -12,6 +12,7 @@ type Progress = { challenge_id:string; progress_count:number; status:string; per
 type Achievement = { id:string; name:string; description:string; category:string; icon:string; rarity:string; condition_key:string; unlock_threshold:number; is_repeatable:boolean; reward_xp:number; sort_order:number };
 type Earned = { achievement_id:string; progress_count:number; unlocked_at:string|null };
 type XPEvent = { id:string; event_type:string; source_label:string; xp_delta:number; created_at:string };
+type XPLeaderboardRow = { rank:number; player_id:string; username:string; total_xp:number; xp_events:number };
 type RivalMatch = { id:string; played_at:string; player_one_id:string; player_two_id:string; winner_id:string; player_one_score:number|null; player_two_score:number|null; venue:string|null; table_label:string|null; player_one_elo_before:number|null; player_two_elo_before:number|null; one:any; two:any };
 type EvidenceSelection = {kind:"mission"|"achievement";item:Mission|Achievement};
 
@@ -64,6 +65,10 @@ export default function ChallengesPage(){
  const [achievements,setAchievements]=useState<Achievement[]>([]);
  const [earned,setEarned]=useState<Earned[]>([]);
  const [xpEvents,setXpEvents]=useState<XPEvent[]>([]);
+ const [leaderboardPeriod,setLeaderboardPeriod]=useState<"weekly"|"monthly"|"all_time">("weekly");
+ const [leaderboardRows,setLeaderboardRows]=useState<XPLeaderboardRow[]>([]);
+ const [leaderboardLoading,setLeaderboardLoading]=useState(true);
+ const [leaderboardError,setLeaderboardError]=useState("");
  const [rivalMatches,setRivalMatches]=useState<RivalMatch[]>([]);
  const [evidence,setEvidence]=useState<EvidenceSelection|null>(null);
  const [selected,setSelected]=useState("");
@@ -129,6 +134,21 @@ export default function ChallengesPage(){
   return()=>{active=false;subscription.unsubscribe();};
  },[load]);
 
+
+ useEffect(()=>{
+  let active=true;
+  const fetchLeaderboard=async()=>{
+   if(!supabase){if(active)setLeaderboardLoading(false);return;}
+   setLeaderboardLoading(true);setLeaderboardError("");
+   const {data,error}=await supabase.rpc("get_challenges_xp_leaderboard",{p_period:leaderboardPeriod});
+   if(!active)return;
+   if(error){setLeaderboardError("Leaderboard is temporarily unavailable.");setLeaderboardRows([]);}
+   else setLeaderboardRows((data||[]) as XPLeaderboardRow[]);
+   setLeaderboardLoading(false);
+  };
+  void fetchLeaderboard();
+  return()=>{active=false;};
+ },[leaderboardPeriod]);
  const recordMap=useMemo(()=>new Map(progress.map(x=>[`${x.challenge_id}:${x.period_key}`,x])),[progress]);
  const earnedMap=useMemo(()=>new Map(earned.map(x=>[x.achievement_id,x])),[earned]);
  const visibleChallenges=useMemo(()=>challenges.filter(c=>filter==="all"||(filter==="incoming"?c.challenged_player_id===playerId:c.challenger_player_id===playerId)),[challenges,filter,playerId]);
@@ -164,6 +184,19 @@ export default function ChallengesPage(){
 
  return <main className="shell redesign-shell"><SiteNavigation/><section className="challenge-page">
   <header className="brand-hero"><div className="brand-kicker">CHALLENGES · BILLIARDS</div><h1>Level up your <em>game</em></h1></header>
+  <section className="showcase-section xp-leaderboard">
+   <div className="section-head"><div><small>CHALLENGES · XP RANKINGS</small><h2>XP Leaderboard</h2></div><strong className="xp-total">TOP 100</strong></div>
+   <p className="xp-leaderboard-intro">Ranked by XP earned across every challenge and achievement. Elo is separate.</p>
+   <div className="xp-periods" role="group" aria-label="Leaderboard period">
+    {([{key:"weekly",label:"This week"},{key:"monthly",label:"This month"},{key:"all_time",label:"All time"}] as const).map(option=><button key={option.key} className={leaderboardPeriod===option.key?"active":""} onClick={()=>setLeaderboardPeriod(option.key)}>{option.label}</button>)}
+   </div>
+   {leaderboardLoading?<div className="empty">Loading XP rankings…</div>:leaderboardError?<div className="empty">{leaderboardError}</div>:leaderboardRows.length?<div className="xp-rank-list">
+    {leaderboardRows.map(row=><article className={"xp-rank-row "+(row.player_id===playerId?"xp-rank-self":"")} key={row.player_id}>
+     <span className="xp-rank-number">{row.rank===1?"#1":"#"+row.rank}</span><div className="xp-rank-player"><b>@{row.username}</b><small>{Number(row.xp_events).toLocaleString("en-NG")} XP events</small></div><strong>{Number(row.total_xp).toLocaleString("en-NG")} <small>XP</small></strong>
+    </article>)}
+   </div>:<div className="empty">No challenge XP has been earned for this period yet.</div>}
+  </section>
+
   {!playerId?<><section className="guest-card"><small>CHALLENGES · BILLIARDS</small><h2>Missions and achievements</h2><p>Earn XP for every official match. Log in to track your progress.</p><Link href="/login" className="login-cta">Player login</Link><span>No login yet? Ask the admin at the base.</span></section>
    <section className="showcase-section"><div className="section-head"><div><small>TODAY · DAILY OBJECTIVES</small><h2>Daily missions</h2></div><button onClick={()=>setTab("Daily Missions")}>View all →</button></div>{missionCards(missionPreview("daily"),"No daily missions are published.",true)}</section>
    <section className="showcase-section"><div className="section-head"><div><small>LONG GAME · WEEKLY OBJECTIVES</small><h2>Weekly missions</h2></div><button onClick={()=>setTab("Weekly Missions")}>View all →</button></div>{missionCards(missionPreview("weekly"),"No weekly missions are published.",true)}</section>
@@ -257,7 +290,22 @@ export default function ChallengesPage(){
 .challenge-page .evidence-match>strong small{display:block;font:8px monospace;margin-top:3px}
 .challenge-page .evidence-match>span{font-size:10px;color:#c5f36a;white-space:nowrap}
 @media(min-width:700px){.challenge-page .mission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-`}</style>
+`}
+.challenge-page .xp-leaderboard{margin:18px 0;padding:18px;border:1px solid #314533;border-radius:18px;background:linear-gradient(145deg,#17231a,#101812);box-shadow:0 12px 32px #0004}
+.challenge-page .xp-leaderboard-intro{margin:0 0 14px;color:#aebca9;font-size:12px;line-height:1.5}
+.challenge-page .xp-periods{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px}
+.challenge-page .xp-periods button{border:1px solid #3a4e3b;border-radius:999px;background:#111b14;color:#b8c7b3;padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer}
+.challenge-page .xp-periods button.active{background:#c5f36a;color:#17200f;border-color:#c5f36a}
+.challenge-page .xp-rank-list{display:grid;gap:7px}
+.challenge-page .xp-rank-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid #2b3c2e;border-radius:12px;background:#101a13;color:#f1f6ed}
+.challenge-page .xp-rank-self{border-color:#9cc85a;background:#1b2b1b}
+.challenge-page .xp-rank-number{font:900 12px monospace;color:#c5f36a}
+.challenge-page .xp-rank-player{display:grid;gap:3px;min-width:0}
+.challenge-page .xp-rank-player b{font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.challenge-page .xp-rank-player small{font-size:9px;color:#8e9d89}
+.challenge-page .xp-rank-row>strong{font:900 13px monospace;text-align:right;white-space:nowrap}
+.challenge-page .xp-rank-row>strong small{font-size:9px;color:#c5f36a}
+</style>
  
  </main>;
 }
