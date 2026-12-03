@@ -42,7 +42,9 @@ export default function Home(){
  const newest=matches[0]?.played_at;const lastMatchText=useMemo(()=>{if(!newest)return "";const mins=Math.max(0,Math.floor((Date.now()-new Date(newest).getTime())/60000));return mins<1?"just now":mins<60?mins+" min ago":Math.floor(mins/60)<24?Math.floor(mins/60)+" hr ago":Math.floor(mins/1440)+" days ago";},[newest]);
  const realPlayers=weeklyPlayers.filter(p=>!p.designation||p.designation==="regular");
  const boardman=weeklyPlayers.find(p=>p.designation==="boardman");
- const topFiveReal=realPlayers.slice(0,5);\n const houseGhostInTopFive=weeklyPlayers.slice(0,5).some(p=>p.designation==="house_ghost");\n const visiblePlayers=weeklyPlayers.filter(p=>p.designation==="boardman"||topFiveReal.some(real=>real.id===p.id)||(p.designation==="house_ghost"&&houseGhostInTopFive));
+ const topFiveReal=realPlayers.slice(0,5); 
+ const houseGhostInTopFive=weeklyPlayers.slice(0,5).some(p=>p.designation==="house_ghost"); 
+ const visiblePlayers=weeklyPlayers.filter(p=>p.designation==="boardman"||topFiveReal.some(real=>real.id===p.id)||(p.designation==="house_ghost"&&houseGhostInTopFive));
  const isBilliards=selectedGame==="billiards",gameName=selectedGame==="billiards"?"BILLIARDS":selectedGame==="fifa"?"FIFA":"MORTAL KOMBAT";
  const rows=visiblePlayers.map((p,index)=>({p,rank:p.designation==="boardman"||p.designation==="house_ghost"?null:weeklyPlayers.slice(0,index+1).filter(x=>x.designation!=="boardman"&&x.designation!=="house_ghost").length}));
  if(selectedGame==="mortal-kombat") return <KombatArenaHome account={account}/>;
