@@ -44,6 +44,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
   const [accountName, setAccountName] = useState("");
   const [playerSummary, setPlayerSummary] = useState<any>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => { onHomeAccountChange?.({ signedIn, authReady, profile: playerSummary, accountName }); }, [signedIn, authReady, playerSummary, accountName, onHomeAccountChange]);
 
@@ -103,6 +104,18 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, []);
 
+  useEffect(() => {
+    if (pathname !== "/" || !signedIn || !playerSummary?.id || !supabase) { setUnreadNotifications(0); return; }
+    let active = true;
+    const loadUnread = async () => {
+      const { count, error } = await supabase!.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_player_id", playerSummary.id).is("read_at", null);
+      if (active && !error) setUnreadNotifications(count || 0);
+    };
+    void loadUnread();
+    const timer = setInterval(loadUnread, 30000);
+    return () => { active = false; clearInterval(timer); };
+  }, [pathname, signedIn, playerSummary?.id]);
+
   const handleSignOut = async () => {
     if (!supabase || signingOut) return;
     setSigningOut(true);
@@ -144,7 +157,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
       </nav>
       <div className="site-header-actions">
         {authReady && (signedIn
-          ? <><Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></>
+          ? <>{pathname === "/" && <Link href="/notifications" className={"home-header-bell" + (unreadNotifications > 0 ? " has-unread" : "")} aria-label={unreadNotifications > 0 ? "Notifications, " + unreadNotifications + " unread" : "Notifications"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></Link>}<Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></>
           : <Link className="site-admin-link" href={`/login?next=${encodeURIComponent(pathname)}`}>Player login</Link>)}
         <Link className="site-admin-link" href="/admin">Admin</Link>
         <button className="site-menu-button" type="button" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><span></span><span></span><span></span></button>
