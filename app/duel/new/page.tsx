@@ -13,7 +13,7 @@ const REPLY_HOURS=[1,6,12,24];
 const TIME_OPTIONS=Array.from({length:31},(_,i)=>17*60+i*30).filter(m=>m<=22*60);
 const TZ="Africa/Lagos";
 function dateKey(d:Date){const p=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);const v=(t:string)=>p.find(x=>x.type===t)?.value||"";return v("year")+"-"+v("month")+"-"+v("day");}
-function fromDateKey(k:string,minutes:number){const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d,Math.floor(minutes/60),minutes%60,0,0);}
+function fromDateKey(k:string,minutes:number){const hh=String(Math.floor(minutes/60)).padStart(2,"0"),mm=String(minutes%60).padStart(2,"0");return new Date(`${k}T${hh}:${mm}:00+01:00`);}
 function formatDate(d:Date,opts:Intl.DateTimeFormatOptions){return new Intl.DateTimeFormat("en-NG",{timeZone:TZ,...opts}).format(d);}
 function formatTime(minutes:number){const h=Math.floor(minutes/60),m=minutes%60;return (h%12||12)+":"+String(m).padStart(2,"0")+" "+(h>=12?"PM":"AM");}
 function money(n:number){return "₦"+n.toLocaleString("en-NG");}
@@ -26,7 +26,7 @@ function NewDuelContent(){
  const [replyHours,setReplyHours]=useState(24),[wager,setWager]=useState(false),[wagerAmount,setWagerAmount]=useState(""),[message,setMessage]=useState("");
  const [sending,setSending]=useState(false),[sendError,setSendError]=useState(""),[sentId,setSentId]=useState("");
  const today=dateKey(new Date());
- const dayOptions=useMemo(()=>Array.from({length:8},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return {key:dateKey(d),date:d,label:i===0?"Today":i===1?"Tomorrow":formatDate(d,{weekday:"short",day:"numeric",month:"short"})};}),[]);
+ const dayOptions=useMemo(()=>{const [y,m,d]=today.split("-").map(Number);return Array.from({length:8},(_,i)=>{const utcDate=new Date(Date.UTC(y,m-1,d+i,12));const key=dateKey(utcDate);return {key,date:utcDate,label:i===0?"Today":i===1?"Tomorrow":formatDate(utcDate,{weekday:"short",day:"numeric",month:"short"})};});},[today]);
  const selectedDate=selectedDay?fromDateKey(selectedDay,selectedTime):null;
  const now=new Date();
  const proposedAt=selectedDate;
