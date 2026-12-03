@@ -1424,3 +1424,20 @@
 .home-simple .home-v2-champion-sun>span{display:none!important;}
 
 .home-simple .home-simple-tags .second-chance-tag,.home-v2-designation-tag.is-second-chance{border:1px solid #c8f169;background:rgba(200,241,105,.12);color:#d9ff91;font-style:normal;font-weight:800;}
+
+/* Homepage: combined standing + Rival Watch card */
+.home-simple .home-rival-watch{margin-top:13px;padding-top:12px;border-top:1px solid #29352e}
+.home-simple .home-rival-watch-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.home-simple .home-rival-watch-head strong{color:#c8f169;font:850 11px 'JetBrains Mono',monospace;letter-spacing:.08em}
+.home-simple .home-rival-watch-head span{color:#87958c;font:700 8px 'JetBrains Mono',monospace;letter-spacing:.05em}
+.home-simple .home-rival-row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:9px;min-height:57px;padding:7px 0;border-bottom:1px solid #253129;color:#f4f5f2;text-decoration:none}
+.home-simple .home-rival-row:last-of-type{border-bottom:0}
+.home-simple .home-rival-copy{display:grid;gap:3px;min-width:0}
+.home-simple .home-rival-copy small{color:#b4beb8;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.05em}
+.home-simple .home-rival-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.home-simple .home-rival-copy em{color:#c8f169;font-size:10px;font-style:normal}
+.home-simple .home-rival-h2h{display:grid;justify-items:end;gap:3px;color:#f4f5f2;font:800 11px 'JetBrains Mono',monospace;white-space:nowrap}
+.home-simple .home-rival-h2h small{color:#87958c;font:700 8px 'JetBrains Mono',monospace}
+.home-simple .home-standing-note{margin:9px 0 3px;color:#b4beb8;font-size:11px;line-height:1.45}
+.home-simple .home-standing-profile-link{min-height:38px;display:inline-flex;align-items:center;margin:7px 0 0 46px;color:#c8f169;font-size:11px;font-weight:800;text-decoration:none}
+.home-simple .home-rival-row:focus-visible,.home-simple .home-standing-profile-link:focus-visible{outline:2px solid #c8f169;outline-offset:3px}
