@@ -1285,7 +1285,33 @@
 
 /* BASE25 PRO · Home simple refresh */
 .home-simple{width:100%;max-width:520px;margin:0 auto;padding:12px 16px calc(112px + env(safe-area-inset-bottom,0px));background:radial-gradient(ellipse 70% 25% at 100% 0%,rgba(17,115,66,.28),transparent 72%),#0a0e0c;color:#f4f5f2}
-.home-simple .site-header{display:none!important}
+.home-simple .site-header{display:flex!important;align-items:center;justify-content:space-between;gap:10px;height:60px;margin:0 -16px 12px;padding:0 12px;border-bottom:1px solid #202923;overflow:visible}
+.home-simple .site-brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
+.home-simple .site-brand-mark{width:32px;height:38px;flex:0 0 32px;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:transparent;box-shadow:none;padding:0}
+.home-simple .site-brand-mark img{width:32px;height:38px;display:block;object-fit:contain}
+.home-simple .site-brand-copy{min-width:0}
+.home-simple .site-brand-copy strong{font-size:clamp(15px,4.3vw,20px);letter-spacing:-.8px;line-height:1;font-weight:900;white-space:nowrap}
+.home-simple .site-brand-copy strong span{color:#ffe500}
+.home-simple .site-brand-copy strong em{color:#f4f5f2}
+.home-simple .site-brand-copy small,.home-simple .site-account-identity{display:none}
+.home-simple .site-desktop-nav{display:none!important}
+.home-simple .site-header-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.home-simple .site-header-actions .site-admin-link{display:none}
+.home-simple .site-header-actions .home-header-bell,.home-simple .site-header-actions .home-header-account,.home-simple .site-header-actions .home-header-share{width:36px;height:36px;min-width:36px;flex:0 0 36px;display:grid;place-items:center;border:1px solid #29362e;border-radius:11px;background:#101512;color:#f4f5f2;text-decoration:none;padding:0}
+.home-simple .site-header-actions .home-header-bell svg,.home-simple .site-header-actions .home-header-share svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home-simple .site-header-actions .home-header-account{overflow:hidden;border-radius:50%;color:#c8f169}
+.home-simple .site-header-actions .home-header-account img{width:100%;height:100%;object-fit:cover}
+.home-simple .site-header-actions .home-header-account svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.home-simple .site-header-actions .home-header-login{width:auto;min-width:56px;padding:0 12px;border:0;border-radius:11px;background:#c8f169;color:#0a0e0c;font-size:13px;font-weight:850}
+.home-simple .site-header-actions .home-header-bell{position:relative}
+.home-simple .site-header-actions .home-header-bell:after{display:none}
+.home-simple .site-header-actions .home-header-bell.has-unread:after{display:block;content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border:1px solid #101512;border-radius:50%;background:#ef4444}
+.home-simple .site-header-actions .site-menu-button{width:36px;height:36px;min-width:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:center;border:1px solid #29362e;border-radius:11px;background:#101512;padding:0;gap:4px}
+.home-simple .site-header-actions .site-menu-button span{width:16px;height:2px}
+.home-simple .home-game-row{margin-bottom:13px}
+@media(max-width:380px){.home-simple .site-header{gap:6px;padding:0 8px}.home-simple .site-brand{gap:6px}.home-simple .site-brand-mark,.home-simple .site-brand-mark img{width:28px;flex-basis:28px}.home-simple .site-header-actions{gap:4px}.home-simple .site-header-actions .home-header-bell,.home-simple .site-header-actions .home-header-account,.home-simple .site-header-actions .home-header-share,.home-simple .site-header-actions .site-menu-button{width:32px;height:32px;min-width:32px;flex-basis:32px}.home-simple .site-header-actions .home-header-login{min-width:48px;padding:0 8px;font-size:12px}}
+@media(min-width:761px){.home-simple .site-header{margin-left:-22px;margin-right:-22px;padding-left:18px;padding-right:18px}.home-simple .site-header-actions .site-menu-button{display:flex}}
+
 .home-simple .home-header{padding:4px 0 14px;min-height:58px}
 .home-simple .home-header-brand{gap:9px;text-decoration:none}
 .home-simple .home-header-brand strong{font-size:18px;font-style:italic;font-weight:900;letter-spacing:-.7px;white-space:nowrap}
@@ -1424,3 +1450,45 @@
 .home-simple .home-v2-champion-sun>span{display:none!important;}
 
 .home-simple .home-simple-tags .second-chance-tag,.home-v2-designation-tag.is-second-chance{border:1px solid #c8f169;background:rgba(200,241,105,.12);color:#d9ff91;font-style:normal;font-weight:800;}
+
+/* Unified compact Billiards header — shared across public pages */
+.site-header{height:60px;gap:10px}
+.site-brand{gap:9px;flex:0 1 auto;min-width:0}
+.site-brand-mark{width:26px;height:31px;flex:0 0 26px;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:transparent;box-shadow:none;padding:0}
+.site-brand-mark img{width:26px;height:31px;display:block;object-fit:contain}
+.site-brand-copy{min-width:0}
+.site-brand-copy strong{font-size:clamp(16px,2.2vw,20px);letter-spacing:-.8px;line-height:1;font-weight:900;white-space:nowrap}
+.site-brand-copy strong span{color:#ffe500}
+.site-brand-copy strong em{color:#f4f5f2}
+.site-brand-copy small{display:none}
+.site-desktop-nav{gap:4px}
+.site-desktop-nav>a,.site-desktop-group>a{padding:10px 9px;font-size:12px;white-space:nowrap}
+.site-desktop-dropdown{top:54px}
+.site-header-actions{gap:6px;flex:0 0 auto}
+.site-header-actions .home-header-bell,.site-header-actions .home-header-account,.site-header-actions .home-header-share{width:36px;height:36px;min-width:36px;flex:0 0 36px;display:grid;place-items:center;border:1px solid #29362e;border-radius:11px;background:#101512;color:#f4f5f2;text-decoration:none;padding:0}
+.site-header-actions .home-header-bell svg,.site-header-actions .home-header-share svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.site-header-actions .home-header-account{overflow:hidden;border-radius:50%;color:#c8f169}
+.site-header-actions .home-header-account img{width:100%;height:100%;object-fit:cover}
+.site-header-actions .home-header-account svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.site-header-actions .home-header-login{width:auto;min-width:56px;padding:0 12px;border:0;border-radius:11px;background:#c8f169;color:#0a0e0c;font-size:13px;font-weight:850}
+.site-header-actions .home-header-bell{position:relative}
+.site-header-actions .home-header-bell:after{display:none}
+.site-header-actions .home-header-bell.has-unread:after{display:block;content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border:1px solid #101512;border-radius:50%;background:#ef4444}
+.site-header-actions .site-menu-button{width:36px;height:36px;min-width:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:center;border:1px solid #29362e;border-radius:11px;background:#101512;padding:0;gap:4px}
+.site-header-actions .site-menu-button span{width:16px;height:2px}
+@media(max-width:980px){.site-header{gap:8px}.site-desktop-nav{display:none!important}.site-menu-button{display:flex}.site-header-actions .site-admin-link{display:none}}
+@media(max-width:760px){.site-header{height:60px;margin:0 -16px;padding:0 12px}.site-brand{gap:8px}.site-brand-mark,.site-brand-mark img{width:24px;height:29px;flex-basis:24px}.site-brand-copy strong{font-size:clamp(15px,4.3vw,20px)}.site-header-actions{gap:5px}}
+@media(max-width:380px){.site-header{gap:6px;padding:0 8px}.site-brand{gap:6px}.site-brand-mark,.site-brand-mark img{width:22px;height:26px;flex-basis:22px}.site-header-actions{gap:4px}.site-header-actions .home-header-bell,.site-header-actions .home-header-account,.site-header-actions .home-header-share,.site-header-actions .site-menu-button{width:32px;height:32px;min-width:32px;flex-basis:32px}.site-header-actions .home-header-login{min-width:48px;padding:0 8px;font-size:12px}}
+
+/* Circular BASE25 logo badge across shared Billiards headers */
+.site-brand-mark{width:30px;height:30px;flex:0 0 30px;border-radius:50%;overflow:hidden;background:#101512;border:1px solid #29362e;box-shadow:none;padding:0}
+.site-brand-mark img{width:86%;height:86%;object-fit:contain;border-radius:50%}
+.home-simple .site-brand-mark{width:30px;height:30px;flex:0 0 30px;border-radius:50%;overflow:hidden;background:#101512;border:1px solid #29362e;padding:0}
+.home-simple .site-brand-mark img{width:86%;height:86%;object-fit:contain;border-radius:50%}
+@media(max-width:760px){.site-brand-mark,.site-brand-mark img{width:28px;height:28px;flex-basis:28px}.home-simple .site-brand-mark{width:28px;height:28px;flex-basis:28px}.home-simple .site-brand-mark img{width:86%;height:86%;flex-basis:auto}}
+@media(max-width:380px){.site-brand-mark,.site-brand-mark img{width:25px;height:25px;flex-basis:25px}.home-simple .site-brand-mark{width:25px;height:25px;flex-basis:25px}.home-simple .site-brand-mark img{width:86%;height:86%;flex-basis:auto}}
+
+/* Keep the full angular logo safely inside its circular badge */
+.site-brand-mark img,.home-simple .site-brand-mark img{width:68%;height:68%;flex:0 0 auto;max-width:68%;max-height:68%;object-fit:contain;object-position:center;border-radius:0;overflow:visible}
+@media(max-width:760px){.site-brand-mark img,.home-simple .site-brand-mark img{width:68%;height:68%;flex:0 0 auto;max-width:68%;max-height:68%}}
+@media(max-width:380px){.site-brand-mark img,.home-simple .site-brand-mark img{width:68%;height:68%;flex:0 0 auto;max-width:68%;max-height:68%}}
