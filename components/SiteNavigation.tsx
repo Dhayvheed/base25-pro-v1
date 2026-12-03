@@ -105,7 +105,7 @@ export default function SiteNavigation({ onHomeAccountChange, onHomeShare }: { o
   }, []);
 
   useEffect(() => {
-    if (pathname !== "/" || !signedIn || !playerSummary?.id || !supabase) { setUnreadNotifications(0); return; }
+    if (!signedIn || !playerSummary?.id || !supabase) { setUnreadNotifications(0); return; }
     let active = true;
     const loadUnread = async () => {
       const { count, error } = await supabase!.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_player_id", playerSummary.id).is("read_at", null);
@@ -156,12 +156,9 @@ export default function SiteNavigation({ onHomeAccountChange, onHomeShare }: { o
         <Link className={pathname === "/how-it-works" ? "active" : ""} href="/how-it-works">How It Works</Link>
       </nav>
       <div className="site-header-actions">
-        {pathname === "/" && <>
-          <Link href="/notifications" className={"home-header-bell" + (unreadNotifications > 0 ? " has-unread" : "")} aria-label={unreadNotifications > 0 ? "Notifications, " + unreadNotifications + " unread" : "Notifications"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></Link>
-          {authReady && (signedIn ? <Link href="/account" className="home-header-account" aria-label="My profile">{playerSummary?.photo_url ? <img src={playerSummary.photo_url} alt="" /> : <MenuIcon name="user" />}</Link> : <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="home-header-account home-header-login">Login</Link>)}
-          {onHomeShare && <button type="button" className="home-header-share" onClick={onHomeShare} aria-label="Share BASE25 PRO"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v7h14v-7"/></svg></button>}
-        </>}
-        {pathname !== "/" && <>{authReady && (signedIn ? <><Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></> : <Link className="site-admin-link" href={`/login?next=${encodeURIComponent(pathname)}`}>Player login</Link>)}<Link className="site-admin-link" href="/admin">Admin</Link></>}
+        <Link href="/notifications" className={"home-header-bell" + (unreadNotifications > 0 ? " has-unread" : "")} aria-label={unreadNotifications > 0 ? "Notifications, " + unreadNotifications + " unread" : "Notifications"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></Link>
+        {authReady && (signedIn ? <Link href="/account" className="home-header-account" aria-label="My profile">{playerSummary?.photo_url ? <img src={playerSummary.photo_url} alt="" /> : <MenuIcon name="user" />}</Link> : <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="home-header-account home-header-login">Login</Link>)}
+        <button type="button" className="home-header-share" onClick={() => { if (onHomeShare) { onHomeShare(); return; } const url = window.location.href; if (navigator.share) void navigator.share({ title: "BASE25 PRO", url }).catch(() => {}); else void navigator.clipboard?.writeText(url); }} aria-label="Share BASE25 PRO"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v7h14v-7"/></svg></button>
         <button className="site-menu-button" type="button" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><span></span><span></span><span></span></button>
       </div>
     </header>
