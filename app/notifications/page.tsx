@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import SiteNavigation from "@/components/SiteNavigation";
-import IncomingChallengePrompt from "@/components/IncomingChallengePrompt";
 
 type Notice = { id:string; notification_type:string; title:string; body:string; href:string; created_at:string; read_at:string|null };
 
@@ -81,7 +80,7 @@ export default function NotificationsPage() {
   const visible = filter==="unread" ? rows.filter(n=>!n.read_at) : rows;
   const unreadCount = rows.filter(n=>!n.read_at).length;
 
-  return <main className="shell redesign-shell"><SiteNavigation/><IncomingChallengePrompt/>
+  return <main className="shell redesign-shell"><SiteNavigation/>
     <section className="notifications-page">
       <header className="notifications-head">
         <div><small>BASE25 PRO</small><h1>Notifications</h1><p>Important updates about your competition activity.</p></div>
