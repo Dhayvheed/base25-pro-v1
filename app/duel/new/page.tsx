@@ -72,8 +72,13 @@ function NewDuelContent(){
     p_message:message.trim()||null
   });
   if(submitError){setSendError(submitError.message||"We couldn't send this challenge. Please try again.");setSending(false);return;}
-  setSentId(typeof data==="string"?data:data?.id||"sent");
-  setSending(false);
+  const challengeId=typeof data==="string"?data:data?.id;
+  if(!challengeId){
+   setSendError("Challenge was created, but we couldn't open its status page. Check your Challenges page.");
+   setSending(false);
+   return;
+  }
+  router.push(`/duel/${challengeId}`);
  };
  const daysToShow=dayOptions;
  return <main className="challenge-page">
