@@ -137,7 +137,7 @@ export default function SiteNavigation({ onHomeAccountChange, onHomeShare }: { o
   const isStaff = Boolean(staffRole);
   const brand = (drawer = false) => <Link className="site-brand" href="/" aria-label="BASE25 PRO home" tabIndex={!drawer || open ? 0 : -1}>
     <span className="site-brand-mark" aria-hidden="true"><img src="/base25-logo.svg" alt="" /></span>
-    <span className="site-brand-copy"><strong>BASE<span>25</span> <em>PRO</em></strong><small>The Official Billiards Competition</small>
+    <span className="site-brand-copy"><strong>BASE<span>25</span> <em>PRO</em></strong><small>COMPETE. IMPROVE. BUILD YOUR LEGACY.</small>
       {authReady && signedIn && <span className="site-account-identity">Signed in as <b>@{accountName}</b></span>}
     </span>
   </Link>;
