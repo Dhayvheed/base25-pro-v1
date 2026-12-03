@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 type Target = { id: string; username: string; player_code: string; elo_rating: number; photo_url: string | null };
 
-export default function NewDuelPage() {
+function NewDuelContent() {
   const params = useSearchParams();
   const targetId = params.get("target");
   const [target, setTarget] = useState<Target | null>(null);
@@ -62,3 +62,5 @@ export default function NewDuelPage() {
     `}</style>
   </main>;
 }
+
+export default function NewDuelPage() { return <Suspense fallback={<main className="challenge-create"><p>Loading challenge setup…</p></main>}><NewDuelContent /></Suspense>; }
