@@ -9,7 +9,7 @@ type Notice = { id:string; notification_type:string; title:string; body:string; 
 type IncomingChallenge = { id:string; challenger_player_id:string; challenged_player_id:string; status:string; created_at:string; expires_at:string; scheduled_at:string|null; wager_amount:number|null; message:string|null; challenger_username:string|null };
 
 const dateLabel=(value?:string|null)=>value?new Date(value).toLocaleString("en-NG",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"Time not set";
-const timeLeft=(value:string)=>{const ms=Math.max(0,new Date(value).getTime()-Date.now());const h=Math.floor(ms/3600000);const m=Math.floor(ms%3600000/60000);return h>0?`Reply within ${h}h ${m}m`:`Reply within ${m}m`;};
+const timeLeft=(value:string,now:number)=>{const ms=Math.max(0,new Date(value).getTime()-now);const h=Math.floor(ms/3600000);const m=Math.floor(ms%3600000/60000);return h>0?`Reply within ${h}h ${m}m`:`Reply within ${m}m`;};
 const relativeTime=(value:string)=>{const ms=Date.now()-new Date(value).getTime();if(ms<60000)return "JUST NOW";if(ms<3600000)return Math.floor(ms/60000)+" MIN AGO";if(ms<86400000)return Math.floor(ms/3600000)+" H AGO";return new Date(value).toLocaleDateString("en-NG",{day:"numeric",month:"short"}).toUpperCase();};
 
 export default function NotificationsPage() {
@@ -19,6 +19,7 @@ export default function NotificationsPage() {
   const [message,setMessage] = useState("");
   const [filter,setFilter] = useState<"all"|"challenges"|"results">("all");
   const [busyId,setBusyId] = useState("");
+  const [clock,setClock] = useState(()=>Date.now());
 
   const load = useCallback(async () => {
     if (!supabase) { setMessage("Notifications are unavailable right now."); setLoading(false); return; }
@@ -37,6 +38,8 @@ export default function NotificationsPage() {
     else setIncoming((challengeResult.data||[]) as unknown as IncomingChallenge[]);
     setLoading(false);
   },[]);
+
+  useEffect(()=>{const timer=window.setInterval(()=>setClock(Date.now()),60000);return()=>window.clearInterval(timer);},[]);
 
   useEffect(() => {
     if (!supabase) { void load(); return; }
@@ -70,6 +73,7 @@ export default function NotificationsPage() {
   const resultNotices=useMemo(()=>rows.filter(n=>!n.notification_type.toLowerCase().includes("challenge")), [rows]);
   const visible=filter==="challenges"?challengeNotices:filter==="results"?resultNotices:rows;
   const unreadCount=rows.filter(n=>!n.read_at).length;
+  const challengeBadgeCount=incoming.length+challengeNotices.filter(n=>!n.read_at&&n.notification_type!=="challenge_received").length;
 
   return <main className="shell redesign-shell"><SiteNavigation/>
     <section className="notifications-page">
@@ -80,7 +84,7 @@ export default function NotificationsPage() {
       </header>
       <div className="notifications-tabs" role="tablist" aria-label="Notification categories">
         <button role="tab" aria-selected={filter==="all"} className={filter==="all"?"active":""} onClick={()=>setFilter("all")}>All</button>
-        <button role="tab" aria-selected={filter==="challenges"} className={filter==="challenges"?"active":""} onClick={()=>setFilter("challenges")}>Challenges <span>{challengeNotices.length+incoming.length}</span></button>
+        <button role="tab" aria-selected={filter==="challenges"} className={filter==="challenges"?"active":""} onClick={()=>setFilter("challenges")}>Challenges <span>{challengeBadgeCount}</span></button>
         <button role="tab" aria-selected={filter==="results"} className={filter==="results"?"active":""} onClick={()=>setFilter("results")}>Results</button>
       </div>
       {loading?<div className="notifications-empty">Loading notifications…</div>:<>
@@ -97,7 +101,7 @@ export default function NotificationsPage() {
                 <button className="accept" disabled={busyId===c.id} onClick={()=>void respond(c.id,true)}>{busyId===c.id?"Please wait…":"Accept"}</button>
                 <button className="decline" disabled={busyId===c.id} onClick={()=>void respond(c.id,false)}>Decline</button>
               </div>
-              <div className="reply-time">{timeLeft(c.expires_at)}</div>
+              <div className="reply-time">{timeLeft(c.expires_at,clock)}</div>
               <time>{relativeTime(c.created_at)}</time>
             </div>
             <span className="unread-dot"/>
