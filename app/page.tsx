@@ -42,11 +42,10 @@ export default function Home(){
  const newest=matches[0]?.played_at;const lastMatchText=useMemo(()=>{if(!newest)return "";const mins=Math.max(0,Math.floor((Date.now()-new Date(newest).getTime())/60000));return mins<1?"just now":mins<60?mins+" min ago":Math.floor(mins/60)<24?Math.floor(mins/60)+" hr ago":Math.floor(mins/1440)+" days ago";},[newest]);
  const realPlayers=weeklyPlayers.filter(p=>!p.designation||p.designation==="regular");
  const boardman=weeklyPlayers.find(p=>p.designation==="boardman");
- const visiblePlayers=[...(boardman?[boardman]:[]),...realPlayers.slice(0,5)];
+ const visiblePlayers=weeklyPlayers.filter(p=>p.designation==="boardman"||p.designation==="house_ghost"||realPlayers.slice(0,5).some(real=>real.id===p.id));
  const isBilliards=selectedGame==="billiards",gameName=selectedGame==="billiards"?"BILLIARDS":selectedGame==="fifa"?"FIFA":"MORTAL KOMBAT";
  const rows=visiblePlayers.map((p,index)=>({p,rank:p.designation==="boardman"||p.designation==="house_ghost"?null:weeklyPlayers.slice(0,index+1).filter(x=>x.designation!=="boardman"&&x.designation!=="house_ghost").length}));
  if(selectedGame==="mortal-kombat") return <KombatArenaHome account={account}/>;
- const realBefore=(index:number)=>weeklyPlayers.slice(0,index+1).filter(p=>!p.designation||p.designation==="regular").length;
  return <main className="shell redesign-shell home-v2 home-simple">
  <SiteNavigation onHomeAccountChange={setAccount}/>
  <div className="home-game-row"><div className="home-game-chips" role="group" aria-label="Choose game">{[["billiards","Billiards"],["fifa","FIFA"],["mortal-kombat","Mortal Kombat"]].map(([id,label])=><button key={id} type="button" className={selectedGame===id?"active":""} onClick={()=>chooseGame(id)}>{label}</button>)}</div><button type="button" className="home-share" onClick={share} aria-label="Share BASE25 PRO"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 13v7h14v-7"/></svg></button></div>
