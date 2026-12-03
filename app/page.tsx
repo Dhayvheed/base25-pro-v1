@@ -49,7 +49,8 @@ export default function Home(){
  const newest=matches[0]?.played_at;const lastMatchText=useMemo(()=>{if(!newest)return "";const mins=Math.max(0,Math.floor((Date.now()-new Date(newest).getTime())/60000));return mins<1?"just now":mins<60?mins+" min ago":Math.floor(mins/60)<24?Math.floor(mins/60)+" hr ago":Math.floor(mins/1440)+" days ago";},[newest]);
  const visiblePlayers=showAllWeekly?weeklyPlayers:weeklyPlayers.slice(0,7);
  const isBilliards=selectedGame==="billiards",gameName=selectedGame==="billiards"?"BILLIARDS":selectedGame==="fifa"?"FIFA":"MORTAL KOMBAT";
- const designationOf=(p:Player)=>String(p.designation||"").trim().toLowerCase().replace(/[\\s-]+/g,"_");\n const rows=visiblePlayers.map((p,index)=>{const designation=designationOf(p);const house=designation==="boardman"||designation==="house_ghost"||designation==="house_ghosts";return {p,designation,rank:house?null:weeklyPlayers.slice(0,index).filter(x=>{const d=designationOf(x);return !d||d==="regular";}).length+1};});
+ const designationOf=(p:Player)=>String(p.designation||"").trim().toLowerCase().replace(/[\s-]+/g,"_");
+ const rows=visiblePlayers.map((p,index)=>{const designation=designationOf(p);const house=designation==="boardman"||designation==="house_ghost"||designation==="house_ghosts";return {p,designation,rank:house?null:weeklyPlayers.slice(0,index).filter(x=>{const d=designationOf(x);return !d||d==="regular";}).length+1};});
  if(selectedGame==="mortal-kombat") return <KombatArenaHome account={account}/>;
  const realBefore=(index:number)=>weeklyPlayers.slice(0,index+1).filter(p=>!p.designation||p.designation==="regular").length;
  return <main className="shell redesign-shell home-v2 home-simple">
