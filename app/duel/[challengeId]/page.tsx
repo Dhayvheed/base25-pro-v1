@@ -12,7 +12,7 @@ type Player={id:string;username:string};
 const TZ="Africa/Lagos";
 function dateFormat(value:string|Date,opts:Intl.DateTimeFormatOptions){return new Intl.DateTimeFormat("en-NG",{timeZone:TZ,...opts}).format(new Date(value));}
 function dateTime(value:string|Date){return dateFormat(value,{weekday:"short",day:"numeric",month:"short"})+" · "+dateFormat(value,{hour:"numeric",minute:"2-digit"});}
-function countdown(ms:number){const sec=Math.max(0,Math.floor(ms/1000));const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return [h,m,s].map(n=>String(n).padStart(2,"0")).join(" : ");}
+function countdown(ms:number){const sec=Math.max(0,Math.floor(ms/1000));const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return [h,m,s].map(n=>String(n).padStart(2,"0")).join(":");}
 export default function ChallengeSentPage(){
  const params=useParams<{challengeId:string}>(),challengeId=params.challengeId;
  const [account,setAccount]=useState<Account>({signedIn:false,authReady:false,profile:null,accountName:""});
