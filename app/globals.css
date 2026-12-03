@@ -1479,3 +1479,11 @@
 @media(max-width:980px){.site-header{gap:8px}.site-desktop-nav{display:none!important}.site-menu-button{display:flex}.site-header-actions .site-admin-link{display:none}}
 @media(max-width:760px){.site-header{height:60px;margin:0 -16px;padding:0 12px}.site-brand{gap:8px}.site-brand-mark,.site-brand-mark img{width:24px;height:29px;flex-basis:24px}.site-brand-copy strong{font-size:clamp(15px,4.3vw,20px)}.site-header-actions{gap:5px}}
 @media(max-width:380px){.site-header{gap:6px;padding:0 8px}.site-brand{gap:6px}.site-brand-mark,.site-brand-mark img{width:22px;height:26px;flex-basis:22px}.site-header-actions{gap:4px}.site-header-actions .home-header-bell,.site-header-actions .home-header-account,.site-header-actions .home-header-share,.site-header-actions .site-menu-button{width:32px;height:32px;min-width:32px;flex-basis:32px}.site-header-actions .home-header-login{min-width:48px;padding:0 8px;font-size:12px}}
+
+/* Circular BASE25 logo badge across shared Billiards headers */
+.site-brand-mark{width:30px;height:30px;flex:0 0 30px;border-radius:50%;overflow:hidden;background:#101512;border:1px solid #29362e;box-shadow:none;padding:0}
+.site-brand-mark img{width:86%;height:86%;object-fit:contain;border-radius:50%}
+.home-simple .site-brand-mark{width:30px;height:30px;flex:0 0 30px;border-radius:50%;overflow:hidden;background:#101512;border:1px solid #29362e;padding:0}
+.home-simple .site-brand-mark img{width:86%;height:86%;object-fit:contain;border-radius:50%}
+@media(max-width:760px){.site-brand-mark,.site-brand-mark img{width:28px;height:28px;flex-basis:28px}.home-simple .site-brand-mark{width:28px;height:28px;flex-basis:28px}.home-simple .site-brand-mark img{width:86%;height:86%;flex-basis:auto}}
+@media(max-width:380px){.site-brand-mark,.site-brand-mark img{width:25px;height:25px;flex-basis:25px}.home-simple .site-brand-mark{width:25px;height:25px;flex-basis:25px}.home-simple .site-brand-mark img{width:86%;height:86%;flex-basis:auto}}
