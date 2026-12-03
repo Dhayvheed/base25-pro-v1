@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 type Incoming = {
   id:string; challenger_player_id:string; challenged_player_id:string; status:string;
   created_at:string; expires_at:string; scheduled_at:string|null; wager_amount:number|null;
-  message:string|null; challenger:{username:string|null}|null;
+  message:string|null; challenger_username:string|null;
 };
 const lagos = (value:string, options:Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-NG",{timeZone:"Africa/Lagos",...options}).format(new Date(value));
@@ -24,10 +24,7 @@ export default function IncomingChallengePrompt() {
     const own = Array.isArray(profile)?profile[0]:profile;
     if (profileError || !own?.id) { setPlayerId(""); setChallenge(null); return; }
     setPlayerId(own.id);
-    const {data,error:loadError} = await supabase.from("player_challenges")
-      .select("id,challenger_player_id,challenged_player_id,status,created_at,expires_at,scheduled_at,wager_amount,message,challenger:players!player_challenges_challenger_player_id_fkey(username)")
-      .eq("challenged_player_id",own.id).eq("status","pending")
-      .gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true}).limit(10);
+    const {data,error:loadError} = await supabase.rpc("get_my_incoming_player_challenge");
     if (loadError) { setError(loadError.message); return; }
     const rows=(data||[]) as unknown as Incoming[];
     const suppressed = typeof window!=="undefined" ? window.sessionStorage.getItem("base25-challenge-dismissed") : null;
@@ -78,8 +75,8 @@ export default function IncomingChallengePrompt() {
   return <div className="incoming-challenge-overlay" role="dialog" aria-modal="true" aria-labelledby="incoming-challenge-heading">
     <section className="incoming-challenge-card">
       <div className="incoming-challenge-top"><span>⚔ NEW CHALLENGE</span><small>BILLIARDS</small></div>
-      <div className="incoming-challenge-avatar">{(challenge.challenger?.username||"P").charAt(0).toUpperCase()}</div>
-      <h2 id="incoming-challenge-heading">{challenge.challenger?.username||"A player"} challenges you!</h2>
+      <div className="incoming-challenge-avatar">{(challenge.challenger_username||"P").charAt(0).toUpperCase()}</div>
+      <h2 id="incoming-challenge-heading">{challenge.challenger_username||"A player"} challenges you!</h2>
       <p className="incoming-challenge-sub">Official Billiards challenge · BASE25 PRO</p>
       {challenge.scheduled_at&&<div className="incoming-challenge-info"><span>▣</span><div><strong>{lagos(challenge.scheduled_at,{weekday:"short",day:"numeric",month:"short"})} · {lagos(challenge.scheduled_at,{hour:"numeric",minute:"2-digit"})}</strong><small>At the base · official match</small></div></div>}
       {challenge.message&&<div className="incoming-challenge-message"><span>▱</span><em>“{challenge.message}”</em></div>}
