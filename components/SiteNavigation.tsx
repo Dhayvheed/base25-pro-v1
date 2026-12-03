@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import IncomingChallengePrompt from "@/components/IncomingChallengePrompt";
 
 function MenuIcon({ name }: { name: string }) {
   const paths: Record<string, React.ReactNode> = {
@@ -130,6 +131,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
   </Link>;
 
   return <>
+    <IncomingChallengePrompt/>
     <header className="site-header">
       {brand()}
       <nav className="site-desktop-nav" aria-label="Main navigation">
@@ -143,6 +145,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
         <Link className={pathname === "/how-it-works" ? "active" : ""} href="/how-it-works">How It Works</Link>
       </nav>
       <div className="site-header-actions">
+        <Link className="site-admin-link site-notifications-link" href="/notifications" aria-label="Notifications" title="Notifications"><span aria-hidden="true">♧</span><span>Notifications</span></Link>
         {authReady && (signedIn
           ? <><Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></>
           : <Link className="site-admin-link" href="/login">Player login</Link>)}
@@ -209,6 +212,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
             <Link className={pathname === "/weekly-archive" ? "active" : ""} href="/weekly-archive" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="calendar" /></span>Weekly archive</Link>
             <Link className={pathname === "/hall-of-fame" ? "active" : ""} href="/hall-of-fame" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="crown" /></span>Hall of Fame</Link>
           </div>}
+          <Link className={pathname === "/notifications" ? "active" : ""} href="/notifications" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="help" /></span>Notifications</Link>
           <Link className={isChallengesPage ? "active" : ""} href="/challenges" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="challenges" /></span>Challenges</Link>
           <Link className={pathname.startsWith("/matchup-calculator") ? "active" : ""} href="/matchup-calculator" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="target" /></span>Matchup Calculator</Link>
           {isStaff && <Link className={pathname === "/predictions" ? "active" : ""} href="/predictions" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="target" /></span>Predictions League</Link>}
