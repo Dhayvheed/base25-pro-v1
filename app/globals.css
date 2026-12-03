@@ -1285,7 +1285,31 @@
 
 /* BASE25 PRO · Home simple refresh */
 .home-simple{width:100%;max-width:520px;margin:0 auto;padding:12px 16px calc(112px + env(safe-area-inset-bottom,0px));background:radial-gradient(ellipse 70% 25% at 100% 0%,rgba(17,115,66,.28),transparent 72%),#0a0e0c;color:#f4f5f2}
-.home-simple .site-header{display:none!important}
+.home-simple .site-header{display:flex!important;height:66px;margin:0 -16px 12px;padding:0 12px;border-bottom:1px solid #202923;gap:8px}
+.home-simple .site-brand{gap:8px;flex:1;min-width:0}
+.home-simple .site-brand-mark{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:0;background:transparent;box-shadow:none;padding:0}
+.home-simple .site-brand-mark svg{width:100%;height:100%;display:block}
+.home-simple .site-brand-copy strong{font-size:19px;letter-spacing:-.7px}
+.home-simple .site-brand-copy strong span{color:#ffe500}
+.home-simple .site-brand-copy strong em{color:#f4f5f2}
+.home-simple .site-brand-copy small{display:none}
+.home-simple .site-desktop-nav{display:none!important}
+.home-simple .site-header-actions{gap:6px}
+.home-simple .site-header-actions .site-admin-link{display:none}
+.home-simple .site-header-actions .home-header-bell,.home-simple .site-header-actions .home-header-account,.home-simple .site-header-actions .home-header-share{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid #29362e;border-radius:12px;background:#101512;color:#f4f5f2;text-decoration:none}
+.home-simple .site-header-actions .home-header-bell svg,.home-simple .site-header-actions .home-header-share svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home-simple .site-header-actions .home-header-account{overflow:hidden;border-radius:50%;color:#c8f169}
+.home-simple .site-header-actions .home-header-account img{width:100%;height:100%;object-fit:cover}
+.home-simple .site-header-actions .home-header-account svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8}
+.home-simple .site-header-actions .home-header-login{width:auto;min-width:54px;padding:0 9px;border:0;border-radius:10px;background:#c8f169;color:#0a0e0c;font-size:12px;font-weight:850}
+.home-simple .site-header-actions .home-header-bell{position:relative}
+.home-simple .site-header-actions .home-header-bell:after{display:none}
+.home-simple .site-header-actions .home-header-bell.has-unread:after{display:block;content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border:1px solid #101512;border-radius:50%;background:#ef4444}
+.home-simple .site-header-actions .site-menu-button{width:38px;height:38px;display:flex;border-radius:12px}
+.home-simple .site-header-actions .site-menu-button span{width:17px}
+.home-simple .home-game-row{margin-bottom:13px}
+@media(min-width:761px){.home-simple .site-header{margin-left:-22px;margin-right:-22px;padding-left:18px;padding-right:18px}.home-simple .site-header-actions .site-menu-button{display:flex}.home-simple .site-header-actions .home-header-account{width:38px}}
+
 .home-simple .home-header{padding:4px 0 14px;min-height:58px}
 .home-simple .home-header-brand{gap:9px;text-decoration:none}
 .home-simple .home-header-brand strong{font-size:18px;font-style:italic;font-weight:900;letter-spacing:-.7px;white-space:nowrap}
