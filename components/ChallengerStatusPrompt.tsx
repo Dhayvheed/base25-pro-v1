@@ -41,7 +41,7 @@ export default function ChallengerStatusPrompt(){
   let active=true;
   const run=()=>{if(active)void load();};
   run();
-  const {data:{subscription}}=supabase.auth.onAuthStateChange(()=>window.setTimeout(run,0));
+  const {data:{subscription}}=supabase.auth.onAuthStateChange(()=>{window.setTimeout(run,0);});
   const channel=supabase.channel("challenger-status-notifications")
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications"},run)
    .subscribe();
