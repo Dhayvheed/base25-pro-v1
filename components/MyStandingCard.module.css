@@ -1,0 +1,160 @@
+.card {
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 15px;
+  color: #f3f6f2;
+  background: linear-gradient(135deg, #112018 0%, #0e1511 100%);
+  border: 1px solid #24402f;
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+.toggle {
+  display: flex;
+  width: 100%;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #a6b2a8;
+  cursor: pointer;
+  text-align: left;
+  font: 700 10px/1.3 "JetBrains Mono", monospace;
+  letter-spacing: .16em;
+}
+.toggle svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: #c8f169;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .18s ease;
+}
+.chevronOpen { transform: rotate(180deg); }
+.summary {
+  display: grid;
+  grid-template-columns: 64px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.rankBox {
+  display: grid;
+  min-height: 72px;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  border: 1px solid #24402f;
+  border-radius: 16px;
+  background: rgba(4,10,7,.42);
+}
+.rankBox strong { font-size: 28px; line-height: 1; font-weight: 850; color: #f2f5f0; }
+.rankBox span { color: #8f9d91; font: 700 9px "JetBrains Mono",monospace; letter-spacing: .12em; }
+.identity { min-width: 0; display: grid; align-content: center; gap: 8px; }
+.username { overflow: hidden; color: #f3f6f2; font-size: 18px; line-height: 1.15; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
+.movement {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  padding: 5px 8px;
+  border: 1px solid;
+  border-radius: 999px;
+  font: 750 10px/1.25 "JetBrains Mono",monospace;
+  white-space: normal;
+}
+.up { color: #73e9a1; background: rgba(31,122,73,.2); border-color: rgba(67,185,111,.4); }
+.down { color: #ff7777; background: rgba(134,35,35,.19); border-color: rgba(216,79,79,.43); }
+.neutral { color: #a9b4ab; background: rgba(90,105,94,.16); border-color: rgba(124,143,129,.3); }
+.ratingBlock { display: grid; justify-items: end; gap: 3px; min-width: 82px; }
+.ratingBlock strong { color: #c8f169; font-size: clamp(24px,6vw,34px); line-height: 1; font-weight: 900; letter-spacing: -.04em; }
+.ratingBlock span { color: #9aa69c; font: 700 8px "JetBrains Mono",monospace; letter-spacing: .08em; text-align: right; }
+.ratingBlock small { color: #8b988e; font-size: 10px; text-align: right; }
+.rivals { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 9px; margin-top: 14px; }
+.rival {
+  display: flex;
+  min-width: 0;
+  min-height: 96px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  color: inherit;
+  background: rgba(4,10,7,.5);
+  border: 1px solid #253b2d;
+  border-radius: 16px;
+  text-decoration: none;
+}
+.rivalClose { border-color: rgba(220,83,83,.68); background: rgba(76,24,24,.16); }
+.rivalHeading { color: #c8f169; font: 750 9px "JetBrains Mono",monospace; letter-spacing: .08em; }
+.rivalClose .rivalHeading { color: #ff7777; }
+.rivalMain { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.rivalMain strong { overflow: hidden; font-size: 13px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.rivalAvatar {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #c8f169;
+  background: #0e1b13;
+  border: 1px solid #386345;
+  border-radius: 50%;
+  font: 800 11px "JetBrains Mono",monospace;
+}
+.rivalAvatar img { width: 100%; height: 100%; object-fit: cover; }
+.rivalMeta { color: #aab4ac; font-size: 10px; line-height: 1.35; }
+.leader { border-color: rgba(204,171,69,.4); }
+.leader .rivalHeading { color: #e7c96a; }
+.unranked { margin: 12px 0 2px; color: #b6c0b8; font-size: 12px; line-height: 1.5; }
+.expanded { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 9px; margin-top: 13px; padding-top: 12px; border-top: 1px solid #253b2d; }
+.topFive {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid #253b2d;
+  border-radius: 14px;
+  background: rgba(4,10,7,.38);
+}
+.topFive span { color: #9aa69c; font: 700 8px/1.4 "JetBrains Mono",monospace; letter-spacing: .05em; }
+.topFive strong { color: #f1f5ef; font-size: 12px; line-height: 1.3; }
+.calculator {
+  display: flex;
+  min-height: 70px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  color: #c8f169;
+  background: transparent;
+  border: 1px solid #35543d;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  text-align: center;
+}
+.calculator span { font-size: 18px; }
+@media (max-width: 360px) {
+  .card { padding: 12px; }
+  .summary { grid-template-columns: 55px minmax(0,1fr) auto; gap: 8px; }
+  .rankBox { min-height: 66px; }
+  .username { font-size: 15px; }
+  .ratingBlock { min-width: 72px; }
+  .ratingBlock strong { font-size: 24px; }
+  .rival { padding: 8px; }
+  .rivalMeta { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toggle svg { transition: none; }
+}
