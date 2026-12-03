@@ -20,12 +20,21 @@ export default function IncomingChallengePrompt() {
 
   const load = useCallback(async () => {
     if (!supabase) return;
+    setError("");
     const {data:profile,error:profileError} = await supabase.rpc("get_my_base25_player_profile");
     const own = Array.isArray(profile)?profile[0]:profile;
-    if (profileError || !own?.id) { setPlayerId(""); setChallenge(null); return; }
+    if (profileError) {
+      console.error("Incoming challenge prompt: profile lookup failed", profileError);
+      setPlayerId(""); setChallenge(null); setError("Could not verify your BASE25 player profile. Tap retry to check incoming challenges.");
+      return;
+    }
+    if (!own?.id) {
+      setPlayerId(""); setChallenge(null); setError("This login is not linked to a BASE25 player profile, so incoming challenges cannot be checked.");
+      return;
+    }
     setPlayerId(own.id);
     const {data,error:loadError} = await supabase.rpc("get_my_incoming_player_challenge");
-    if (loadError) { setError(loadError.message); return; }
+    if (loadError) { console.error("Incoming challenge prompt: challenge lookup failed", loadError); setChallenge(null); setError("Could not load your incoming challenge. Tap retry. " + loadError.message); return; }
     const rows=(data||[]) as unknown as Incoming[];
     const suppressed = typeof window!=="undefined" ? window.sessionStorage.getItem("base25-challenge-dismissed") : null;
     const suppressedIds = suppressed ? suppressed.split(",") : [];
@@ -71,7 +80,14 @@ export default function IncomingChallengePrompt() {
     setDismissed(current=>[...current,challenge.id]);setChallenge(null);setError("");
   }
 
-  if(!challenge)return null;
+  if(!challenge) {
+    if(!error)return null;
+    return <div role="alert" style={{position:"fixed",right:12,bottom:12,zIndex:10001,maxWidth:340,padding:16,border:"1px solid #c5f36a",borderRadius:14,background:"#101a12",color:"#f4f6ef",boxShadow:"0 12px 40px #0009"}}>
+      <strong>Challenge check needs attention</strong>
+      <p style={{fontSize:12,lineHeight:1.5,color:"#c5ccc5"}}>{error}</p>
+      <button type="button" onClick={()=>void load()} style={{border:0,borderRadius:9,padding:"10px 14px",background:"#c5f36a",color:"#10170e",fontWeight:800}}>Retry</button>
+    </div>;
+  }
   return <div className="incoming-challenge-overlay" role="dialog" aria-modal="true" aria-labelledby="incoming-challenge-heading">
     <section className="incoming-challenge-card">
       <div className="incoming-challenge-top"><span>⚔ NEW CHALLENGE</span><small>BILLIARDS</small></div>
