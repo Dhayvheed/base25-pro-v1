@@ -64,7 +64,7 @@ export default function NotificationsPage() {
   }
   async function respond(id:string,accept:boolean) {
     if(!supabase||busyId)return;setBusyId(id);setMessage("");
-    const {error}=await supabase.rpc("respond_to_player_challenge",{p_challenge_id:id,p_accept:accept});
+    const {error}=await supabase.rpc("respond_to_player_challenge",{p_challenge_id:id,p_accept:accept,p_reason:null});
     if(error)setMessage(error.message);else await load();
     setBusyId("");
   }
