@@ -351,8 +351,8 @@ export default function Admin() {
   }
   async function savePlayerEdit(event: FormEvent) {
     event.preventDefault(); if (!supabase || !editingPlayer) return; setBusy(true);
-    const { error } = await supabase.rpc("admin_update_player", { p_player_id: editingPlayer, p_full_name: editFullName.trim(), p_username: players.find(item => item.id === editingPlayer)?.username || "", p_photo_url: editPhoto.trim() || null });
-    if (error) setMessage(`Player update failed: ${error.message}`); else { setMessage("Player profile updated."); setEditingPlayer(null); await refresh(); }
+    const { error } = await supabase.rpc("admin_update_player", { p_player_id: editingPlayer, p_full_name: editFullName.trim(), p_username: editUsername.trim().replace(/^@/, ""), p_photo_url: editPhoto.trim() || null });
+    if (error) setMessage(`Player update failed: ${error.message}`); else { setMessage("Player profile and username updated."); setEditingPlayer(null); await refresh(); }
     setBusy(false);
   }
   async function startEditMatch(match: MatchRecord) {
@@ -701,7 +701,7 @@ export default function Admin() {
               {expanded&&<div className="manage-profile-details">
                 {editingPlayer===player.id?<form className="form manage-profile-edit" onSubmit={savePlayerEdit}>
                   <label>Full name<input required value={editFullName} onChange={e=>setEditFullName(e.target.value)}/></label>
-                  <div className="eyebrow">USERNAME · @{player.username} (LOCKED)</div>
+                  <label>Username<input required maxLength={24} autoCapitalize="none" autoCorrect="off" spellCheck={false} value={editUsername} onChange={e=>setEditUsername(e.target.value.replace(/^@/, ""))} placeholder="username"/></label><small className="manage-profile-hint">This updates the public @username. Match history, ratings, and player ID stay unchanged.</small>
                   <label>Photo URL<input value={editPhoto} onChange={e=>setEditPhoto(e.target.value)}/></label>
                   <div className="manage-profile-actions"><button disabled={busy}>Save changes</button><button type="button" className="secondary" onClick={()=>setEditingPlayer(null)}>Cancel</button></div>
                 </form>:<>
