@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import SiteNavigation from "@/components/SiteNavigation";
 
 type Notice = { id:string; notification_type:string; title:string; body:string; href:string; created_at:string; read_at:string|null };
-type IncomingChallenge = { id:string; challenger_player_id:string; challenged_player_id:string; status:string; created_at:string; expires_at:string; scheduled_at:string|null; wager_amount:number|null; message:string|null; challenger:{id:string;username:string}|null };
+type IncomingChallenge = { id:string; challenger_player_id:string; challenged_player_id:string; status:string; created_at:string; expires_at:string; scheduled_at:string|null; wager_amount:number|null; message:string|null; challenger_username:string|null };
 
 const dateLabel=(value?:string|null)=>value?new Date(value).toLocaleString("en-NG",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"Time not set";
 const timeLeft=(value:string)=>{const ms=Math.max(0,new Date(value).getTime()-Date.now());const h=Math.floor(ms/3600000);const m=Math.floor(ms%3600000/60000);return h>0?`Reply within ${h}h ${m}m`:`Reply within ${m}m`;};
@@ -29,7 +29,7 @@ export default function NotificationsPage() {
     if (profileError || !own?.id) { setRows([]);setIncoming([]);setMessage("This login is not linked to a BASE25 player profile.");setLoading(false);return; }
     const [noticeResult,challengeResult] = await Promise.all([
       supabase.from("notifications").select("id,notification_type,title,body,href,created_at,read_at").eq("recipient_player_id",own.id).order("created_at",{ascending:false}).limit(100),
-      supabase.from("player_challenges").select("id,challenger_player_id,challenged_player_id,status,created_at,expires_at,scheduled_at,wager_amount,message,challenger:players!player_challenges_challenger_player_id_fkey(id,username)").eq("challenged_player_id",own.id).eq("status","pending").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false})
+      supabase.rpc("get_my_incoming_player_challenge")
     ]);
     if (noticeResult.error) {setRows([]);setMessage("We couldn't load notifications: "+noticeResult.error.message);}
     else {setRows((noticeResult.data||[]) as Notice[]);setMessage("");}
@@ -89,7 +89,7 @@ export default function NotificationsPage() {
           {incoming.map(c=><article className="incoming-card" key={c.id}>
             <div className="challenge-symbol" aria-hidden="true">×</div>
             <div className="incoming-content">
-              <h2>@{c.challenger?.username||"A player"} challenged you</h2>
+              <h2>@{c.challenger_username||"A player"} challenged you</h2>
               <p>{dateLabel(c.scheduled_at)} at the base.</p>
               {c.message&&<p className="challenge-message">“{c.message}”</p>}
               {c.wager_amount&&<p className="challenge-wager">Wager: ₦{Number(c.wager_amount).toLocaleString("en-NG")}</p>}
@@ -100,7 +100,7 @@ export default function NotificationsPage() {
               <div className="reply-time">{timeLeft(c.expires_at)}</div>
               <time>{relativeTime(c.created_at)}</time>
             </div>
-            <span className="unread-dot"/>
+            <span className={"unread-dot "+stateClass}/>
           </article>)}
         </section>}
         {filter!=="results"&&incoming.length===0&&filter==="challenges"&&<div className="notifications-empty">No challenges need your reply right now.</div>}
@@ -108,12 +108,16 @@ export default function NotificationsPage() {
           <div className="section-label">{filter==="results"?"RESULTS":"EARLIER"}</div>
           {visible.filter(n=>n.notification_type!=="challenge_received").length===0?<div className="notifications-empty"><h2>You're all caught up</h2><p>Challenge updates and match results will appear here.</p></div>
           :<div className="notifications-list">{visible.filter(n=>n.notification_type!=="challenge_received").map(n=>{
-            const challenge=n.notification_type.toLowerCase().includes("challenge");
+            const notificationText=(n.notification_type+" "+n.title+" "+n.body).toLowerCase();
+            const challenge=notificationText.includes("challenge");
+            const accepted=challenge&&/accept/.test(notificationText);
+            const failed=challenge&&/(declin|expir|missed|no response)/.test(notificationText);
             const result=/result|match|record/i.test(n.notification_type);
-            const mark=challenge?"×":result?"✓":"◷";
-            return <article className={"notification-card"+(!n.read_at?" unread":"")} key={n.id}>
-              <span className={"notification-mark "+(challenge?"challenge":result?"result":"neutral")} aria-hidden="true">{mark}</span>
-              <div className="notification-copy"><div className="notification-title-row"><h2>{n.title}</h2>{!n.read_at&&<i/>}</div><p>{n.body}</p><time>{relativeTime(n.created_at)}</time>
+            const stateClass=accepted?"accepted":failed?"failed":challenge?"challenge":result?"result":"neutral";
+            const mark=accepted?"✓":failed?"×":challenge?"⚔":result?"✓":"◷";
+            return <article className={"notification-card "+stateClass+(!n.read_at?" unread":"")} key={n.id}>
+              <span className={"notification-mark "+stateClass} aria-hidden="true">{mark}</span>
+              <div className="notification-copy"><div className="notification-title-row"><h2>{n.title}</h2>{!n.read_at&&<i className={stateClass}/>}</div><p>{n.body}</p><time>{relativeTime(n.created_at)}</time>
                 <div className="notification-actions"><Link href={n.href||"/challenges"} onClick={()=>{if(!n.read_at)void markRead(n.id);}}>Open →</Link>{!n.read_at&&<button onClick={()=>void markRead(n.id)}>Mark read</button>}</div>
               </div>
               {!n.read_at&&<span className="unread-dot"/>}
@@ -150,20 +154,24 @@ export default function NotificationsPage() {
       .challenge-actions button:disabled{opacity:.55}
       .reply-time{font-size:11px;font-weight:800;color:#e0c65a;margin:7px 0}
       .incoming-content time,.notification-copy time{display:block;font:9px 'DM Mono',monospace;letter-spacing:.08em;color:#7d8a7f;margin-top:7px}
-      .unread-dot{width:9px;height:9px;border-radius:50%;background:#f14e59;position:absolute;right:14px;top:17px}
+      .unread-dot{width:9px;height:9px;border-radius:50%;background:#f14e59;position:absolute;right:14px;top:17px}.unread-dot.accepted{background:#62d58b}.unread-dot.failed{background:#f14e59}
       .earlier-section{margin-top:26px}
       .earlier-section .section-label{color:#929d94}
       .notifications-list{display:grid;gap:9px}
       .notification-card{position:relative;display:flex;gap:12px;padding:16px 14px;border:1px solid #252e28;border-radius:19px;background:#0b110e}
       .notification-card.unread{border-color:#344b37;background:#101a13}
       .notification-mark{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;font-size:24px;flex-shrink:0}
-      .notification-mark.challenge{background:#2a211f;color:#ef777c}
+      .notification-mark.challenge{background:#202b24;color:#c5f36a}
+      .notification-mark.accepted{background:#183a26;color:#62d58b}
+      .notification-mark.failed{background:#2a211f;color:#ef777c}
+      .notification-card.accepted{border-color:#365d40}
+      .notification-card.failed{border-color:#4a3030}
       .notification-mark.result{background:#183a26;color:#62d58b}
       .notification-mark.neutral{background:#242b27;color:#9ba69c}
       .notification-copy{min-width:0;flex:1;padding-right:8px}
       .notification-title-row{display:flex;align-items:center;gap:8px}
       .notification-title-row h2{font-size:14px;line-height:1.35;margin:0;font-weight:850}
-      .notification-title-row i{width:8px;height:8px;border-radius:50%;background:#f14e59;flex-shrink:0}
+      .notification-title-row i{width:8px;height:8px;border-radius:50%;background:#f14e59;flex-shrink:0}.notification-title-row i.accepted{background:#62d58b}.notification-title-row i.failed{background:#f14e59}
       .notification-copy p{font-size:12px;line-height:1.5;color:#b0bbb0;margin:5px 0}
       .notification-actions{display:flex;align-items:center;gap:14px;margin-top:10px}
       .notification-actions a{font-size:11px;color:#c5f36a;font-weight:850}
