@@ -80,25 +80,26 @@ export default function ChallengerStatusPrompt(){
  const symbol=accepted?"✓":"×";
  const declined=notice.notification_type==="challenge_declined";
  const declineReason=declined?(notice.body.match(/Decline reason:\\s*(.*)$/i)?.[1]||""): "";
+ const declinedName=declined?notice.body.replace(/\\s*declined your challenge\\.?[\\s\\S]*$/i,"").trim():"";
+ const displayBody=declined?"No match this time. You can challenge this player again in 1 hour.":notice.body;
  const cooldownText=cooldownUntil?new Intl.DateTimeFormat("en-NG",{timeZone:"Africa/Lagos",hour:"numeric",minute:"2-digit"}).format(new Date(cooldownUntil)):"";
  return <div className="challenger-status-overlay" role="dialog" aria-modal="true" aria-labelledby="challenger-status-title">
   <section className={"challenger-status-card "+(accepted?"accepted":"failed")}>
    <div className="challenger-status-top"><span>{status}</span><small>BILLIARDS CHALLENGE</small></div>
    <div className="challenger-status-symbol" aria-hidden="true">{symbol}</div>
-   <h2 id="challenger-status-title">{accepted?"Challenge accepted!":expired?"Challenge expired":"Challenge declined"}</h2>
-   <p className="challenger-status-sub">{notice.body}</p>
-   {declined&&<p className="challenger-status-sub">{cooldownUntil?"You can challenge this player again after "+cooldownText+".":"No match this time. You can challenge this player again after 1 hour."}</p>}
+   <h2 id="challenger-status-title">{accepted?"Challenge accepted!":expired?"Challenge expired":declinedName?declinedName+" declined":"Challenge declined"}</h2>
+   <p className="challenger-status-sub">{displayBody}</p>
    {declineReason&&<div className="challenger-status-reason"><small>REASON</small><p>“{declineReason}”</p></div>}
    {nextTarget&&<div className="challenger-status-next"><small>NEXT TARGET</small><strong>@{nextTarget.username}</strong><span>{nextTarget.places_ahead} {nextTarget.places_ahead===1?"place":"places"} ahead</span></div>}
    {match?.scheduled_at&&<div className="challenger-status-match"><span aria-hidden="true">▣</span><div><strong>{fmt(match.scheduled_at)}</strong><small>At the base · official match</small></div></div>}
    {match?.message&&<p className="challenger-status-message">“{match.message}”</p>}
    {match?.wager_amount&&<p className="challenger-status-wager">WAGER · ₦{Number(match.wager_amount).toLocaleString("en-NG")}</p>}
-   {declined&&nextTarget?<button className="challenger-status-view" disabled={busy} onClick={()=>void close(false).then(()=>router.push("/challenges?tab=Player%20Challenges&target="+nextTarget.player_id))}>Challenge another player</button>:<button className="challenger-status-view" disabled={busy} onClick={()=>void close(true)}>View challenge</button>}
+   {declined?<button className="challenger-status-view" disabled={busy} onClick={()=>void close(false).then(()=>router.push("/challenges?tab=Player%20Challenges"+(nextTarget?"&target="+nextTarget.player_id:"")))}>Challenge another player</button>:<button className="challenger-status-view" disabled={busy} onClick={()=>void close(true)}>View challenge</button>}
    <button className="challenger-status-close" disabled={busy} onClick={()=>void close(false)}>Close</button>
   </section>
   <style jsx>{`
    .challenger-status-overlay{position:fixed;inset:0;z-index:10002;display:grid;place-items:center;padding:16px;background:rgba(2,7,4,.88);backdrop-filter:blur(9px);overflow:auto}
-   .challenger-status-card{width:min(100%,540px);max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #344239;border-radius:27px;background:linear-gradient(145deg,#142019,#0b120e);padding:26px;color:#f4f6ef;box-shadow:0 24px 90px #000b;text-align:center}
+   .challenger-status-card{box-sizing:border-box;width:min(100%,540px);max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #344239;border-radius:27px;background:linear-gradient(145deg,#142019,#0b120e);padding:26px;color:#f4f6ef;box-shadow:0 24px 90px #000b;text-align:center}
    .challenger-status-card.accepted{border-color:#62d58b}.challenger-status-card.failed{border-color:#e16c74}
    .challenger-status-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px}
    .challenger-status-top span{border:1px solid #477e57;background:#183a26;color:#62d58b;border-radius:999px;padding:8px 12px;font:800 11px monospace}
