@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import IncomingChallengePrompt from "@/components/IncomingChallengePrompt";
+import ChallengerStatusPrompt from "@/components/ChallengerStatusPrompt";
 
 function MenuIcon({ name }: { name: string }) {
   const paths: Record<string, React.ReactNode> = {
@@ -132,6 +133,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
 
   return <>
     <IncomingChallengePrompt/>
+    <ChallengerStatusPrompt/>
     <header className="site-header">
       {brand()}
       <nav className="site-desktop-nav" aria-label="Main navigation">
