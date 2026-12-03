@@ -14,13 +14,12 @@ export default function ChallengerStatusPrompt(){
  const [match,setMatch]=useState<MatchInfo|null>(null);
  const [busy,setBusy]=useState(false);
  const [nextTarget,setNextTarget]=useState<NextTarget|null>(null);
- const [cooldownUntil,setCooldownUntil]=useState<string|null>(null);
  const router=useRouter();
 
  const load=useCallback(async()=>{
   if(!supabase)return;
   const {data:{session}}=await supabase.auth.getSession();
-  if(!session?.user){setNotice(null);setMatch(null);setNextTarget(null);setCooldownUntil(null);return;}
+  if(!session?.user){setNotice(null);setMatch(null);setNextTarget(null);return;}
   const {data:profile,error:profileError}=await supabase.rpc("get_my_base25_player_profile");
   const own=Array.isArray(profile)?profile[0]:profile;
   if(profileError||!own?.id){setNotice(null);setMatch(null);return;}
@@ -31,19 +30,14 @@ export default function ChallengerStatusPrompt(){
    .order("created_at",{ascending:false}).limit(1);
   if(error){console.error("Challenger status prompt notification lookup failed",error);return;}
   const row=(data||[])[0] as StatusNotice|undefined;
-  setNotice(row||null);setMatch(null);setNextTarget(null);setCooldownUntil(null);
+  setNotice(row||null);setMatch(null);setNextTarget(null);
   if(!row)return;
   if(row.notification_type==="challenge_declined"||row.notification_type==="challenge_expired"){
    const {data:targetData,error:targetError}=await supabase.rpc("get_my_next_challenge_target",{p_declined_player_id:row.actor_player_id});
    if(targetError)console.error("Next challenge target lookup failed",targetError);
    const targetRow=Array.isArray(targetData)?targetData[0]:targetData;
    if(targetRow)setNextTarget(targetRow as NextTarget);
-   if(row.actor_player_id){
-    const {data:cooldownData}=await supabase.from("player_challenges").select("responded_at,created_at,status").eq("challenger_player_id",own.id).eq("challenged_player_id",row.actor_player_id).in("status",["declined","expired","cancelled"]).order("created_at",{ascending:false}).limit(1);
-    const cd=(cooldownData||[])[0];
-    const base=cd?.responded_at||cd?.created_at;
-    if(base){const until=new Date(new Date(base).getTime()+60*60*1000);if(until.getTime()>Date.now())setCooldownUntil(until.toISOString());}
-   }
+
   }
   const {data:matchData,error:matchError}=await supabase.rpc("get_my_challenge_status_match",{p_notification_id:row.id});
   if(matchError)console.error("Challenger status prompt match lookup failed",matchError);
@@ -69,7 +63,7 @@ export default function ChallengerStatusPrompt(){
   const {error}=await supabase.from("notifications").update({read_at:new Date().toISOString()}).eq("id",notice.id).is("read_at",null);
   if(error){console.error("Could not mark challenge status notification read",error);setBusy(false);return;}
   const destination=notice.href||"/challenges";
-  setNotice(null);setMatch(null);setNextTarget(null);setCooldownUntil(null);setBusy(false);
+  setNotice(null);setMatch(null);setNextTarget(null);setBusy(false);
   if(open)router.push(destination);
  }
 
@@ -80,9 +74,8 @@ export default function ChallengerStatusPrompt(){
  const symbol=accepted?"✓":"×";
  const declined=notice.notification_type==="challenge_declined";
  const declineReason=declined?(notice.body.match(/Decline reason:\\s*(.*)$/i)?.[1]||""): "";
- const declinedName=declined?notice.body.replace(/\\s*declined your challenge\\.?[\\s\\S]*$/i,"").trim():"";
+ const declinedName=declined?notice.body.replace(/\s*declined your challenge\.?[\s\S]*$/i,"").trim():"";
  const displayBody=declined?"No match this time. You can challenge this player again in 1 hour.":notice.body;
- const cooldownText=cooldownUntil?new Intl.DateTimeFormat("en-NG",{timeZone:"Africa/Lagos",hour:"numeric",minute:"2-digit"}).format(new Date(cooldownUntil)):"";
  return <div className="challenger-status-overlay" role="dialog" aria-modal="true" aria-labelledby="challenger-status-title">
   <section className={"challenger-status-card "+(accepted?"accepted":"failed")}>
    <div className="challenger-status-top"><span>{status}</span><small>BILLIARDS CHALLENGE</small></div>
