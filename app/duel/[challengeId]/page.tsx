@@ -26,9 +26,13 @@ export default function ChallengeSentPage(){
    setLoading(true);setError("");
    if(!account.signedIn||!account.profile?.id){setError("Sign in to view this challenge.");setLoading(false);return;}
    if(!supabase||!challengeId){setError("Challenge not found.");setLoading(false);return;}
-   const {data,error:fetchError}=await supabase.from("player_challenges").select("id,challenger_player_id,challenged_player_id,status,created_at,expires_at,scheduled_at,reply_hours,wager_amount,message,responded_at").eq("id",challengeId).maybeSingle();
+   const {data:challengeRows,error:fetchError}=await supabase.rpc("get_player_challenge",{p_challenge_id:challengeId});
    if(!active)return;
-   if(fetchError||!data){setError("We couldn't load this challenge. It may have been removed or you may not have access.");setLoading(false);return;}
+   const data=Array.isArray(challengeRows)?challengeRows[0]:challengeRows;
+   if(fetchError||!data){
+    setError(fetchError?("Challenge load failed: "+fetchError.message):"We couldn't find this challenge for your account.");
+    setLoading(false);return;
+   }
    const row=data as Challenge;
    if(account.profile.id!==row.challenger_player_id&&account.profile.id!==row.challenged_player_id){setError("This challenge belongs to another player account.");setLoading(false);return;}
    setChallenge(row);
