@@ -145,7 +145,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
         <Link className={pathname === "/how-it-works" ? "active" : ""} href="/how-it-works">How It Works</Link>
       </nav>
       <div className="site-header-actions">
-        <Link className="site-admin-link site-notifications-link" href="/notifications" aria-label="Notifications" title="Notifications"><span aria-hidden="true">♧</span><span>Notifications</span></Link>
+        <Link className="site-admin-link site-notifications-link" href="/notifications" aria-label="Notifications" title="Notifications"><span aria-hidden="true">🔔</span><span>Notifications</span></Link>
         {authReady && (signedIn
           ? <><Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></>
           : <Link className="site-admin-link" href="/login">Player login</Link>)}
