@@ -17,6 +17,7 @@ export default function IncomingChallengePrompt() {
   const [dismissed,setDismissed] = useState<string[]>([]);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
+  const [declineReason,setDeclineReason] = useState("");
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -67,9 +68,9 @@ export default function IncomingChallengePrompt() {
   async function respond(accept:boolean) {
     if(!supabase||!challenge||busy)return;
     setBusy(true);setError("");
-    const {error:responseError}=await supabase.rpc("respond_to_player_challenge",{p_challenge_id:challenge.id,p_accept:accept});
+    const {error:responseError}=await supabase.rpc("respond_to_player_challenge",{p_challenge_id:challenge.id,p_accept:accept,p_reason:accept?null:declineReason.trim()||null});
     if(responseError){setError(responseError.message);setBusy(false);return;}
-    setChallenge(null);setBusy(false);setDismissed(current=>[...current,challenge.id]);
+    setChallenge(null);setBusy(false);setDeclineReason("");setDismissed(current=>[...current,challenge.id]);
     await load();
   }
   function later() {
@@ -92,6 +93,7 @@ export default function IncomingChallengePrompt() {
       {challenge.wager_amount&&<div className="incoming-challenge-wager">WAGER · ₦{Number(challenge.wager_amount).toLocaleString("en-NG")}</div>}
       <div className="incoming-challenge-deadline"><small>REPLY BEFORE</small><strong>{lagos(challenge.expires_at,{weekday:"short",day:"numeric",month:"short"})} · {lagos(challenge.expires_at,{hour:"numeric",minute:"2-digit"})}</strong><span>A response is required before the deadline</span></div>
       <button className="incoming-accept" onClick={()=>void respond(true)} disabled={busy}>✓　{busy?"Submitting…":"Accept challenge"}</button>
+      <label className="incoming-decline-reason"><span>DECLINE REASON (OPTIONAL)</span><textarea value={declineReason} onChange={event=>setDeclineReason(event.target.value.slice(0,120))} placeholder="e.g. Not available this week." maxLength={120} rows={2} disabled={busy}/></label>
       <button className="incoming-decline" onClick={()=>void respond(false)} disabled={busy}>×　Decline</button>
       <button className="incoming-later" onClick={later} disabled={busy}>Decide later</button>
       {error&&<p className="incoming-challenge-error" role="alert">{error}</p>}
@@ -106,6 +108,7 @@ export default function IncomingChallengePrompt() {
       .incoming-challenge-info,.incoming-challenge-message{display:flex;align-items:center;gap:12px;border:1px solid #293a2e;background:#080f0b;border-radius:15px;padding:14px;margin-top:11px}.incoming-challenge-info>span,.incoming-challenge-message>span{color:#c5f36a;font-size:21px}.incoming-challenge-info strong{display:block;font-size:15px}.incoming-challenge-info small{display:block;color:#a5b0a6;font-size:12px;margin-top:3px}.incoming-challenge-message{color:#cbd3cb;font-size:14px}
       .incoming-challenge-wager{margin-top:10px;color:#d5b957;font:800 11px monospace}.incoming-challenge-deadline{display:grid;gap:7px;text-align:center;border:1px solid #62562a;background:#211f12;border-radius:15px;padding:14px;margin:17px 0}.incoming-challenge-deadline small{font:700 10px monospace;color:#d5b957;letter-spacing:.1em}.incoming-challenge-deadline strong{font:800 clamp(18px,4vw,24px) monospace;color:#c5f36a}.incoming-challenge-deadline span{font-size:11px;color:#aab5a7}
       .incoming-accept,.incoming-decline{width:100%;border-radius:15px;padding:17px 14px;font-size:17px;font-weight:900;margin-top:10px}.incoming-accept{border:1px solid #c5f36a;background:#c5f36a;color:#071008}.incoming-decline{border:1px solid #e16c74;background:transparent;color:#ef7b83}.incoming-accept:disabled,.incoming-decline:disabled,.incoming-later:disabled{opacity:.6}
+      .incoming-decline-reason{display:grid;gap:7px;margin-top:12px;border:1px solid #293a2e;background:#080f0b;border-radius:14px;padding:12px}.incoming-decline-reason span{font:700 10px monospace;color:#a5b0a6;letter-spacing:.1em}.incoming-decline-reason textarea{width:100%;resize:vertical;border:0;outline:none;background:transparent;color:#f4f6ef;font:14px/1.5 inherit;min-height:42px}.incoming-decline-reason textarea::placeholder{color:#78857a}
       .incoming-later{display:block;margin:16px auto 0;border:0;background:transparent;color:#c5ccc5;text-decoration:underline;font-size:13px;font-weight:700;padding:8px}.incoming-challenge-footnote{text-align:center;color:#8e9b90;font-size:11px;line-height:1.5;margin:12px 0 0}.incoming-challenge-error{color:#f0bf79;text-align:center;font-size:12px}
     `}</style>
   </div>;
