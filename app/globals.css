@@ -1438,3 +1438,30 @@
 .home-standing-collapsed-rating{color:#c5f36a;font-size:18px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
 .home-standing-collapsed-rating small{display:block;margin-top:3px;color:#9eaca0;font:700 8px monospace;letter-spacing:.12em;text-align:right}
 @media(max-width:430px){.home-standing-card details:not([open]) .home-standing-collapsed{grid-template-columns:36px minmax(0,1fr) auto;gap:8px;margin-top:12px;padding-top:11px}.home-standing-collapsed-rank{width:36px;height:36px;border-radius:12px;font-size:19px}.home-standing-collapsed>strong{font-size:14px}.home-standing-collapsed-rating{font-size:16px}.home-standing-card summary{font-size:10px}}
+
+/* Reference compact standing card: full mini-card remains visible when collapsed */
+.home-standing-card details:not([open]){padding:14px 14px 13px}
+.home-standing-card details:not([open])>summary{display:block;letter-spacing:normal;font:inherit;color:inherit}
+.home-standing-card details:not([open]) .home-standing-summary-head{font:800 10px monospace;letter-spacing:.18em;color:#a9b8aa}
+.home-standing-card details:not([open]) .home-standing-summary-head i{width:11px;height:11px;border-width:2px;margin:5px 2px 0}
+.home-standing-compact{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:12px}
+.home-standing-compact-top{display:grid;grid-template-columns:55px minmax(0,1fr);align-items:center;gap:10px;min-width:0}
+.home-standing-compact-rank{height:62px;border:1px solid #294535;border-radius:17px;background:#0a130e;display:grid;align-content:center;justify-items:center}
+.home-standing-compact-rank strong{font-size:30px;line-height:1;font-weight:900;color:#f1f5ed}
+.home-standing-compact-rank small{margin-top:5px;color:#95a69a;font:700 8px monospace;letter-spacing:.12em}
+.home-standing-compact-player{display:grid;gap:7px;min-width:0}
+.home-standing-compact-player>strong{font-size:17px;line-height:1.1;overflow-wrap:anywhere;color:#f1f5ed}
+.home-standing-compact-movement{display:inline-flex;justify-self:start;max-width:100%;padding:5px 8px;border:1px solid #326448;border-radius:22px;background:#10291b;color:#7ce6a6;font:800 9px monospace;line-height:1.2;overflow-wrap:anywhere}
+.home-standing-compact-rating{display:grid;gap:3px;text-align:right;align-content:center;min-width:84px}
+.home-standing-compact-rating>strong{font-size:27px;line-height:1;font-weight:900;color:#c5f36a;font-variant-numeric:tabular-nums}
+.home-standing-compact-rating>small{font:700 8px monospace;letter-spacing:.1em;color:#a4b1a5}
+.home-standing-compact-rating>span{font:10px monospace;color:#9ba99d;white-space:nowrap}
+.home-standing-compact-neighbors{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+.home-standing-compact-neighbor{display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0;min-height:72px;padding:10px 11px;border:1px solid #263c2e;border-radius:17px;background:#09120d}
+.home-standing-compact-neighbor>small{font:800 9px monospace;letter-spacing:.12em;color:#c5f36a}
+.home-standing-compact-person{display:flex;align-items:center;gap:7px;min-width:0}
+.home-standing-compact-person .home-v2-avatar{width:29px;height:29px;flex:0 0 29px;border:1.5px solid #345b43;border-radius:50%}
+.home-standing-compact-person>strong{font-size:13px;line-height:1.15;overflow-wrap:anywhere;color:#f1f5ed}
+.home-standing-compact-gap{font-size:10px;line-height:1.25;color:#9eaca0;overflow-wrap:anywhere}
+.home-standing-compact-leader{font-size:12px;line-height:1.3;color:#d3dba8}
+@media(max-width:430px){.home-standing-card details:not([open]){padding:13px 12px 12px}.home-standing-compact{grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:10px}.home-standing-compact-top{grid-template-columns:48px minmax(0,1fr);gap:8px}.home-standing-compact-rank{height:58px;border-radius:15px}.home-standing-compact-rank strong{font-size:27px}.home-standing-compact-player>strong{font-size:15px}.home-standing-compact-movement{font-size:8px;padding:5px 6px}.home-standing-compact-rating{min-width:74px}.home-standing-compact-rating>strong{font-size:24px}.home-standing-compact-rating>small{font-size:7px}.home-standing-compact-rating>span{font-size:9px}.home-standing-compact-neighbors{gap:7px;margin-top:9px}.home-standing-compact-neighbor{min-height:69px;padding:9px 8px;border-radius:15px;gap:6px}.home-standing-compact-neighbor>small{font-size:8px}.home-standing-compact-person{gap:6px}.home-standing-compact-person .home-v2-avatar{width:26px;height:26px;flex-basis:26px}.home-standing-compact-person>strong{font-size:12px}.home-standing-compact-gap{font-size:9px}}
