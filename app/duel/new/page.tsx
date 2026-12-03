@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import SiteNavigation from "@/components/SiteNavigation";
 
@@ -18,7 +18,7 @@ function formatDate(d:Date,opts:Intl.DateTimeFormatOptions){return new Intl.Date
 function formatTime(minutes:number){const h=Math.floor(minutes/60),m=minutes%60;return (h%12||12)+":"+String(m).padStart(2,"0")+" "+(h>=12?"PM":"AM");}
 function money(n:number){return "₦"+n.toLocaleString("en-NG");}
 function NewDuelContent(){
- const params=useSearchParams(),targetId=params.get("target");
+ const router=useRouter();\n const params=useSearchParams(),targetId=params.get("target");
  const [account,setAccount]=useState<Account>({signedIn:false,authReady:false,profile:null,accountName:""});
  const [target,setTarget]=useState<Player|null>(null),[targetWeek,setTargetWeek]=useState<WeekRow|null>(null),[ownWeek,setOwnWeek]=useState<WeekRow|null>(null);
  const [loading,setLoading]=useState(true),[error,setError]=useState("");
