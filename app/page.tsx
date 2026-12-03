@@ -21,7 +21,7 @@ export default function Home(){
  const [unreadNotifications,setUnreadNotifications]=useState(0);
  const [players,setPlayers]=useState<Player[]>([]),[weeklyPlayers,setWeeklyPlayers]=useState<Player[]>([]),[matches,setMatches]=useState<Match[]>([]);
  const [champion,setChampion]=useState<Champion|null>(null),[matchesSinceSaturday,setMatchesSinceSaturday]=useState(0),[potAmount,setPotAmount]=useState(0),[paidOut,setPaidOut]=useState(0),[allMatchCount,setAllMatchCount]=useState(0);
- const [loading,setLoading]=useState(true),[error,setError]=useState(""),[showAllWeekly,setShowAllWeekly]=useState(false),[selectedGame,setSelectedGame]=useState("billiards"),[bonusByMatch,setBonusByMatch]=useState<Map<string,number>>(new Map());
+ const [loading,setLoading]=useState(true),[error,setError]=useState(""),[showAllWeekly,setShowAllWeekly]=useState(false),[selectedGame,setSelectedGame]=useState("billiards"),[bonusByMatch,setBonusByMatch]=useState<Map<string,number>>(new Map()); const [rivalRecords,setRivalRecords]=useState<Record<string,{wins:number;losses:number}>>({}),[rivalRecordsLoading,setRivalRecordsLoading]=useState(false);
  useEffect(()=>{
   if(!account.authReady||!account.signedIn||!account.profile?.id||!supabase){setUnreadNotifications(0);return;}
   let active=true;
@@ -50,6 +50,32 @@ export default function Home(){
  const visiblePlayers=showAllWeekly?weeklyPlayers:weeklyPlayers.slice(0,7);
  const isBilliards=selectedGame==="billiards",gameName=selectedGame==="billiards"?"BILLIARDS":selectedGame==="fifa"?"FIFA":"MORTAL KOMBAT";
  const rows=visiblePlayers.map((p,index)=>({p,rank:p.designation==="boardman"||p.designation==="house_ghost"?null:weeklyPlayers.slice(0,index).filter(x=>!x.designation||x.designation==="regular").length+1}));
+ const realWeeklyPlayers=weeklyPlayers.filter(p=>!p.designation||p.designation==="regular");
+ const ownWeeklyIndex=account.profile?.id?realWeeklyPlayers.findIndex(p=>p.id===account.profile.id):-1;
+ const standingPlayer=ownWeeklyIndex>=0?realWeeklyPlayers[ownWeeklyIndex]:null;
+ const rivalTarget=ownWeeklyIndex>0?realWeeklyPlayers[ownWeeklyIndex-1]:null;
+ const rivalChallenger=ownWeeklyIndex>=0&&ownWeeklyIndex<realWeeklyPlayers.length-1?realWeeklyPlayers[ownWeeklyIndex+1]:null;
+ const playerRating=(p:Player)=>p.elo_rating+(p.boardmanBonusPoints||0);
+ useEffect(()=>{
+  const profileId=account.profile?.id;
+  if(!profileId||!supabase){setRivalRecords({});setRivalRecordsLoading(false);return;}
+  const rivals=[rivalTarget,rivalChallenger].filter((p):p is Player=>Boolean(p));
+  if(!rivals.length){setRivalRecords({});setRivalRecordsLoading(false);return;}
+  let active=true;setRivalRecordsLoading(true);
+  const loadRecord=async(rivalId:string)=>{
+   const pairFilter=`and(player_one_id.eq.${profileId},player_two_id.eq.${rivalId}),and(player_one_id.eq.${rivalId},player_two_id.eq.${profileId})`;
+   const [{count:wins},{count:losses}]=await Promise.all([
+    supabase!.from("matches").select("id",{count:"exact",head:true}).eq("winner_id",profileId).or(pairFilter),
+    supabase!.from("matches").select("id",{count:"exact",head:true}).eq("winner_id",rivalId).or(pairFilter)
+   ]);
+   return [rivalId,{wins:wins||0,losses:losses||0}] as const;
+  };
+  Promise.all(rivals.map(p=>loadRecord(p.id))).then(entries=>{
+   if(active)setRivalRecords(Object.fromEntries(entries));
+  }).finally(()=>{if(active)setRivalRecordsLoading(false);});
+  return()=>{active=false;};
+ },[account.profile?.id,rivalTarget?.id,rivalChallenger?.id]);
+
  if(selectedGame==="mortal-kombat") return <KombatArenaHome account={account}/>;
  const realBefore=(index:number)=>weeklyPlayers.slice(0,index+1).filter(p=>!p.designation||p.designation==="regular").length;
  return <main className="shell redesign-shell home-v2 home-simple">
@@ -63,11 +89,28 @@ export default function Home(){
  {isBilliards&&(<section className="home-v2-hero"><div className="home-v2-hero-copy"><h1>Every match<br/><span>counts.</span></h1><p>Your game. Your ranking. Your crown.</p><div className="home-v2-actions"><Link className="home-v2-primary" href="/competition?leaderboard=full#weekly-leaderboard">Leaderboard</Link><Link className="home-v2-secondary" href="/hall-of-fame">Hall of Fame</Link></div></div><div className="home-v2-ball-art" aria-hidden="true"><div className="home-v2-eight"><span>8</span></div></div></section> )}
  {isBilliards?<>
  <section className="home-v2-pot" aria-label="King's Pot"><div className="home-v2-pot-title">♛ THE KING'S POT</div><div className="home-v2-live"><i/> LIVE · {gameName}</div><div className="home-v2-pot-amount">{loading?<i className="home-total-skeleton"/>:money(potAmount)}</div><div className="home-v2-pot-meta">{loading?"Updating live pot…":matchesSinceSaturday.toLocaleString("en-NG")+" matches × ₦100 · resets Saturday"}</div><Link href="/how-it-works">How it works →</Link></section>
- {account.signedIn&&<Link href="/account" className="home-personal-card"><div className="home-v2-eyebrow">MY STANDING</div><div className="home-personal-main"><Avatar player={{username:account.profile?.username||account.accountName||"Player",photo_url:account.profile?.photo_url}}/><div><strong>{account.profile?.username||account.accountName||"Player"}</strong><span>{account.profile?.weeklyRank?"Rank #"+account.profile.weeklyRank:"Unranked"}</span></div><b>{Number(account.profile?.elo_rating||0).toLocaleString("en-NG")}</b></div><small>Weekly rating {Number(account.profile?.weeklyElo||0).toLocaleString("en-NG")} · All-time rating</small>{!account.profile?.matches_played&&<p>Play your first match to get a rating.</p>}</Link>}
+ 
  <section className="home-v2-weekly"><div className="home-v2-section-head"><div><div className="home-v2-eyebrow">THIS WEEK'S RACE</div><h2>Saturday Top 5</h2></div><span className="home-v2-live-pill">LIVE</span></div><p className="home-v2-subtitle">Top 5 real players qualify for the final. House players rank but can't qualify for finals or prizes.</p>
  {loading?<p className="home-v2-empty">Loading weekly standings…</p>:weeklyPlayers.length===0?<p className="home-v2-empty">No weekly rankings yet. Play a ranked match to appear here.</p>:<div className="home-v2-table"><div className="home-v2-columns"><span>RANK / PLAYER</span><span>W / L</span><span>RATING</span></div>{rows.map(({p,rank},index)=>{const house=p.designation==="boardman"||p.designation==="house_ghost";const qualifiedRank=realBefore(index);return <div key={p.id}><Link className={"home-v2-player-row "+(house?"is-house":"is-real")} href={"/players/"+p.id}><span className="home-v2-rank">{p.designation==="boardman"?"":p.designation==="house_ghost"?"👻":rank}</span><Avatar player={p}/><span className="home-v2-player-copy"><strong>{p.username}</strong><span className="home-simple-tags">{p.designation==="boardman"&&<i>BOARDMAN</i>}{p.designation==="house_ghost"&&<i>HOUSE GHOSTS</i>}{p.second_chance&&<i className="second-chance-tag">SECOND CHANCE</i>}{p.hasBoardmanSlayerBadge&&<em><svg viewBox="0 0 16 16"><path d="m4 20 12-12M14 4l6-2-2 6M3 17l4 4M5 15l4 4"/></svg> Boardman Slayer</em>}</span></span><span className="home-v2-record">{p.wins}W / {p.losses}L</span><b className="home-v2-rating">{(p.elo_rating+(p.boardmanBonusPoints||0)).toLocaleString("en-NG")}</b></Link>{(p.designation!=="boardman"&&p.designation!=="house_ghost")&&qualifiedRank===5&&<div className="home-qualify-cut">TOP 5 REAL PLAYERS QUALIFY</div>}</div>})}</div>}
  <button type="button" className="home-v2-full-link" onClick={()=>setShowAllWeekly(value=>!value)}>{showAllWeekly?"Show less ↑":"View full weekly leaderboard →"}</button></section>
  {!loading&&champion&&<section className="home-v2-champion"><div className="home-v2-champion-sun" aria-hidden="true"/><div className="home-v2-champion-copy"><div className="home-v2-eyebrow">LATEST CHAMPION</div><strong>{champion.players?.username||"Saturday Champion"}</strong><b>{money(champion.prize_amount||0)}</b></div><Link href="/hall-of-fame">Hall of Fame →</Link></section>}
+ {account.signedIn&&<section className="home-personal-card">
+  <div className="home-v2-eyebrow">MY STANDING · THIS WEEK</div>
+  <div className="home-personal-main"><Avatar player={{username:account.profile?.username||account.accountName||"Player",photo_url:account.profile?.photo_url}}/><div><strong>{account.profile?.username||account.accountName||"Player"}</strong><span>{ownWeeklyIndex>=0?"Rank #"+(ownWeeklyIndex+1):"Not ranked this week"}</span></div><b>{standingPlayer?playerRating(standingPlayer).toLocaleString("en-NG"):Number(account.profile?.elo_rating||0).toLocaleString("en-NG")}</b></div>
+  <small>Weekly rating {standingPlayer?playerRating(standingPlayer).toLocaleString("en-NG"):Number(account.profile?.weeklyElo||0).toLocaleString("en-NG")} · All-time {Number(account.profile?.elo_rating||0).toLocaleString("en-NG")}</small>
+  {!account.profile?.matches_played&&<p className="home-standing-note">Play your first ranked match to earn a standing.</p>}
+  <div className="home-rival-watch">
+   <div className="home-rival-watch-head"><strong>RIVAL WATCH</strong><span>REAL PLAYERS ONLY</span></div>
+   {ownWeeklyIndex<0?<p className="home-standing-note">Record a ranked match this week to unlock your target and challenger.</p>:<>
+    {ownWeeklyIndex===0&&<p className="home-standing-note">You’re #1. Defend your crown.</p>}
+    {rivalTarget&&<Link href={"/players/"+rivalTarget.id} className="home-rival-row"><Avatar player={rivalTarget}/><span className="home-rival-copy"><small>YOUR TARGET</small><strong>{rivalTarget.username}</strong><em>{Math.max(0,playerRating(rivalTarget)-playerRating(standingPlayer!)).toLocaleString("en-NG")} Elo ahead</em></span><span className="home-rival-h2h">{rivalRecordsLoading?"…":(rivalRecords[rivalTarget.id]?.wins||0)+"W–"+(rivalRecords[rivalTarget.id]?.losses||0)+"L"}<small>H2H</small></span></Link>}
+    {rivalChallenger&&<Link href={"/players/"+rivalChallenger.id} className="home-rival-row"><Avatar player={rivalChallenger}/><span className="home-rival-copy"><small>YOUR CHALLENGER</small><strong>{rivalChallenger.username}</strong><em>{Math.max(0,playerRating(standingPlayer!)-playerRating(rivalChallenger)).toLocaleString("en-NG")} Elo behind</em></span><span className="home-rival-h2h">{rivalRecordsLoading?"…":(rivalRecords[rivalChallenger.id]?.wins||0)+"W–"+(rivalRecords[rivalChallenger.id]?.losses||0)+"L"}<small>H2H</small></span></Link>}
+    {!rivalTarget&&!rivalChallenger&&<p className="home-standing-note">You’re the only ranked player this week. The race is yours to start.</p>}
+   </>}
+  </div>
+  <Link href="/account" className="home-standing-profile-link">View player profile →</Link>
+ </section>}
+
  <section className="home-v2-matches"><div className="home-v2-section-head"><h2>Latest matches</h2></div>{loading?<p className="home-v2-empty">Loading latest matches…</p>:matches.length===0?<p className="home-v2-empty">Matches will appear here once recorded.</p>:<div className="home-simple-match-list">{matches.map(m=>{const winner=m.winner_id===m.player_one_id?m.one:m.two;const loser=m.winner_id===m.player_one_id?m.two:m.one;return <Link href={"/matches/"+m.id} key={m.id}><span><b>{winner?.username||"Player"} beat {loser?.username||"Player"}</b><small>{new Date(m.played_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}{bonusByMatch.get(m.id)===10&&<em>+10 bonus</em>}</small></span><strong>{m.player_one_score} - {m.player_two_score}</strong></Link>})}</div>}<Link className="home-v2-all-matches" href="/matches">View all matches →</Link></section>
  </> : selectedGame==="fifa" ? <FCArena playerId={account.profile?.id||null}/> : <section className="home-game-empty"><div className="home-v2-eyebrow">{gameName} ARENA</div><h2>No {selectedGame==="fifa"?"FIFA":"Mortal Kombat"} matches yet.</h2><p>The first recorded match starts this leaderboard.</p><Link href="/how-it-works">How BASE25 PRO works →</Link></section>}
  {account.authReady&&!account.signedIn&&<section className="home-welcome"><div className="home-v2-eyebrow">WELCOME, PLAYER</div><h2>Log in to see your rank and rating.</h2><Link href="/login">Player login</Link><small>No login yet? Ask the admin at the base.</small></section>}
