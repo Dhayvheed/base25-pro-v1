@@ -130,6 +130,11 @@
 .topFive strong { color: #f1f5ef; font-size: 12px; line-height: 1.3; }
 .calculator {
   display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  line-height: 1.25;
+  cursor: pointer;
   min-height: 70px;
   align-items: center;
   justify-content: center;
@@ -145,6 +150,8 @@
   text-align: center;
 }
 .calculator span { font-size: 18px; }
+.calculator:disabled { opacity: .72; cursor: default; }
+.challengeMessage { grid-column: 1 / -1; margin: 0; color: #aab4ac; font-size: 10px; line-height: 1.45; }
 @media (max-width: 360px) {
   .card { padding: 12px; }
   .summary { grid-template-columns: 55px minmax(0,1fr) auto; gap: 8px; }
