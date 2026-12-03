@@ -31,6 +31,9 @@ export default function MyStandingCard({ playerId, username, photoUrl, allTimeRa
   const [previousRank, setPreviousRank] = useState<number | null>(null);
   const [records, setRecords] = useState<Record<string, RecordLine>>({});
   const [historyReady, setHistoryReady] = useState(false);
+  const [challengeBusy, setChallengeBusy] = useState(false);
+  const [challengeSentTo, setChallengeSentTo] = useState<string | null>(null);
+  const [challengeMessage, setChallengeMessage] = useState("");
 
   const realPlayers = useMemo(() => weeklyPlayers.filter(isReal), [weeklyPlayers]);
   const rank = realPlayers.findIndex((p) => p.id === playerId) + 1;
@@ -176,7 +179,54 @@ export default function MyStandingCard({ playerId, username, photoUrl, allTimeRa
             <span>TOP 5 CUT · {realPlayers.length >= 5 ? "5TH PLACE" : "NOT SET"}</span>
             {gapToTopFive === null ? <strong>Need 5 ranked players</strong> : gapToTopFive > 0 ? <strong>{number(gapToTopFive)} more rating</strong> : <strong>Top 5 qualified · {number(Math.abs(gapToTopFive))} clear</strong>}
           </div>
-          <Link href="/matchup-calculator" className={styles.calculator}>Matchup calculator <span>→</span></Link>
+          {target ? (
+            <div className={styles.challengeAction}>
+              <button
+                type="button"
+                className={styles.calculator}
+                disabled={challengeBusy || challengeSentTo === target.id}
+                onClick={async () => {
+                  if (!supabase || !target || challengeBusy || challengeSentTo === target.id) return;
+                  setChallengeBusy(true);
+                  setChallengeMessage("");
+                  const pair = `and(challenger_player_id.eq.${playerId},challenged_player_id.eq.${target.id}),and(challenger_player_id.eq.${target.id},challenged_player_id.eq.${playerId})`;
+                  const { data: existing, error: checkError } = await supabase
+                    .from("player_challenges")
+                    .select("id,status")
+                    .or(pair)
+                    .in("status", ["pending", "accepted"])
+                    .limit(1);
+                  if (checkError) {
+                    setChallengeMessage("Could not check existing challenges. Try again.");
+                    setChallengeBusy(false);
+                    return;
+                  }
+                  if (existing?.length) {
+                    setChallengeSentTo(target.id);
+                    setChallengeMessage(existing[0].status === "accepted"
+                      ? `Your challenge with ${target.username} is already accepted.`
+                      : `You already challenged ${target.username}. Waiting for a response.`);
+                    setChallengeBusy(false);
+                    return;
+                  }
+                  const { error } = await supabase.rpc("create_player_challenge", { p_opponent_player_id: target.id });
+                  if (error) {
+                    setChallengeMessage(error.message || "Challenge could not be sent. Try again.");
+                  } else {
+                    setChallengeSentTo(target.id);
+                    setChallengeMessage(`Challenge sent to ${target.username}. They have 48 hours to respond.`);
+                  }
+                  setChallengeBusy(false);
+                }}
+              >
+                {challengeBusy ? "Sending challenge…" : challengeSentTo === target.id ? "Challenge sent" : `Challenge ${target.username}`}
+                <span>→</span>
+              </button>
+              {challengeMessage && <p className={styles.challengeMessage} role="status">{challengeMessage}</p>}
+            </div>
+          ) : (
+            <div className={styles.calculator}>You’re the leader — defend your rank</div>
+          )}
         </div>
       )}
     </section>
