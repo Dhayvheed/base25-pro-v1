@@ -49,7 +49,7 @@ export default function PlayerProfile(){
  const points=progression.map((v,i)=>({x:42+(i/(Math.max(1,progression.length-1)))*910,y:170-((v-min)/span)*145}));
  const line=points.map((p,i)=>(i?"L":"M")+p.x+" "+p.y).join(" ");
  const area=line+" L "+points[points.length-1].x+" 178 L "+points[0].x+" 178 Z";
- if(loading)return <main className="shell">Loading player...</main>;
+ if(loading)return <main className="shell"><SiteNavigation/>Loading player...</main>;
  if(!player)return <main className="shell redesign-shell"><Link href="/">← Leaderboard</Link><h1>Player not found</h1></main>;
  const elo=Number(player.elo_rating)||1000;
  const readyToCollect=championHistory.filter((w:any)=>!w.payout_confirmed_at).reduce((sum:number,w:any)=>sum+Number(w.prize_amount||0),0);
