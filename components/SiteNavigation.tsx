@@ -27,7 +27,7 @@ function MenuIcon({ name }: { name: string }) {
 
 const competitionLinks = [
   { href: "/competition", label: "Competition home", icon: "trophy" },
-  { href: "/competition?leaderboard=full#weekly-leaderboard", label: "Leaderboard", icon: "chart" },
+  { href: "/leaderboard", label: "Leaderboard", icon: "chart" },
   { href: "/matches", label: "Match history", icon: "history" },
   { href: "/weekly-archive", label: "Weekly archive", icon: "calendar" },
   { href: "/hall-of-fame", label: "Hall of Fame", icon: "crown" },
@@ -145,7 +145,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
       <div className="site-header-actions">
         {authReady && (signedIn
           ? <><Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></>
-          : <Link className="site-admin-link" href="/login">Player login</Link>)}
+          : <Link className="site-admin-link" href={`/login?next=${encodeURIComponent(pathname)}`}>Player login</Link>)}
         <Link className="site-admin-link" href="/admin">Admin</Link>
         <button className="site-menu-button" type="button" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><span></span><span></span><span></span></button>
       </div>
@@ -192,7 +192,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
           <section className="menu-v2-account">
             <span className="menu-v2-avatar"><MenuIcon name="user" /></span>
             <div className="menu-v2-account-copy"><strong>Welcome, player</strong><p>Log in to see your rank and rating.</p></div>
-            <Link className="menu-v2-login" href="/login" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Player Login <span>→</span></Link>
+            <Link className="menu-v2-login" href={`/login?next=${encodeURIComponent(pathname)}`} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Player Login <span>→</span></Link>
             <Link className="menu-v2-register" href="/register" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>New here? <b>Create account</b></Link>
           </section>
         )}
@@ -204,14 +204,14 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
           </button>
           {competitionOpen && <div className="menu-v2-subnav" aria-label="Competition pages">
             <Link className={pathname === "/competition" ? "active" : ""} href="/competition" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="trophy" /></span>Competition home</Link>
-            <Link className={pathname === "/leaderboard" ? "active" : ""} href="/competition?leaderboard=full#weekly-leaderboard" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="chart" /></span>Leaderboard</Link>
+            <Link className={pathname === "/leaderboard" ? "active" : ""} href="/leaderboard" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="chart" /></span>Leaderboard</Link>
             <Link className={pathname === "/matches" ? "active" : ""} href="/matches" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="history" /></span>Match history</Link>
             <Link className={pathname === "/weekly-archive" ? "active" : ""} href="/weekly-archive" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="calendar" /></span>Weekly archive</Link>
             <Link className={pathname === "/hall-of-fame" ? "active" : ""} href="/hall-of-fame" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="crown" /></span>Hall of Fame</Link>
           </div>}
           <Link className={isChallengesPage ? "active" : ""} href="/challenges" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="challenges" /></span>Challenges</Link>
           <Link className={pathname.startsWith("/matchup-calculator") ? "active" : ""} href="/matchup-calculator" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="target" /></span>Matchup Calculator</Link>
-          {isStaff && <Link className={pathname === "/predictions" ? "active" : ""} href="/predictions" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="target" /></span>Predictions League</Link>}
+          <Link className={pathname === "/predictions" ? "active" : ""} href="/predictions" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="target" /></span>Predictions</Link>
         </nav>
         <div className="menu-v2-section-label menu-v2-about-label">ABOUT</div>
         <nav className="menu-v2-nav" aria-label="About BASE25">
@@ -240,7 +240,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
           <span>Me</span>
         </Link>
       ) : (
-        <Link className={pathname === "/login" ? "active" : ""} href="/login" aria-current={pathname === "/login" ? "page" : undefined}><MenuIcon name="login" /><span>Log in</span></Link>
+        <Link className={pathname === "/login" ? "active" : ""} href={`/login?next=${encodeURIComponent(pathname)}`} aria-current={pathname === "/login" ? "page" : undefined}><MenuIcon name="login" /><span>Log in</span></Link>
       )}
     </nav>
   </>;
