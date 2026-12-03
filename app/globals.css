@@ -1487,3 +1487,8 @@
 .home-simple .site-brand-mark img{width:86%;height:86%;object-fit:contain;border-radius:50%}
 @media(max-width:760px){.site-brand-mark,.site-brand-mark img{width:28px;height:28px;flex-basis:28px}.home-simple .site-brand-mark{width:28px;height:28px;flex-basis:28px}.home-simple .site-brand-mark img{width:86%;height:86%;flex-basis:auto}}
 @media(max-width:380px){.site-brand-mark,.site-brand-mark img{width:25px;height:25px;flex-basis:25px}.home-simple .site-brand-mark{width:25px;height:25px;flex-basis:25px}.home-simple .site-brand-mark img{width:86%;height:86%;flex-basis:auto}}
+
+/* Keep the full angular logo safely inside its circular badge */
+.site-brand-mark img,.home-simple .site-brand-mark img{width:68%;height:68%;flex:0 0 auto;max-width:68%;max-height:68%;object-fit:contain;object-position:center;border-radius:0;overflow:visible}
+@media(max-width:760px){.site-brand-mark img,.home-simple .site-brand-mark img{width:68%;height:68%;flex:0 0 auto;max-width:68%;max-height:68%}}
+@media(max-width:380px){.site-brand-mark img,.home-simple .site-brand-mark img{width:68%;height:68%;flex:0 0 auto;max-width:68%;max-height:68%}}
