@@ -120,7 +120,7 @@ export default function NotificationsPage() {
               <div className="notification-copy"><div className="notification-title-row"><h2>{n.title}</h2>{!n.read_at&&<i className={stateClass}/>}</div><p>{n.body}</p><time>{relativeTime(n.created_at)}</time>
                 <div className="notification-actions"><Link href={n.href||"/challenges"} onClick={()=>{if(!n.read_at)void markRead(n.id);}}>Open →</Link>{!n.read_at&&<button onClick={()=>void markRead(n.id)}>Mark read</button>}</div>
               </div>
-              {!n.read_at&&<span className={"unread-dot "+stateClass}/ >}
+              {!n.read_at&&<span className={"unread-dot "+stateClass}/>}
             </article>;
           })}</div>}
         </section>}
