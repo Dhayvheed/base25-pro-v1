@@ -83,7 +83,10 @@ export default function IncomingChallengePrompt() {
   if(!challenge) {
     if(!error)return null;
     return <div role="alert" style={{position:"fixed",right:12,bottom:12,zIndex:10001,maxWidth:340,padding:16,border:"1px solid #c5f36a",borderRadius:14,background:"#101a12",color:"#f4f6ef",boxShadow:"0 12px 40px #0009"}}>
-      <strong>Challenge check needs attention</strong>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
+        <strong>Challenge check needs attention</strong>
+        <button type="button" aria-label="Close challenge error" onClick={()=>setError("")} style={{border:"1px solid #344239",borderRadius:9,padding:"5px 10px",background:"transparent",color:"#c5ccc5",fontSize:20,lineHeight:1}}>×</button>
+      </div>
       <p style={{fontSize:12,lineHeight:1.5,color:"#c5ccc5"}}>{error}</p>
       <button type="button" onClick={()=>void load()} style={{border:0,borderRadius:9,padding:"10px 14px",background:"#c5f36a",color:"#10170e",fontWeight:800}}>Retry</button>
     </div>;
