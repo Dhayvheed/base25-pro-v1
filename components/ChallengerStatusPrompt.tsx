@@ -29,6 +29,7 @@ export default function ChallengerStatusPrompt(){
   if(error){console.error("Challenger status prompt notification lookup failed",error);return;}
   const row=(data||[])[0] as StatusNotice|undefined;
   setNotice(row||null);setMatch(null);
+  if(!row)return;
   const {data:matchData,error:matchError}=await supabase.rpc("get_my_challenge_status_match",{p_notification_id:row.id});
   if(matchError)console.error("Challenger status prompt match lookup failed",matchError);
   const matchRow=Array.isArray(matchData)?matchData[0]:matchData;
