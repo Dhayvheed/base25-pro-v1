@@ -111,6 +111,7 @@ export default function KombatArenaHome({ account: initialAccount }: { account: 
       <header className="home-header">
         <a href="/?game=mortal-kombat" className="home-header-brand"><span className="home-header-ball">8</span><strong>BASE25 <b>PRO</b></strong></a>
         <div className="home-header-actions">
+          <Link href="/notifications" className="home-header-bell" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></Link>
           {account.signedIn ? (
             <>
               <Link href={"/kombat/leaderboard"} className="home-header-avatar" aria-label="My Kombat profile">{(account.profile?.username || account.accountName || "P").slice(0, 1).toUpperCase()}</Link>
