@@ -136,7 +136,7 @@ export default function MyStandingCard({ playerId, username, photoUrl, allTimeRa
       <Link href={`/players/${p.id}`} className={`${styles.rival} ${isChallengerClose ? styles.rivalClose : ""}`}>
         <span className={styles.rivalHeading}>{kind === "target" ? "↑ TARGET" : isChallengerClose ? "↓ CLOSING IN" : "↓ CHALLENGER"}</span>
         <span className={styles.rivalMain}>{playerAvatar(p)}<strong>{p.username}</strong></span>
-        <span className={styles.rivalMeta}>{number(Math.max(0, gap))} {kind === "target" ? "ahead" : "behind"} · {recordText(p.id)}</span>
+        <span className={styles.rivalMeta}>{number(Math.max(0, gap))} points {kind === "target" ? "ahead of you" : "behind you"} · {recordText(p.id)}</span>
       </Link>
     );
   };
@@ -177,7 +177,7 @@ export default function MyStandingCard({ playerId, username, photoUrl, allTimeRa
         <div className={styles.expanded}>
           <div className={styles.topFive}>
             <span>TOP 5 CUT · {realPlayers.length >= 5 ? "5TH PLACE" : "NOT SET"}</span>
-            {gapToTopFive === null ? <strong>Need 5 ranked players</strong> : gapToTopFive > 0 ? <strong>{number(gapToTopFive)} more rating</strong> : <strong>Top 5 qualified · {number(Math.abs(gapToTopFive))} clear</strong>}
+            {gapToTopFive === null ? <strong>Need 5 ranked players</strong> : gapToTopFive > 0 ? <strong>{number(gapToTopFive)} points between you and dropping out of the Top 5</strong> : <strong>Top 5 secured · {number(Math.abs(gapToTopFive))} points above the cutoff</strong>}
           </div>
           {target ? (
             <div className={styles.challengeAction}>
