@@ -41,7 +41,7 @@ begin
   limit 1;
   if v_player_id is null then raise exception 'Your login is not linked to an active BASE25 player'; end if;
   if p_opponent_player_id is null or p_opponent_player_id=v_player_id then raise exception 'Choose another player'; end if;
-  if p_reply_hours not in (1,6,12,24) then raise exception 'Choose a valid reply deadline'; end if;
+  if p_reply_hours is null or p_reply_hours not in (1,6,12,24) then raise exception 'Choose a valid reply deadline'; end if;
   if p_scheduled_at is null or p_scheduled_at < now()+interval '30 minutes' or p_scheduled_at > now()+interval '8 days' then
     raise exception 'Choose a match time at least 30 minutes from now and within the next 7 days';
   end if;
@@ -61,7 +61,7 @@ begin
   if v_my_rank is null or v_opponent_rank is null or v_my_rank<2 or v_opponent_rank<>v_my_rank-1 then
     raise exception 'You can only challenge the player directly above you in this week’s Billiards ranking';
   end if;
-  if exists(select 1 from public.player_challenges where challenger_player_id=v_player_id and status='pending' and expires_at>now() and created_at>now()-interval '48 hours' group by challenger_player_id having count(*)>=3) then
+  if exists(select 1 from public.player_challenges where challenger_player_id=v_player_id and (status='accepted' or (status='pending' and expires_at>now())) group by challenger_player_id having count(*)>=3) then
     raise exception 'You already have 3 open challenges';
   end if;
   if (select count(*) from public.player_challenges where challenger_player_id=v_player_id and created_at>now()-interval '1 hour')>=10 then
