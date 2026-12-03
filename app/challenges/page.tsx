@@ -37,6 +37,14 @@ export default function ChallengesPage(){
  const [message,setMessage]=useState("");
  const [filter,setFilter]=useState<"all"|"incoming"|"outgoing">("all");
  const [tab,setTab]=useState<Tab>("Overview");
+ useEffect(()=>{
+  if(typeof window==="undefined")return;
+  const params=new URLSearchParams(window.location.search);
+  const target=params.get("target");
+  const requestedTab=params.get("tab");
+  if(requestedTab==="Player Challenges")setTab("Player Challenges");
+  if(target)setSelected(target);
+ },[]);
 
  const load=useCallback(async()=>{
   if(!supabase){setMessage("Challenges are unavailable right now.");setLoading(false);return;}
