@@ -129,7 +129,7 @@ export default function LeaderboardPage() {
                 const rank = player.designation === "boardman" || player.designation === "house_ghost" ? null : players.slice(0, playerIndex).filter((p) => p.designation !== "boardman" && p.designation !== "house_ghost").length + 1;
                 return (
                   <Link href={`/players/${player.id}`} className={`weekly-player-row ${rank !== null && rank <= 5 ? "is-qualifying" : ""} ${rank === 1 ? "is-leader" : ""}`} key={player.id}>
-                    <span className="weekly-rank">{rank === null ? "—" : rank <= 3 ? ["🥇", "🥈", "🥉"][rank - 1] : String(rank).padStart(2, "0")}</span>
+                    <span className="weekly-rank">{rank === null ? (player.designation === "house_ghost" ? "👻" : "—") : rank <= 3 ? ["🥇", "🥈", "🥉"][rank - 1] : String(rank).padStart(2, "0")}</span>
                     <span className="weekly-player"><Avatar player={player} /><span><b>{player.username} {player.designation === "boardman" && <span className="weekly-designation is-boardman">BOARDMAN 💀</span>}{player.designation === "house_ghost" && <span className="weekly-designation is-ghost">HOUSE GHOSTS 👻</span>}</b><small>{player.player_code}</small></span></span>
                     <strong>{player.wins}</strong>
                     <strong>{player.losses}</strong>
