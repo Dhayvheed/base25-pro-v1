@@ -126,7 +126,7 @@ export default function LeaderboardPage() {
               <div className="weekly-table-head"><span>RANK</span><span>PLAYER</span><span>W</span><span>L</span><span>TOTAL PTS</span></div>
               {filtered.map((player) => {
                 const playerIndex = players.findIndex((p) => p.id === player.id);
-                const rank = player.designation === "boardman" || player.designation === "house_ghost" ? null : players.slice(0, playerIndex).filter((p) => p.designation !== "boardman" && p.designation !== "house_ghost").length + 1;
+                const rank = player.designation === "boardman" || player.designation === "house_ghost" ? null : players.slice(0, playerIndex).filter((p) => !p.designation || p.designation === "regular").length + 1;
                 return (
                   <Link href={`/players/${player.id}`} className={`weekly-player-row ${rank !== null && rank <= 5 ? "is-qualifying" : ""} ${rank === 1 ? "is-leader" : ""}`} key={player.id}>
                     <span className="weekly-rank">{rank === null ? (player.designation === "house_ghost" ? "👻" : "—") : rank <= 3 ? ["🥇", "🥈", "🥉"][rank - 1] : String(rank).padStart(2, "0")}</span>
