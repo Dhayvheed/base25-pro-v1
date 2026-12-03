@@ -156,8 +156,9 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
         <Link className={pathname === "/how-it-works" ? "active" : ""} href="/how-it-works">How It Works</Link>
       </nav>
       <div className="site-header-actions">
+        {pathname === "/" && <Link href="/notifications" className={"home-header-bell" + (unreadNotifications > 0 ? " has-unread" : "")} aria-label={unreadNotifications > 0 ? "Notifications, " + unreadNotifications + " unread" : "Notifications"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></Link>}
         {authReady && (signedIn
-          ? <>{pathname === "/" && <Link href="/notifications" className={"home-header-bell" + (unreadNotifications > 0 ? " has-unread" : "")} aria-label={unreadNotifications > 0 ? "Notifications, " + unreadNotifications + " unread" : "Notifications"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></Link>}<Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></>
+          ? <><Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></>
           : <Link className="site-admin-link" href={`/login?next=${encodeURIComponent(pathname)}`}>Player login</Link>)}
         <Link className="site-admin-link" href="/admin">Admin</Link>
         <button className="site-menu-button" type="button" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><span></span><span></span><span></span></button>
