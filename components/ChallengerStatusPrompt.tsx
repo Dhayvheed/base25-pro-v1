@@ -29,14 +29,10 @@ export default function ChallengerStatusPrompt(){
   if(error){console.error("Challenger status prompt notification lookup failed",error);return;}
   const row=(data||[])[0] as StatusNotice|undefined;
   setNotice(row||null);setMatch(null);
-  if(row?.actor_player_id){
-   const status=row.notification_type==="challenge_accepted"?"accepted":"declined";
-   const {data:challengeData}=await supabase.from("player_challenges")
-    .select("scheduled_at,message,wager_amount")
-    .eq("challenger_player_id",own.id).eq("challenged_player_id",row.actor_player_id)
-    .eq("status",status).order("created_at",{ascending:false}).limit(1);
-   if(challengeData?.[0])setMatch(challengeData[0] as MatchInfo);
-  }
+  const {data:matchData,error:matchError}=await supabase.rpc("get_my_challenge_status_match",{p_notification_id:row.id});
+  if(matchError)console.error("Challenger status prompt match lookup failed",matchError);
+  const matchRow=Array.isArray(matchData)?matchData[0]:matchData;
+  if(matchRow)setMatch(matchRow as MatchInfo);
  },[]);
 
  useEffect(()=>{
