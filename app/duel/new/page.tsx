@@ -49,11 +49,12 @@ function NewDuelContent(){
    ]);
    if(!active)return;
    if(playerError||!player||player.designation==="boardman"||player.designation==="house_ghost"||!["active","new"].includes(player.account_status||"")){setError("This player cannot receive a challenge right now.");setLoading(false);return;}
-   if(weekError||!Array.isArray(week)){setError("Weekly rankings could not be loaded. Try again.");setLoading(false);return;}
-   const ranked=(week as WeekRow[]).filter(p=>p.designation!=="boardman"&&p.designation!=="house_ghost");
+   const ranked=((Array.isArray(week)?week:[]) as WeekRow[]).filter(p=>p.designation!=="boardman"&&p.designation!=="house_ghost");
    const myIndex=ranked.findIndex(p=>p.id===account.profile.id),targetIndex=ranked.findIndex(p=>p.id===targetId);
-   if(myIndex<1||targetIndex!==myIndex-1){setError("You can only challenge the player directly above you in this week’s Billiards ranking.");setLoading(false);return;}
-   setTarget(player as Player);setOwnWeek(ranked[myIndex]);setTargetWeek(ranked[targetIndex]);setLoading(false);
+   setTarget(player as Player);
+   setOwnWeek(ranked[myIndex]||{id:account.profile.id,username:account.profile.username||account.accountName,elo_rating:Number(account.profile.elo_rating)||1000});
+   setTargetWeek(ranked[targetIndex]||{id:player.id,username:player.username,elo_rating:Number(player.elo_rating)||1000});
+   setLoading(false);
   }
   void load();return()=>{active=false;};
  },[account.authReady,account.signedIn,account.profile?.id,targetId]);

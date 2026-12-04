@@ -114,8 +114,9 @@ export default function NotificationsPage() {
           :<div className="notifications-list">{visible.filter(n=>n.notification_type!=="challenge_received").map(n=>{
             const notificationText=(n.notification_type+" "+n.title+" "+n.body).toLowerCase();
             const challenge=notificationText.includes("challenge");
-            const accepted=challenge&&/accept/.test(notificationText);
-            const failed=challenge&&/(declin|expir|missed|no response)/.test(notificationText);
+            const cancelled=challenge&&/cancel(?:led|ed|ation)/.test(notificationText);
+            const accepted=challenge&&!cancelled&&/accept/.test(notificationText);
+            const failed=challenge&&(cancelled||/(declin|expir|missed|no response)/.test(notificationText));
             const result=/result|match|record/i.test(n.notification_type);
             const stateClass=accepted?"accepted":failed?"failed":challenge?"challenge":result?"result":"neutral";
             const mark=accepted?"✓":failed?"×":challenge?"⚔":result?"✓":"◷";
@@ -167,9 +168,11 @@ export default function NotificationsPage() {
       .notification-mark{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;font-size:24px;flex-shrink:0}
       .notification-mark.challenge{background:#202b24;color:#c5f36a}
       .notification-mark.accepted{background:#183a26;color:#62d58b}
-      .notification-mark.failed{background:#2a211f;color:#ef777c}
+      .notification-mark.failed{background:#4b171d;color:#ff6872}
       .notification-card.accepted{border-color:#365d40}
-      .notification-card.failed{border-color:#4a3030}
+      .notification-card.failed{border-color:#a83e45;background:#1b0e10}
+      .notification-card.failed.unread{border-color:#d44b53;background:#210f12}
+      .notification-card.failed .notification-actions a{color:#ff6872}
       .notification-mark.result{background:#183a26;color:#62d58b}
       .notification-mark.neutral{background:#242b27;color:#9ba69c}
       .notification-copy{min-width:0;flex:1;padding-right:8px}

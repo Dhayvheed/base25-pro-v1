@@ -26,7 +26,7 @@ export default function ChallengerStatusPrompt(){
   const {data,error}=await supabase.from("notifications")
    .select("id,notification_type,title,body,href,created_at,actor_player_id")
    .eq("recipient_player_id",own.id).is("read_at",null)
-   .in("notification_type",["challenge_accepted","challenge_declined","challenge_expired"])
+   .in("notification_type",["challenge_accepted","challenge_declined","challenge_expired","challenge_cancelled"])
    .order("created_at",{ascending:false}).limit(1);
   if(error){console.error("Challenger status prompt notification lookup failed",error);return;}
   const row=(data||[])[0] as StatusNotice|undefined;
@@ -69,8 +69,9 @@ export default function ChallengerStatusPrompt(){
 
  if(!notice)return null;
  const accepted=notice.notification_type==="challenge_accepted";
+ const cancelled=notice.notification_type==="challenge_cancelled";
  const expired=notice.notification_type==="challenge_expired";
- const status=accepted?"ACCEPTED":expired?"EXPIRED":"DECLINED";
+ const status=accepted?"ACCEPTED":cancelled?"CANCELLED":expired?"EXPIRED":"DECLINED";
  const symbol=accepted?"✓":"×";
  const declined=notice.notification_type==="challenge_declined";
  const declineReason=declined?(notice.body.match(/Decline reason:\\s*(.*)$/i)?.[1]||""): "";
@@ -80,14 +81,14 @@ export default function ChallengerStatusPrompt(){
   <section className={"challenger-status-card "+(accepted?"accepted":"failed")}>
    <div className="challenger-status-top"><span>{status}</span><small>BILLIARDS CHALLENGE</small></div>
    <div className="challenger-status-symbol" aria-hidden="true">{symbol}</div>
-   <h2 id="challenger-status-title">{accepted?"Challenge accepted!":expired?"Challenge expired":declinedName?declinedName+" declined":"Challenge declined"}</h2>
+   <h2 id="challenger-status-title">{accepted?"Challenge accepted!":cancelled?"Challenge cancelled":expired?"Challenge expired":declinedName?declinedName+" declined":"Challenge declined"}</h2>
    <p className="challenger-status-sub">{displayBody}</p>
    {declineReason&&<div className="challenger-status-reason"><small>REASON</small><p>“{declineReason}”</p></div>}
    {nextTarget&&<div className="challenger-status-next"><small>NEXT TARGET</small><strong>@{nextTarget.username}</strong><span>{nextTarget.places_ahead} {nextTarget.places_ahead===1?"place":"places"} ahead</span></div>}
    {match?.scheduled_at&&<div className="challenger-status-match"><span aria-hidden="true">▣</span><div><strong>{fmt(match.scheduled_at)}</strong><small>At the base · official match</small></div></div>}
    {match?.message&&<p className="challenger-status-message">“{match.message}”</p>}
    {match?.wager_amount&&<p className="challenger-status-wager">WAGER · ₦{Number(match.wager_amount).toLocaleString("en-NG")}</p>}
-   {declined?<button className="challenger-status-view" disabled={busy} onClick={()=>void close(false).then(()=>router.push("/challenges?tab=Player%20Challenges"+(nextTarget?"&target="+nextTarget.player_id:"")))}>Challenge another player</button>:<button className="challenger-status-view" disabled={busy} onClick={()=>void close(true)}>View challenge</button>}
+   {declined?<button className="challenger-status-view" disabled={busy} onClick={()=>void close(false).then(()=>router.push("/challenges?tab=Player%20Challenges"+(nextTarget?"&target="+nextTarget.player_id:"")))}>Challenge another player</button>:<button className="challenger-status-view" disabled={busy} onClick={()=>void close(true)}>{cancelled?"View cancelled challenge":"View challenge"}</button>}
    <button className="challenger-status-close" disabled={busy} onClick={()=>void close(false)}>Close</button>
   </section>
   <style jsx>{`
