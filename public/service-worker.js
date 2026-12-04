@@ -9,8 +9,6 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "BASE25 PRO";
   const options = {
     body: payload.body || "You have a new BASE25 update.",
-    icon: "/icon-192.png",
-    badge: "/icon-192.png",
     data: { url: payload.url || "/notifications" },
     tag: payload.tag || "base25-update",
     renotify: false,
