@@ -113,7 +113,7 @@ export default function NotificationsPage() {
           </article>)}
         </section>}
         {filter!=="results"&&incoming.length===0&&filter==="challenges"&&<div className="notifications-empty">No challenges need your reply right now.</div>}
-        {(filter==="all"||filter==="results"||filter==="challenges")&&<section className="earlier-section">
+        {(filter==="all"||filter==="results"||filter==="challenges"||filter==="missions")&&<section className="earlier-section">
           <div className="section-label">{filter==="results"?"RESULTS":filter==="missions"?"MISSION ACTIVITY":"EARLIER"}</div>
           {visible.filter(n=>n.notification_type!=="challenge_received").length===0?<div className="notifications-empty"><h2>You're all caught up</h2><p>Challenge updates and match results will appear here.</p></div>
           :<div className="notifications-list">{visible.filter(n=>n.notification_type!=="challenge_received").map(n=>{
