@@ -140,7 +140,7 @@ export default function Admin() {
     const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
     const part = (name: string) => Number(parts.find(item => item.type === name)?.value || 0);
     const day = new Date(Date.UTC(part("year"), part("month") - 1, part("day")));
-    day.setUTCDate(day.getUTCDate() - day.getUTCDay());
+    day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 1) % 7));
     const weekStart = day.toISOString().slice(0, 10);
     const { data, error } = await supabase.from("weekly_second_chances").select("player_id,week_start,reset_at").eq("week_start", weekStart);
     if (error) { setMessage(`Could not load Second Chance records: ${error.message}`); return; }
