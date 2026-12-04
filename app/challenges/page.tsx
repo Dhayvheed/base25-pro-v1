@@ -20,7 +20,7 @@ const tabs=["Overview","Player Challenges","Daily Missions","Weekly Missions","B
 type Tab=typeof tabs[number];
 const localInput=(date:Date)=>{const pad=(n:number)=>String(n).padStart(2,"0");return date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate())+"T"+pad(date.getHours())+":"+pad(date.getMinutes());};
 
-export default function ChallengesPage(){
+export default function MissionsPage(){
  const [playerId,setPlayerId]=useState("");
  const [username,setUsername]=useState("");
  const [players,setPlayers]=useState<PlayerOption[]>([]);
@@ -55,7 +55,7 @@ export default function ChallengesPage(){
  },[]);
 
  const load=useCallback(async()=>{
-  if(!supabase){setMessage("Challenges are unavailable right now.");setLoading(false);return;}
+  if(!supabase){setMessage("Missions are unavailable right now.");setLoading(false);return;}
   const {data:mine,error:mineError}=await supabase.rpc("get_my_base25_player_profile");
   const own=Array.isArray(mine)?mine[0]:mine;
   if(mineError||!own?.id){setPlayerId("");setMessage("Log in with your linked BASE25 player account to see your personal progress.");setLoading(false);return;}
@@ -125,13 +125,13 @@ export default function ChallengesPage(){
  async function respond(id:string,accept:boolean){if(!supabase||busyId)return;setBusyId(id);setMessage("");const {error}=await supabase.rpc("respond_to_player_challenge",{p_challenge_id:id,p_accept:accept});if(error)setMessage(error.message);else setMessage(accept?"Challenge accepted.":"Challenge declined.");await load();setBusyId("");}
  async function cancel(id:string){if(!supabase||busyId)return;setBusyId(id);setMessage("");const {error}=await supabase.rpc("cancel_player_challenge",{p_challenge_id:id});if(error)setMessage(error.message);else setMessage("Challenge cancelled.");await load();setBusyId("");}
 
- if(loading)return <main className="shell"><SiteNavigation/><p style={{padding:24}}>Loading BASE25 Challenges…</p></main>;
+ if(loading)return <main className="shell"><SiteNavigation/><p style={{padding:24}}>Loading BASE25 Missions…</p></main>;
 
  const missionCards=(items:Mission[],empty:string,guest=false)=><div className="mission-grid">{items.length?items.map(m=>{const p=guest?undefined:recordMap.get(`${m.id}:${m.period_key}`);const count=p?.progress_count||0;const pct=Math.min(100,Math.round(count/Math.max(1,m.target_count)*100));const glyph=/win|rack/i.test(m.title)?"◎":/show|play|match/i.test(m.title)?"♜":/hot|streak/i.test(m.title)?"♨":"▦";return <article className="mission-card" key={`${m.id}:${m.period_key||"preview"}`}><div className="mission-icon">{glyph}</div><div className="mission-content"><div className="mission-top"><h3>{m.title}</h3><span className="xp-pill">+{m.xp_reward} XP</span></div><p>{m.description}</p><div className="mission-progress"><div className="progress-track"><i style={{width:(guest?0:pct)+"%"}}/></div><span>{count} / {m.target_count}</span><b className={guest?"guest-status":p?.status==="completed"?"done":""}>{guest?"LOG IN":p?.status==="completed"?"COMPLETED":p?.status==="accepted"?"ACCEPTED":"IN PROGRESS"}</b></div></div></article>; }):<div className="empty">{empty}</div>}</div>;
  const missionPreview=(kind:"daily"|"weekly")=>previewMissions.filter(m=>m.challenge_type===kind).slice(0,2).map(m=>({...m,period_key:"preview",assignment_status:"assigned",assignment_reason:null} as Mission));
 
  return <main className="shell redesign-shell"><SiteNavigation/><section className="challenge-page">
-  <header className="brand-hero"><div className="brand-kicker">CHALLENGES · BILLIARDS</div><h1>Level up your <em>game</em></h1></header>
+  <header className="brand-hero"><div className="brand-kicker">MISSIONS · BILLIARDS</div><h1>Level up your <em>game</em></h1></header>
   {!playerId?<><section className="guest-card"><small>CHALLENGES · BILLIARDS</small><h2>Missions and achievements</h2><p>Earn XP for every official match. Log in to track your progress.</p><Link href="/login" className="login-cta">Player login</Link><span>No login yet? Ask the admin at the base.</span></section>
    <section className="showcase-section"><div className="section-head"><div><small>TODAY · DAILY OBJECTIVES</small><h2>Daily missions</h2></div><button onClick={()=>setTab("Daily Missions")}>View all →</button></div>{missionCards(missionPreview("daily"),"No daily missions are published.",true)}</section>
    <section className="showcase-section"><div className="section-head"><div><small>LONG GAME · WEEKLY OBJECTIVES</small><h2>Weekly missions</h2></div><button onClick={()=>setTab("Weekly Missions")}>View all →</button></div>{missionCards(missionPreview("weekly"),"No weekly missions are published.",true)}</section>
