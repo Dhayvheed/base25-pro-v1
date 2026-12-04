@@ -55,11 +55,8 @@ export default function PublicPlayerProfile() {
   const [matchupReady, setMatchupReady] = useState(false);
   const [matchupFormat, setMatchupFormat] = useState<"One rack" | "Best of 3">("One rack");
   const [matchupCalculated, setMatchupCalculated] = useState(false);
-  const [challengeSending, setChallengeSending] = useState(false);
   const [challengeStatus, setChallengeStatus] = useState<"none" | "pending" | "accepted" | "completed">("none");
   const [challengeId, setChallengeId] = useState<string | null>(null);
-  const [challengeMessage, setChallengeMessage] = useState("");
-  const [challengeError, setChallengeError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -240,50 +237,7 @@ export default function PublicPlayerProfile() {
     return () => { active = false; };
   }, [id]);
 
-  const sendChallenge = async () => {
-    if (!supabase || !player || challengeSending) return;
-    setChallengeSending(true);
-    setChallengeMessage("");
-    setChallengeError(false);
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      setChallengeError(true);
-      setChallengeMessage("Log in with your linked BASE25 player account to send a challenge.");
-      setChallengeSending(false);
-      return;
-    }
-    const { data: ownProfile, error: ownError } = await supabase.rpc("get_my_base25_player_profile");
-    const own = Array.isArray(ownProfile) ? ownProfile[0] : ownProfile;
-    if (ownError || !own?.id) {
-      setChallengeError(true);
-      setChallengeMessage("Your login is not linked to an active BASE25 player profile.");
-      setChallengeSending(false);
-      return;
-    }
-    if (own.id === id) {
-      setChallengeError(true);
-      setChallengeMessage("You cannot challenge yourself.");
-      setChallengeSending(false);
-      return;
-    }
-    if (challengeStatus === "pending" && challengeId) {
-      const { error } = await supabase.rpc("cancel_player_challenge", { p_challenge_id: challengeId });
-      if (error) { setChallengeError(true); setChallengeMessage(error.message || "We couldn't cancel this challenge."); }
-      else { setChallengeStatus("none"); setChallengeId(null); setChallengeMessage("Challenge to " + player.username + " cancelled."); }
-      setChallengeSending(false);
-      return;
-    }
-    const { data: newChallengeId, error } = await supabase.rpc("create_player_challenge", { p_opponent_player_id: id });
-    if (error) {
-      setChallengeError(true);
-      setChallengeMessage(error.message || "We couldn't send this challenge.");
-    } else {
-      setChallengeId(newChallengeId || null);
-      setChallengeStatus("pending");
-      setChallengeMessage("Challenge sent to " + player.username + ". They'll receive a notification on BASE25 PRO.");
-    }
-    setChallengeSending(false);
-  };
+
 
   if (loading) return <main className="shell"><div className="public-loading">Loading player profile…</div></main>;
   if (!player) return <main className="shell redesign-shell"><SiteNavigation /><div className="public-empty"><h1>Player not found</h1><Link href="/players">← All players</Link></div></main>;
@@ -301,7 +255,7 @@ export default function PublicPlayerProfile() {
             <div className="public-identity">
               <div className="public-player-meta"><span>{player.player_code}</span><b>COMPETITIVE</b></div><h1>{player.username} <i className="public-verified">✓</i></h1>{player.designation && player.designation !== "regular" && <span className={`public-designation-tag ${player.designation === "boardman" ? "is-boardman" : "is-ghost"}`}>{player.designation === "boardman" ? "BOARDMAN 💀" : "HOUSE GHOSTS 👻"}</span>}{boardmanSlayerWinCount > 0 && <span className="public-designation-tag is-slayer">BOARDMAN SLAYER ⚔</span>}<p>“Play smart. Clear tables.”</p></div>
           </div>
-          <div className="public-profile-actions"><div className="public-rank-pill"><span>👑</span><b>#{rank || "—"}</b><small>GLOBAL RANK</small></div><button type="button" className={"public-challenge-button" + (challengeStatus === "pending" ? " is-pending" : "")} onClick={sendChallenge} disabled={challengeSending || player.designation === "boardman" || challengeStatus === "accepted" || challengeStatus === "completed"}>{challengeSending ? (challengeStatus === "pending" ? "Cancelling…" : "Sending…") : challengeStatus === "pending" ? "Cancel challenge" : challengeStatus === "accepted" ? "Challenge accepted" : challengeStatus === "completed" ? "Challenge completed" : "⚔ Challenge player"}</button></div>{challengeMessage && <p className={`public-challenge-feedback ${challengeError ? "is-error" : "is-success"}`} role="status">{challengeMessage}</p>}<button type="button" className="public-matchup-toggle" onClick={openMatchup}>▥ &nbsp; Matchup calculator</button>
+          <div className="public-profile-actions"><div className="public-rank-pill"><span>👑</span><b>#{rank || "—"}</b><small>GLOBAL RANK</small></div>{challengeStatus === "accepted" || challengeStatus === "completed" ? <button type="button" className="public-challenge-button" disabled>{challengeStatus === "accepted" ? "Challenge accepted" : "Challenge completed"}</button> : <Link href={challengeStatus === "pending" && challengeId ? "/duel/" + challengeId : "/duel/new?target=" + id} className={"public-challenge-button" + (challengeStatus === "pending" ? " is-pending" : "")}>{challengeStatus === "pending" ? "View challenge" : "⚔ Challenge player"}</Link>}</div><button type="button" className="public-matchup-toggle" onClick={openMatchup}>▥ &nbsp; Matchup calculator</button>
         </header>
 
         {viewer && matchupReady && <section className="public-mutual-card">
@@ -440,7 +394,7 @@ export default function PublicPlayerProfile() {
         .public-profile{width:100%;max-width:780px;margin:22px auto 110px;min-width:0;color:#f3f5ef}
         .public-hero-top{display:grid;grid-template-columns:50px 1fr 50px;align-items:center}.public-back,.public-more{height:48px;width:50px;display:grid;place-items:center;border:1px solid #273b2b;border-radius:14px;background:#09110d;color:#f2f6ef;text-decoration:none;font-size:24px}.public-more{font-size:16px;letter-spacing:2px}.public-page-title{text-align:center;font-size:17px;font-weight:800}.public-view-label{text-align:center;margin-top:14px;color:#9da99a;font-size:12px}.public-hero-main{grid-template-columns:108px minmax(0,1fr);margin:22px 0 18px}.public-identity h1{font-size:clamp(25px,5vw,34px)}.public-identity p{font-style:italic}.public-verified{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#c5f36a;color:#0b150d;font-style:normal;font-size:13px;vertical-align:middle}.public-profile-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1;margin-top:8px}
         .public-rank-pill{display:flex;align-items:center;gap:9px;padding:11px 13px;border:1px solid #354a32;border-radius:13px;background:#0b150e}.public-rank-pill span{font-size:19px;color:#e8cb36}.public-rank-pill b{font:900 18px monospace;color:#e8cb36}.public-rank-pill small{font:700 8px monospace;letter-spacing:.1em;color:#8f9c88}
-        .public-challenge-button{border:1px solid #b9f52d;border-radius:13px;background:#c5f36a;color:#10180d;font-weight:900;font-size:13px;cursor:pointer;min-width:0}.public-challenge-button:disabled{opacity:.55;cursor:not-allowed}.public-challenge-feedback{margin:9px 0 0;font-size:12px;line-height:1.45}.public-challenge-feedback.is-success{color:#c5f36a}.public-challenge-feedback.is-error{color:#ffb2a8}
+        .public-challenge-button{display:grid;place-items:center;text-align:center;text-decoration:none;border:1px solid #b9f52d;border-radius:13px;background:#c5f36a;color:#10180d;font-weight:900;font-size:13px;cursor:pointer;min-width:0}.public-challenge-button:disabled{opacity:.55;cursor:not-allowed}.public-challenge-feedback{margin:9px 0 0;font-size:12px;line-height:1.45}.public-challenge-feedback.is-success{color:#c5f36a}.public-challenge-feedback.is-error{color:#ffb2a8}
         .public-matchup-toggle{position:relative;z-index:1;width:100%;margin-top:10px;padding:14px;border:1px solid #b9f52d;border-radius:13px;background:#c5f36a;color:#10180d;font-weight:900;font-size:14px;cursor:pointer}
         .public-challenge-toggle{position:relative;z-index:1;display:grid;place-items:center;width:100%;margin-top:9px;padding:13px;border:1px solid #8caa54;border-radius:13px;background:#0b150e;color:#c5f36a;font-weight:900;font-size:13px;text-decoration:none}
         .public-matchup-card{margin:14px 0;padding:17px;border:1px solid #355b3b;border-radius:16px;background:#0d1b12}.public-login-prompt{display:grid;gap:7px}.public-login-prompt strong{color:#c5f36a}.public-login-prompt p{margin:0;color:#aab7a4;font-size:12px}.public-login-prompt a{color:#c5f36a;font-weight:800;text-decoration:none;font-size:12px}.public-gap{color:#e9c84b}
