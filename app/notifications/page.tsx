@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import SiteNavigation from "@/components/SiteNavigation";
+import PushNotificationSettings from "@/components/PushNotificationSettings";
 
 type Notice = { id:string; notification_type:string; title:string; body:string; href:string; created_at:string; read_at:string|null };
 type IncomingChallenge = { id:string; challenger_player_id:string; challenged_player_id:string; status:string; created_at:string; expires_at:string; scheduled_at:string|null; wager_amount:number|null; message:string|null; challenger_username:string|null };
@@ -82,6 +83,7 @@ export default function NotificationsPage() {
         <h1>Notifications</h1>
         {unreadCount>0&&<button className="mark-all" onClick={()=>void markAllRead()}>Mark all read</button>}
       </header>
+      <PushNotificationSettings />
       <div className="notifications-tabs" role="tablist" aria-label="Notification categories">
         <button role="tab" aria-selected={filter==="all"} className={filter==="all"?"active":""} onClick={()=>setFilter("all")}>All</button>
         <button role="tab" aria-selected={filter==="challenges"} className={filter==="challenges"?"active":""} onClick={()=>setFilter("challenges")}>Challenges <span>{challengeBadgeCount}</span></button>
