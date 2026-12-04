@@ -142,7 +142,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
           <Link className={isCompetitionPage ? "active" : ""} href="/competition">Competition⌄</Link>
           <div className="site-desktop-dropdown">{competitionLinks.map(item => <Link key={item.href} href={item.href}>{item.label}</Link>)}</div>
         </div>
-        <Link className={isChallengesPage ? "active" : ""} href="/challenges">Challenges</Link>
+        <Link className={isChallengesPage ? "active" : ""} href="/challenges">Missions</Link>
         <Link className={pathname === "/predictions" ? "active" : ""} href="/predictions">Predictions</Link>
         <Link className={pathname === "/how-it-works" ? "active" : ""} href="/how-it-works">How It Works</Link>
       </nav>
@@ -215,7 +215,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
             <Link className={pathname === "/hall-of-fame" ? "active" : ""} href="/hall-of-fame" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="crown" /></span>Hall of Fame</Link>
           </div>}
           <Link className={pathname === "/notifications" ? "active" : ""} href="/notifications" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="help" /></span>Notifications</Link>
-          <Link className={isChallengesPage ? "active" : ""} href="/challenges" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="challenges" /></span>Challenges</Link>
+          <Link className={isChallengesPage ? "active" : ""} href="/challenges" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="challenges" /></span>Missions</Link>
           <Link className={pathname.startsWith("/matchup-calculator") ? "active" : ""} href="/matchup-calculator" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="target" /></span>Matchup Calculator</Link>
           {isStaff && <Link className={pathname === "/predictions" ? "active" : ""} href="/predictions" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><span><MenuIcon name="target" /></span>Predictions League</Link>}
         </nav>
@@ -239,7 +239,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
       ) : (
         <Link className={pathname === "/predictions" ? "active" : ""} href="/predictions" aria-current={pathname === "/predictions" ? "page" : undefined}><MenuIcon name="target" /><span>Predictions</span></Link>
       )}
-      <Link className={isChallengesPage ? "active" : ""} href="/challenges" aria-current={isChallengesPage ? "page" : undefined}><MenuIcon name="challenges" /><span>Challenges</span></Link>
+      <Link className={isChallengesPage ? "active" : ""} href="/challenges" aria-current={isChallengesPage ? "page" : undefined}><MenuIcon name="challenges" /><span>Missions</span></Link>
       {signedIn ? (
         <Link className={isOwnProfile ? "active" : ""} href="/account" aria-current={isOwnProfile ? "page" : undefined}>
           {playerSummary?.photo_url ? <span className="site-mobile-me-avatar"><img src={playerSummary.photo_url} alt="" /></span> : <MenuIcon name="user" />}
