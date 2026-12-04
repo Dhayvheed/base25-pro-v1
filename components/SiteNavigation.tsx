@@ -45,6 +45,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
   const [staffRole, setStaffRole] = useState<string | null>(null);
   const [accountName, setAccountName] = useState("");
   const [playerSummary, setPlayerSummary] = useState<any>(null);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => { onHomeAccountChange?.({ signedIn, authReady, profile: playerSummary, accountName }); }, [signedIn, authReady, playerSummary, accountName, onHomeAccountChange]);
@@ -105,6 +106,35 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, []);
 
+  useEffect(() => {
+    const playerId = playerSummary?.id;
+    if (!supabase || !playerId) {
+      setUnreadNotificationCount(0);
+      return;
+    }
+    let active = true;
+    const refreshUnread = async () => {
+      const { count, error } = await supabase!.from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("recipient_player_id", playerId)
+        .is("read_at", null);
+      if (active && !error) setUnreadNotificationCount(count || 0);
+    };
+    void refreshUnread();
+    const channel = supabase.channel("base25-notifications-" + playerId)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "notifications",
+        filter: "recipient_player_id=eq." + playerId
+      }, () => { void refreshUnread(); })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase!.removeChannel(channel);
+    };
+  }, [pathname, playerSummary?.id]);
+
   const handleSignOut = async () => {
     if (!supabase || signingOut) return;
     setSigningOut(true);
@@ -147,7 +177,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
         <Link className={pathname === "/how-it-works" ? "active" : ""} href="/how-it-works">How It Works</Link>
       </nav>
       <div className="site-header-actions">
-        <Link className="site-admin-link site-notifications-link" href="/notifications" aria-label="Notifications" title="Notifications"><span aria-hidden="true">🔔</span><span>Notifications</span></Link>
+        <Link className="site-admin-link site-notifications-link" href="/notifications" aria-label={unreadNotificationCount ? `Notifications, ${unreadNotificationCount} unread` : "Notifications"} title="Notifications" style={{position:"relative"}}><span aria-hidden="true">🔔</span><span>Notifications</span>{unreadNotificationCount>0&&<span aria-hidden="true" style={{position:"absolute",top:"-6px",right:"-7px",minWidth:"18px",height:"18px",borderRadius:"9px",background:"#c5f36a",color:"#11170b",fontSize:"10px",fontWeight:800,display:"grid",placeItems:"center",padding:"0 4px"}}>{unreadNotificationCount>99?"99+":unreadNotificationCount}</span>}</Link>
         {authReady && (signedIn
           ? <><Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></>
           : <Link className="site-admin-link" href="/login">Player login</Link>)}
