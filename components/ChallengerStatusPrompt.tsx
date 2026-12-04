@@ -68,7 +68,8 @@ export default function ChallengerStatusPrompt(){
  }
 
  if(!notice)return null;
- const accepted=notice.notification_type==="challenge_accepted";\n const cancelled=notice.notification_type==="challenge_cancelled";
+ const accepted=notice.notification_type==="challenge_accepted";
+ const cancelled=notice.notification_type==="challenge_cancelled";
  const expired=notice.notification_type==="challenge_expired";
  const status=accepted?"ACCEPTED":cancelled?"CANCELLED":expired?"EXPIRED":"DECLINED";
  const symbol=accepted?"✓":"×";
