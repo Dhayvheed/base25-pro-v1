@@ -101,7 +101,10 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION private.create_player_challenge_notifications() FROM public, anon, authenticated;
-\n\n-- Allow the challenger to cancel a pending or accepted challenge.\nCREATE OR REPLACE FUNCTION public.cancel_player_challenge(p_challenge_id uuid)
+
+
+-- Allow the challenger to cancel a pending or accepted challenge.
+CREATE OR REPLACE FUNCTION public.cancel_player_challenge(p_challenge_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -121,4 +124,4 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.cancel_player_challenge(uuid) FROM public, anon;
-GRANT EXECUTE ON FUNCTION public.cancel_player_challenge(uuid) TO authenticated;\n
+GRANT EXECUTE ON FUNCTION public.cancel_player_challenge(uuid) TO authenticated;
