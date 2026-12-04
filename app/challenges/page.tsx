@@ -50,7 +50,7 @@ export default function MissionsPage(){
   const defaultTime=new Date(Date.now()+2*60*60*1000);defaultTime.setMinutes(Math.ceil(defaultTime.getMinutes()/15)*15,0,0);setScheduledAt(localInput(defaultTime));
   const target=params.get("target");
   const requestedTab=params.get("tab");
-  if(requestedTab==="Player Challenges")setTab("Player Challenges");
+  if(requestedTab && (tabs as readonly string[]).includes(requestedTab))setTab(requestedTab as Tab);
   if(target)setSelected(target);
  },[]);
 
