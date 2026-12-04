@@ -1099,6 +1099,7 @@
 .home-v2-pot-meta span{color:#b4beb8;font-size:12px}
 .home-v2-pot p{font-size:13px;line-height:1.55;color:#b4beb8}
 .home-v2-pot>a{display:inline-flex;min-height:44px;align-items:center;color:#c8f169;font-weight:750;font-size:13px}
+.home-standing-card{margin:15px 0 0;border:1px solid #2b4434;border-radius:22px;background:radial-gradient(ellipse at 80% 0%,#183321 0%,#101a13 42%,#0b120e 100%);overflow:hidden;color:#f1f5ed}.home-standing-card details{padding:20px 18px 18px}.home-standing-card summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;color:#a9b8aa;font:800 11px monospace;letter-spacing:.22em}.home-standing-card summary::-webkit-details-marker{display:none}.home-standing-card summary i{width:14px;height:14px;border-top:3px solid #c5f36a;border-left:3px solid #c5f36a;transform:rotate(45deg);margin:7px 3px 0}.home-standing-card details:not([open]) summary i{transform:rotate(225deg);margin-top:-7px}.home-standing-body{padding-top:22px}.home-standing-hero{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:13px;align-items:center}.home-standing-rank{height:102px;border:1px solid #294535;border-radius:25px;background:#0a130e;display:grid;align-content:center;justify-items:center}.home-standing-rank strong{font-size:44px;font-weight:900;line-height:1}.home-standing-rank small{margin-top:10px;color:#95a69a;font:700 10px monospace;letter-spacing:.14em}.home-standing-player{min-width:0}.home-standing-player h2{font-size:25px;line-height:1.1;margin:0 0 12px;overflow-wrap:anywhere}.home-standing-movement{display:inline-block;padding:8px 11px;border:1px solid #326448;border-radius:30px;background:#10291b;color:#7ce6a6;font:800 10px monospace;letter-spacing:.03em}.home-standing-rating{text-align:right;display:grid;gap:5px;min-width:100px}.home-standing-rating strong{font-size:31px;font-weight:900;line-height:1;color:#c5f36a;font-variant-numeric:tabular-nums}.home-standing-rating small{font:700 9px monospace;letter-spacing:.13em;color:#a4b1a5}.home-standing-rating span{font:11px monospace;color:#9ba99d;white-space:nowrap}.home-standing-neighbors{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}.home-standing-neighbor{min-width:0;min-height:136px;padding:16px 14px;border:1px solid #263c2e;border-radius:22px;background:#09120d;display:flex;flex-direction:column;justify-content:center}.home-standing-neighbor>small{font:800 10px monospace;letter-spacing:.14em;color:#c5f36a;margin-bottom:16px}.home-standing-neighbor>div:not(.home-standing-empty){display:flex;align-items:center;gap:10px;min-width:0}.home-standing-neighbor .home-v2-avatar{width:42px;height:42px;border:2px solid #345b43;border-radius:50%;flex:0 0 42px}.home-standing-neighbor strong{font-size:16px;overflow-wrap:anywhere}.home-standing-neighbor p{margin:11px 0 0;color:#9eaca0;font-size:11px;line-height:1.35}.home-standing-empty{color:#9eaca0;font-size:12px;line-height:1.4}.home-standing-bottom{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #2b4434}.home-standing-cut{min-height:128px;padding:14px;border:1px solid #263c2e;border-radius:22px;background:#09120d;display:flex;flex-direction:column;justify-content:center;gap:8px}.home-standing-cut small{color:#9eaca0;font:700 9px monospace;letter-spacing:.08em}.home-standing-cut strong{font-size:16px;line-height:1.3}.home-standing-cut span{font-size:11px;line-height:1.4;color:#a5b2a6}.home-standing-challenge{min-height:110px;align-self:center;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border:1px solid #294535;border-radius:22px;background:#0b160f;color:#c5f36a;text-decoration:none;font-size:15px;font-weight:850;line-height:1.3;text-align:center}.home-standing-challenge b{font-size:25px;flex:0 0 auto}
 .home-personal-card{margin:14px 0 0;padding:18px;border:1px solid #2b3a31;border-radius:20px;background:linear-gradient(140deg,#12281a,#101512)}
 .home-personal-card h2{margin:8px 0;font-size:24px}
 .home-personal-card p,.home-personal-card small{color:#b4beb8;font-size:13px;line-height:1.5}
@@ -1127,6 +1128,7 @@
 .home-bottom-nav a span{font-size:9px;white-space:nowrap}
 .home-bottom-nav a.active{color:#c8f169}
 @media(prefers-reduced-motion:reduce){.home-v2-live i{animation:none}}
+@media(max-width:430px){.home-standing-card details{padding:17px 13px 14px}.home-standing-hero{grid-template-columns:66px minmax(0,1fr);gap:10px}.home-standing-rank{height:88px;border-radius:20px}.home-standing-rank strong{font-size:37px}.home-standing-player h2{font-size:22px}.home-standing-movement{font-size:8px;padding:7px 8px}.home-standing-rating{grid-column:1/-1;grid-template-columns:auto auto;align-items:baseline;text-align:left;justify-content:start;gap:5px 9px;margin-top:3px}.home-standing-rating strong{font-size:28px}.home-standing-rating small{align-self:center}.home-standing-rating span{grid-column:1/-1}.home-standing-neighbors{gap:8px;margin-top:14px}.home-standing-neighbor{padding:12px 9px;min-height:126px;border-radius:18px}.home-standing-neighbor>small{font-size:9px;margin-bottom:12px}.home-standing-neighbor .home-v2-avatar{width:34px;height:34px;flex-basis:34px}.home-standing-neighbor strong{font-size:13px}.home-standing-neighbor p{font-size:10px}.home-standing-bottom{gap:8px;margin-top:12px;padding-top:12px}.home-standing-cut{padding:11px;min-height:112px;border-radius:18px}.home-standing-cut strong{font-size:13px}.home-standing-cut span{font-size:10px}.home-standing-challenge{min-height:100px;border-radius:18px;padding:10px;font-size:13px}}
 @media(max-width:420px){.home-v2-hero{min-height:285px;padding:34px 14px 22px}.home-v2-hero-copy{max-width:73%}.home-v2-hero h1{font-size:44px}.home-v2-actions{gap:7px}.home-v2-primary,.home-v2-secondary{padding:0 10px;font-size:11px}.home-v2-ball-art{width:39%;right:-5%;top:50%}.home-v2-pot-amount{font-size:38px}.home-v2-weekly .home-v2-columns,.home-v2-weekly .home-v2-player-row{grid-template-columns:24px minmax(0,1fr) 44px 42px;gap:7px}}
 
 
@@ -1424,3 +1426,47 @@
 .home-simple .home-v2-champion-sun>span{display:none!important;}
 
 .home-simple .home-simple-tags .second-chance-tag,.home-v2-designation-tag.is-second-chance{border:1px solid #c8f169;background:rgba(200,241,105,.12);color:#d9ff91;font-style:normal;font-weight:800;}
+
+/* Compact, intentional collapsed state for the weekly standing card */
+.home-standing-card summary{display:block}
+.home-standing-summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.home-standing-summary-head>span{min-width:0}
+.home-standing-collapsed{display:none}
+.home-standing-card details:not([open]) .home-standing-collapsed{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:15px;padding-top:13px;border-top:1px solid #263c2e}
+.home-standing-collapsed-rank{width:42px;height:42px;display:grid;place-items:center;border:1px solid #294535;border-radius:14px;background:#0a130e;color:#f1f5ed;font-size:22px;font-weight:900;line-height:1}
+.home-standing-collapsed>strong{min-width:0;overflow-wrap:anywhere;color:#f1f5ed;font-size:16px;font-weight:850;line-height:1.2}
+.home-standing-collapsed-rating{color:#c5f36a;font-size:18px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.home-standing-collapsed-rating small{display:block;margin-top:3px;color:#9eaca0;font:700 8px monospace;letter-spacing:.12em;text-align:right}
+@media(max-width:430px){.home-standing-card details:not([open]) .home-standing-collapsed{grid-template-columns:36px minmax(0,1fr) auto;gap:8px;margin-top:12px;padding-top:11px}.home-standing-collapsed-rank{width:36px;height:36px;border-radius:12px;font-size:19px}.home-standing-collapsed>strong{font-size:14px}.home-standing-collapsed-rating{font-size:16px}.home-standing-card summary{font-size:10px}}
+
+/* Reference compact standing card: full mini-card remains visible when collapsed */
+.home-standing-card details:not([open]){padding:14px 14px 13px}
+.home-standing-card details:not([open])>summary{display:block;letter-spacing:normal;font:inherit;color:inherit}
+.home-standing-card details:not([open]) .home-standing-summary-head{font:800 10px monospace;letter-spacing:.18em;color:#a9b8aa}
+.home-standing-card details:not([open]) .home-standing-summary-head i{width:11px;height:11px;border-width:2px;margin:5px 2px 0}
+.home-standing-compact{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:12px}
+.home-standing-compact-top{display:grid;grid-template-columns:55px minmax(0,1fr);align-items:center;gap:10px;min-width:0}
+.home-standing-compact-rank{height:62px;border:1px solid #294535;border-radius:17px;background:#0a130e;display:grid;align-content:center;justify-items:center}
+.home-standing-compact-rank strong{font-size:30px;line-height:1;font-weight:900;color:#f1f5ed}
+.home-standing-compact-rank small{margin-top:5px;color:#95a69a;font:700 8px monospace;letter-spacing:.12em}
+.home-standing-compact-player{display:grid;gap:7px;min-width:0}
+.home-standing-compact-player>strong{font-size:17px;line-height:1.1;overflow-wrap:anywhere;color:#f1f5ed}
+.home-standing-compact-movement{display:inline-flex;justify-self:start;max-width:100%;padding:5px 8px;border:1px solid #326448;border-radius:22px;background:#10291b;color:#7ce6a6;font:800 9px monospace;line-height:1.2;overflow-wrap:anywhere}
+.home-standing-compact-rating{display:grid;gap:3px;text-align:right;align-content:center;min-width:84px}
+.home-standing-compact-rating>strong{font-size:27px;line-height:1;font-weight:900;color:#c5f36a;font-variant-numeric:tabular-nums}
+.home-standing-compact-rating>small{font:700 8px monospace;letter-spacing:.1em;color:#a4b1a5}
+.home-standing-compact-rating>span{font:10px monospace;color:#9ba99d;white-space:nowrap}
+.home-standing-compact-neighbors{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+.home-standing-compact-neighbor{display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0;min-height:72px;padding:10px 11px;border:1px solid #263c2e;border-radius:17px;background:#09120d}
+.home-standing-compact-neighbor>small{font:800 9px monospace;letter-spacing:.12em;color:#c5f36a}
+.home-standing-compact-person{display:flex;align-items:center;gap:7px;min-width:0}
+.home-standing-compact-person .home-v2-avatar{width:29px;height:29px;flex:0 0 29px;border:1.5px solid #345b43;border-radius:50%}
+.home-standing-compact-person>strong{font-size:13px;line-height:1.15;overflow-wrap:anywhere;color:#f1f5ed}
+.home-standing-compact-gap{font-size:10px;line-height:1.25;color:#9eaca0;overflow-wrap:anywhere}
+.home-standing-compact-leader{font-size:12px;line-height:1.3;color:#d3dba8}
+@media(max-width:430px){.home-standing-card details:not([open]){padding:13px 12px 12px}.home-standing-compact{grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:10px}.home-standing-compact-top{grid-template-columns:48px minmax(0,1fr);gap:8px}.home-standing-compact-rank{height:58px;border-radius:15px}.home-standing-compact-rank strong{font-size:27px}.home-standing-compact-player>strong{font-size:15px}.home-standing-compact-movement{font-size:8px;padding:5px 6px}.home-standing-compact-rating{min-width:74px}.home-standing-compact-rating>strong{font-size:24px}.home-standing-compact-rating>small{font-size:7px}.home-standing-compact-rating>span{font-size:9px}.home-standing-compact-neighbors{gap:7px;margin-top:9px}.home-standing-compact-neighbor{min-height:69px;padding:9px 8px;border-radius:15px;gap:6px}.home-standing-compact-neighbor>small{font-size:8px}.home-standing-compact-person{gap:6px}.home-standing-compact-person .home-v2-avatar{width:26px;height:26px;flex-basis:26px}.home-standing-compact-person>strong{font-size:12px}.home-standing-compact-gap{font-size:9px}}
+
+/* Collapsed standing card: keep player/rating on row one and neighbors below across full width */
+.home-standing-card details:not([open]) .home-standing-compact{grid-template-columns:minmax(0,1fr) auto;}
+.home-standing-card details:not([open]) .home-standing-compact-top{min-width:0;}
+.home-standing-card details:not([open]) .home-standing-compact-neighbors{grid-column:1/-1;width:100%;min-width:0;}
