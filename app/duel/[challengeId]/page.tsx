@@ -48,8 +48,8 @@ export default function ChallengeSentPage(){
  },[account.authReady,account.signedIn,account.profile?.id,challengeId]);
  const isChallenger=!!challenge&&account.profile?.id===challenge.challenger_player_id;
  const isChallenged=!!challenge&&account.profile?.id===challenge.challenged_player_id;
- const canCancel=!!challenge&&(challenge.status==="accepted"?(isChallenger||isChallenged):(isChallenger&&challenge.status==="pending"&&remaining>0));
  const remaining=challenge?new Date(challenge.expires_at).getTime()-now:0;
+ const canCancel=!!challenge&&(challenge.status==="accepted"?(isChallenger||isChallenged):(isChallenger&&challenge.status==="pending"&&remaining>0));
  const effectiveStatus=challenge?.status==="pending"&&remaining<=0?"expired":challenge?.status;
  const statusLabel=useMemo(()=>({pending:"PENDING",accepted:"ACCEPTED",declined:"DECLINED",expired:"EXPIRED",cancelled:"CANCELLED",completed:"COMPLETED"} as Record<string,string>)[effectiveStatus||"pending"]||"PENDING",[effectiveStatus]);
  const cancel=async()=>{
