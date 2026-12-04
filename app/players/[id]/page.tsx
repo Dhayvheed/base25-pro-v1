@@ -225,7 +225,7 @@ export default function PublicPlayerProfile() {
       const { data } = await supabase.from("player_challenges")
         .select("id,status,expires_at")
         .or("and(challenger_player_id.eq." + own.id + ",challenged_player_id.eq." + id + "),and(challenger_player_id.eq." + id + ",challenged_player_id.eq." + own.id + ")")
-        .in("status", ["pending", "accepted", "completed"])
+        .in("status", ["pending", "accepted"])
         .order("created_at", { ascending: false }).limit(1);
       if (!active) return;
       const current = data?.[0];
