@@ -51,7 +51,7 @@ export default function ChallengeSentPage(){
  const effectiveStatus=challenge?.status==="pending"&&remaining<=0?"expired":challenge?.status;
  const statusLabel=useMemo(()=>({pending:"PENDING",accepted:"ACCEPTED",declined:"DECLINED",expired:"EXPIRED",cancelled:"CANCELLED",completed:"COMPLETED"} as Record<string,string>)[effectiveStatus||"pending"]||"PENDING",[effectiveStatus]);
  const cancel=async()=>{
-  if(!supabase||!challenge||challenge.status!=="pending")return;
+  if(!supabase||!challenge||!(challenge.status==="pending"||challenge.status==="accepted"))return;
   setCancelling(true);setCancelError("");
   const {error:rpcError}=await supabase.rpc("cancel_player_challenge",{p_challenge_id:challenge.id});
   if(rpcError){setCancelError(rpcError.message||"Couldn't cancel this challenge.");setCancelling(false);return;}
@@ -59,7 +59,7 @@ export default function ChallengeSentPage(){
  };
  const name=opponent?.username||"your opponent";
  return <main className="sent-page"><SiteNavigation onHomeAccountChange={setAccount}/><div className="sent-wrap">
-  <header className="sent-top"><Link href="/challenges" aria-label="Back to challenges">←</Link><strong>Challenge sent</strong><span className={"sent-badge "+(effectiveStatus!=="pending"?"final":"")}>{statusLabel}</span></header>
+  <header className="sent-top"><Link href="/challenges" aria-label="Back to challenges">←</Link><strong>Player challenge details</strong><span className={"sent-badge "+(effectiveStatus!=="pending"?"final":"")}>{statusLabel}</span></header>
   {loading?<div className="sent-loading">Loading challenge…</div>:error?<section className="sent-panel sent-error">{error}<Link href="/">Back to home</Link></section>:challenge&&<>
    <section className="sent-hero"><div className="sent-kicker">{effectiveStatus==="pending"?"WAITING FOR "+name.toUpperCase():"CHALLENGE "+statusLabel}</div><h1>{effectiveStatus==="pending"?"Challenge ":"Challenge "}<span>{effectiveStatus==="pending"?"sent":statusLabel.toLowerCase()}</span></h1><p>{effectiveStatus==="pending"?name+" has been notified. Check back by the time below.":effectiveStatus==="accepted"?"Your challenge was accepted. See you at the table.":effectiveStatus==="declined"?"Your opponent declined this challenge.":"This challenge is no longer awaiting a reply."}</p>
     {effectiveStatus==="pending"?<div className="sent-clock"><strong>{countdown(remaining)}</strong><small>LEFT TO REPLY</small></div>:<div className="sent-status-pill">{statusLabel}</div>}
@@ -68,7 +68,7 @@ export default function ChallengeSentPage(){
    <section className="sent-panel"><label>THE MATCH</label><div className="sent-versus"><div><span className="sent-ball">{(challenger?.username||"S").charAt(0).toUpperCase()}</span><strong>{challenger?.username||"You"}</strong></div><b>×</b><div><strong>{opponent?.username||"Opponent"}</strong><span className="sent-ball opponent-ball">{(opponent?.username||"O").charAt(0).toUpperCase()}</span></div></div><div className="sent-match-time"><span>▣</span><div><strong>{challenge.scheduled_at?dateTime(challenge.scheduled_at):"Match time not set"}</strong><p>At the base · official match recorded by an admin</p></div></div>{challenge.wager_amount&&<div className="sent-wager">WAGER · ₦{Number(challenge.wager_amount).toLocaleString("en-NG")} <small>Both players must agree</small></div>}{challenge.message&&<p className="sent-message">“{challenge.message}”</p>}</section>
    <section className="sent-panel sent-timeline"><label>STATUS</label><div className="sent-step"><span className="done">✓</span><div><strong>Challenge sent</strong><p>{dateTime(challenge.created_at)}</p></div></div><div className="sent-step"><span className="done">✓</span><div><strong>{name} notified</strong><p>Pop-up and bell alert delivered</p></div></div><div className="sent-step"><span className={effectiveStatus==="pending"?"current":"done"}>{effectiveStatus==="pending"?"3":"✓"}</span><div><strong>{effectiveStatus==="pending"?"Waiting for "+name+" to reply":statusLabel[0]+statusLabel.slice(1).toLowerCase()}</strong><p>{effectiveStatus==="pending"?"Closes "+dateTime(challenge.expires_at):challenge.responded_at?dateTime(challenge.responded_at):"Reply deadline passed"}</p></div></div><div className="sent-step"><span className={effectiveStatus==="pending"?"future":"done"}>{effectiveStatus==="pending"?"4":"✓"}</span><div><strong>You'll see the answer here</strong><p>With a pop-up and a bell alert</p></div></div></section>
    <Link className="sent-home" href="/">Back to Home</Link>
-   {isChallenger&&challenge.status==="pending"&&remaining>0&&<button className="sent-cancel" type="button" onClick={cancel} disabled={cancelling}>{cancelling?"Cancelling…":"Cancel this challenge"}</button>}
+   {isChallenger&&(challenge.status==="accepted"||(challenge.status==="pending"&&remaining>0))&&<button className="sent-cancel" type="button" onClick={cancel} disabled={cancelling}>{cancelling?"Cancelling…":challenge.status==="accepted"?"Cancel accepted challenge":"Cancel this challenge"}</button>}{effectiveStatus==="cancelled"&&<p className="sent-cancel-error" role="status">This challenge was cancelled. The other player has been notified.</p>}
    {cancelError&&<p className="sent-cancel-error" role="alert">{cancelError}</p>}
   </>}
  </div><style jsx>{`
