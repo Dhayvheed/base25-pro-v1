@@ -89,6 +89,7 @@ export default function NotificationsPage() {
       <div className="notifications-tabs" role="tablist" aria-label="Notification categories">
         <button role="tab" aria-selected={filter==="all"} className={filter==="all"?"active":""} onClick={()=>setFilter("all")}>All</button>
         <button role="tab" aria-selected={filter==="challenges"} className={filter==="challenges"?"active":""} onClick={()=>setFilter("challenges")}>Challenges <span>{challengeBadgeCount}</span></button>
+        <button role="tab" aria-selected={filter==="missions"} className={filter==="missions"?"active":""} onClick={()=>setFilter("missions")}>Missions <span>{missionBadgeCount}</span></button>
         <button role="tab" aria-selected={filter==="results"} className={filter==="results"?"active":""} onClick={()=>setFilter("results")}>Results</button>
       </div>
       {loading?<div className="notifications-empty">Loading notifications…</div>:<>
@@ -113,7 +114,7 @@ export default function NotificationsPage() {
         </section>}
         {filter!=="results"&&incoming.length===0&&filter==="challenges"&&<div className="notifications-empty">No challenges need your reply right now.</div>}
         {(filter==="all"||filter==="results"||filter==="challenges")&&<section className="earlier-section">
-          <div className="section-label">{filter==="results"?"RESULTS":"EARLIER"}</div>
+          <div className="section-label">{filter==="results"?"RESULTS":filter==="missions"?"MISSION ACTIVITY":"EARLIER"}</div>
           {visible.filter(n=>n.notification_type!=="challenge_received").length===0?<div className="notifications-empty"><h2>You're all caught up</h2><p>Challenge updates and match results will appear here.</p></div>
           :<div className="notifications-list">{visible.filter(n=>n.notification_type!=="challenge_received").map(n=>{
             const notificationText=(n.notification_type+" "+n.title+" "+n.body).toLowerCase();
