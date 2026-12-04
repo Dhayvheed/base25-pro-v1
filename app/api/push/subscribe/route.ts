@@ -6,8 +6,9 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   const auth = await getAuthenticatedPlayer(request);
   if ("error" in auth) {
-    const status = auth.error === "Unauthorized" ? 401 : auth.error.includes("missing") ? 503 : 403;
-    return NextResponse.json({ error: auth.error }, { status });
+    const authError = auth.error || "Authentication failed";
+    const status = authError === "Unauthorized" ? 401 : authError.includes("missing") ? 503 : 403;
+    return NextResponse.json({ error: authError }, { status });
   }
 
   let subscription: { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
