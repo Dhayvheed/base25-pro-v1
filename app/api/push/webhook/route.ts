@@ -22,10 +22,10 @@ export async function POST(request: Request) {
 
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject = process.env.VAPID_SUBJECT || "mailto:admin@base25.pro";
+  const subject = process.env.VAPID_SUBJECT;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!publicKey || !privateKey || !supabaseUrl || !serviceRoleKey) {
+  if (!publicKey || !privateKey || !subject || !supabaseUrl || !serviceRoleKey) {
     return NextResponse.json({ error: "Push service is not configured" }, { status: 503 });
   }
 
