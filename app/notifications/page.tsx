@@ -18,7 +18,7 @@ export default function NotificationsPage() {
   const [incoming,setIncoming] = useState<IncomingChallenge[]>([]);
   const [loading,setLoading] = useState(true);
   const [message,setMessage] = useState("");
-  const [filter,setFilter] = useState<"all"|"challenges"|"results">("all");
+  const [filter,setFilter] = useState<"all"|"challenges"|"missions"|"results">("all");
   const [busyId,setBusyId] = useState("");
   const [clock,setClock] = useState(()=>Date.now());
 
@@ -71,10 +71,12 @@ export default function NotificationsPage() {
   }
 
   const challengeNotices=useMemo(()=>rows.filter(n=>n.notification_type.toLowerCase().includes("challenge")), [rows]);
-  const resultNotices=useMemo(()=>rows.filter(n=>!n.notification_type.toLowerCase().includes("challenge")), [rows]);
-  const visible=filter==="challenges"?challengeNotices:filter==="results"?resultNotices:rows;
+  const missionNotices=useMemo(()=>rows.filter(n=>n.notification_type.toLowerCase().includes("mission")), [rows]);
+  const resultNotices=useMemo(()=>rows.filter(n=>/result|match|record|king.?s.?pot|prediction/i.test(n.notification_type)), [rows]);
+  const visible=filter==="challenges"?challengeNotices:filter==="missions"?missionNotices:filter==="results"?resultNotices:rows;
   const unreadCount=rows.filter(n=>!n.read_at).length;
   const challengeBadgeCount=incoming.length+challengeNotices.filter(n=>!n.read_at&&n.notification_type!=="challenge_received").length;
+  const missionBadgeCount=missionNotices.filter(n=>!n.read_at).length;
 
   return <main className="shell redesign-shell"><SiteNavigation/>
     <section className="notifications-page">
