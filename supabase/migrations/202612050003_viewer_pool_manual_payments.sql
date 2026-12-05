@@ -424,9 +424,11 @@ begin
     v_pay := floor(v_row.amount_kobo::numeric*v_net/v_winning_total)::bigint;
     v_paid := v_paid+v_pay;
     update public.viewer_pool_stakes set status='won',payout_kobo=v_pay,settled_at=now() where id=v_row.id;
-    insert into public.viewer_pool_payouts(pool_id,stake_id,user_id,payout_type,amount_kobo)
-    values(p_pool_id,v_row.id,v_row.user_id,'winnings',v_pay)
-    on conflict(stake_id,payout_type) do nothing;
+    if v_pay>0 then
+      insert into public.viewer_pool_payouts(pool_id,stake_id,user_id,payout_type,amount_kobo)
+      values(p_pool_id,v_row.id,v_row.user_id,'winnings',v_pay)
+      on conflict(stake_id,payout_type) do nothing;
+    end if;
     v_winners:=v_winners+1;
   end loop;
 
