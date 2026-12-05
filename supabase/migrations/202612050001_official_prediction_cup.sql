@@ -42,6 +42,7 @@ create table if not exists public.prediction_cup_questions (
   question_type text not null check (question_type in ('winner','score')),
   title text not null,
   points integer not null check (points between 1 and 100),
+  sort_order integer not null default 0,
   options jsonb not null check (jsonb_typeof(options)='array' and jsonb_array_length(options)>=2),
   correct_option_key text,
   status text not null default 'open' check (status in ('open','settled','voided')),
@@ -189,7 +190,7 @@ returns jsonb language sql security definer set search_path=public,pg_temp as $$
   select coalesce((select jsonb_build_object('id',c.id,'title',c.title,'event_date',c.event_date,'entry_fee_ngn',c.entry_fee_ngn,
     'status',c.status,'predictions_lock_at',c.predictions_lock_at,'match_start_at',c.match_start_at,
     'questions',coalesce((select jsonb_agg(jsonb_build_object('id',q.id,'question_key',q.question_key,'stage_key',q.stage_key,
-      'question_type',q.question_type,'title',q.title,'points',q.points,'options',q.options,'status',q.status,'correct_option_key',case when q.status='settled' then q.correct_option_key else null end) order by q.created_at)
+      'question_type',q.question_type,'title',q.title,'points',q.points,'options',q.options,'status',q.status,'correct_option_key',case when q.status='settled' then q.correct_option_key else null end) order by q.sort_order,q.created_at)
       from public.prediction_cup_questions q where q.cup_id=c.id),'[]'::jsonb))
   from public.prediction_cups c where c.status in ('registration_open','locked','live','settled','closed') order by c.event_date desc limit 1),'{}'::jsonb)
 $$;
@@ -335,6 +336,38 @@ begin
   update public.prediction_cup_answers set points_awarded=0,updated_at=now() where question_id=p_question_id;
 end $;
 grant execute on function public.admin_prediction_cup_void_question(uuid) to authenticated;
+
+
+create or replace function public.admin_prediction_cup_create_standard_questions(
+  p_cup_id uuid,p_seed_ids uuid[],p_seed_labels text[]
+) returns integer language plpgsql security definer set search_path=public,private,pg_temp as $
+declare v_score jsonb:=jsonb_build_array(jsonb_build_object('key','2-0','label','2–0'),jsonb_build_object('key','2-1','label','2–1'));
+begin
+  if not coalesce(private.is_base25_owner(),false) then raise exception 'Owner access required.'; end if;
+  if coalesce(array_length(p_seed_ids,1),0)<>5 or coalesce(array_length(p_seed_labels,1),0)<>5
+    or (select count(distinct x) from unnest(p_seed_ids) x)<>5 then raise exception 'Choose five different qualifiers.'; end if;
+  if (select count(*) from public.players where id=any(p_seed_ids) and account_status='active')<>5 then raise exception 'One or more selected players are inactive.'; end if;
+  if not exists(select 1 from public.prediction_cups where id=p_cup_id and status='registration_open') then raise exception 'Registration must be open.'; end if;
+  if exists(select 1 from public.prediction_cup_questions where cup_id=p_cup_id) then raise exception 'Questions already exist for this event.'; end if;
+  insert into public.prediction_cup_questions(cup_id,question_key,stage_key,question_type,title,points,sort_order,options)
+  values
+    (p_cup_id,'playin_winner','playin','winner','Who will win the Play-In: '||trim(p_seed_labels[4])||' or '||trim(p_seed_labels[5])||'?',10,1,
+      jsonb_build_array(jsonb_build_object('key',p_seed_ids[4]::text,'label',trim(p_seed_labels[4])),jsonb_build_object('key',p_seed_ids[5]::text,'label',trim(p_seed_labels[5])))),
+    (p_cup_id,'playin_score','playin','score','What will the Play-In score be?',5,2,v_score),
+    (p_cup_id,'semi_a_winner','semi_a','winner','Who will win Semi-Final A: '||trim(p_seed_labels[1])||' or the Play-In winner?',15,3,
+      jsonb_build_array(jsonb_build_object('key',p_seed_ids[1]::text,'label',trim(p_seed_labels[1])),jsonb_build_object('key',p_seed_ids[4]::text,'label',trim(p_seed_labels[4])),jsonb_build_object('key',p_seed_ids[5]::text,'label',trim(p_seed_labels[5])))),
+    (p_cup_id,'semi_a_score','semi_a','score','What will the Semi-Final A score be?',5,4,v_score),
+    (p_cup_id,'semi_b_winner','semi_b','winner','Who will win Semi-Final B: '||trim(p_seed_labels[2])||' or '||trim(p_seed_labels[3])||'?',15,5,
+      jsonb_build_array(jsonb_build_object('key',p_seed_ids[2]::text,'label',trim(p_seed_labels[2])),jsonb_build_object('key',p_seed_ids[3]::text,'label',trim(p_seed_labels[3])))),
+    (p_cup_id,'semi_b_score','semi_b','score','What will the Semi-Final B score be?',5,6,v_score),
+    (p_cup_id,'final_winner','final','winner','Who will become Saturday’s King’s Pot champion?',25,7,
+      jsonb_build_array(jsonb_build_object('key',p_seed_ids[1]::text,'label',trim(p_seed_labels[1])),jsonb_build_object('key',p_seed_ids[2]::text,'label',trim(p_seed_labels[2])),jsonb_build_object('key',p_seed_ids[3]::text,'label',trim(p_seed_labels[3])),jsonb_build_object('key',p_seed_ids[4]::text,'label',trim(p_seed_labels[4])),jsonb_build_object('key',p_seed_ids[5]::text,'label',trim(p_seed_labels[5])))),
+    (p_cup_id,'final_score','final','score','What will the Grand Final score be?',20,8,v_score);
+  insert into public.prediction_cup_stage_slots(cup_id,stage_key,player_one_id,player_two_id)
+  values(p_cup_id,'playin',p_seed_ids[4],p_seed_ids[5]),(p_cup_id,'semi_b',p_seed_ids[2],p_seed_ids[3]);
+  return 8;
+end $;
+grant execute on function public.admin_prediction_cup_create_standard_questions(uuid,uuid[],text[]) to authenticated;
 
 create or replace function public.prediction_cup_on_match_recorded()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
