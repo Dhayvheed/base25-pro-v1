@@ -49,7 +49,8 @@ export default function PredictionCupPage() {
     setAnswers(mapped);
   }, []);
 
-  useEffect(() => { void loadEvent(); }, [loadEvent]);\n  useEffect(()=>{const t=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(t);},[]);
+  useEffect(() => { void loadEvent(); }, [loadEvent]);
+  useEffect(()=>{const t=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(t);},[]);
   useEffect(() => {
     if (!cup?.id) return;
     void loadBoard(cup.id);
