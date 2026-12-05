@@ -167,7 +167,7 @@ create policy viewer_pool_payouts_read_own_or_owner
 drop policy if exists viewer_pool_audit_owner_read on public.viewer_pool_audit;
 create policy viewer_pool_audit_owner_read
   on public.viewer_pool_audit for select to authenticated
-  using (private.can_operate_base25());
+  using (private.viewer_pool_is_owner());
 
 revoke all on public.viewer_pool_stake_requests from anon, authenticated;
 revoke all on public.viewer_pool_payouts from anon, authenticated;
