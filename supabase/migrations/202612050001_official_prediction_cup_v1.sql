@@ -119,7 +119,7 @@ returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_event uuid;
 begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
-  if p_event_date is null or p_lock_at >= p_starts_at or p_starts_at <= now() then raise exception 'Choose a future event date and valid lock/start times'; end if;
+  if p_event_date is null or extract(dow from p_event_date) <> 6 or p_lock_at <= now() or p_lock_at >= p_starts_at or p_starts_at <= now() then raise exception 'Choose a future event date and valid lock/start times'; end if;
   if cardinality(p_qualifier_ids) <> 5 or (select count(distinct u.player_id) from unnest(p_qualifier_ids) as u(player_id)) <> 5 then raise exception 'Select five different Saturday qualifiers in rank order'; end if;
   if exists (select 1 from unnest(p_qualifier_ids) as u(player_id) left join public.players p on p.id=u.player_id where p.id is null or p.account_status not in ('active','new') or p.designation='boardman') then raise exception 'All qualifiers must be active registered players'; end if;
   insert into public.prediction_cup_events(event_date,lock_at,starts_at,status) values(p_event_date,p_lock_at,p_starts_at,'open') returning id into v_event;
@@ -202,7 +202,7 @@ declare v_game public.prediction_cup_games%rowtype; v_match public.matches%rowty
 begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
   if exists(select 1 from public.prediction_cup_payouts where event_id=p_event_id and status='paid') then raise exception 'A payout is already marked paid; result correction needs manual reconciliation'; end if;
-  select * into v_game from public.prediction_cup_games where event_id=p_event_id and game_key=p_game_key for update;
+  if not exists(select 1 from public.prediction_cup_events where id=p_event_id and status<>'void') then raise exception 'Event is void or not found'; end if;\n  if p_game_key='play_in' and exists(select 1 from public.prediction_cup_games where event_id=p_event_id and game_key in ('semi_a','final') and settled_at is not null) then raise exception 'Settle downstream games only after the Play-In result is final'; end if;\n  if p_game_key in ('semi_a','semi_b') and exists(select 1 from public.prediction_cup_games where event_id=p_event_id and game_key='final' and settled_at is not null) then raise exception 'Grand Final is already settled'; end if;\n  select * into v_game from public.prediction_cup_games where event_id=p_event_id and game_key=p_game_key for update;
   if not found then raise exception 'Prediction Cup game not found'; end if;
   select * into v_match from public.matches where id=p_match_id;
   if not found or v_match.winner_id is null then raise exception 'Recorded official match with winner required'; end if;
@@ -258,7 +258,7 @@ create or replace function public.prediction_cup_admin_void_question(p_question_
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
-  update public.prediction_cup_questions set voided=true,correct_answer=null where id=p_question_id;
+  update public.prediction_cup_questions q set voided=true,correct_answer=null where q.id=p_question_id and exists(select 1 from public.prediction_cup_events e where e.id=q.event_id and e.status in ('open','locked'));
   if not found then raise exception 'Question not found'; end if;
 end $$;
 
