@@ -227,7 +227,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
       </div>
       <div className="menu-v2-footer">
         {signedIn && authReady && <button type="button" className="menu-v2-logout" onClick={handleSignOut} disabled={signingOut} tabIndex={open ? 0 : -1}>{signingOut ? "Signing out…" : <><MenuIcon name="logout" /> <span>Log out</span></>}</button>}
-        <Link className="menu-v2-admin" href="/admin" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Admin / staff access <span>→</span></Link>
+        {isStaff && <Link className="menu-v2-admin" href="/admin/viewer-pool" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Viewer Pool controls <span>→</span></Link>}<Link className="menu-v2-admin" href="/admin" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>Admin / staff access <span>→</span></Link>
         <div className="menu-v2-tagline">COMPETITION · PERFORMANCE · LEGACY</div>
       </div>
     </aside>
