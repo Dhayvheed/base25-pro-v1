@@ -53,9 +53,9 @@ export default function PredictionCupPage() {
   useEffect(() => {
     if (!cup?.id) return;
     void loadBoard(cup.id);
-    const id = window.setInterval(() => void loadBoard(cup.id), 8000);
+    const id = window.setInterval(() => { void loadBoard(cup.id); void loadEvent(); }, 8000);
     return () => window.clearInterval(id);
-  }, [cup?.id, loadBoard]);
+  }, [cup?.id, loadBoard, loadEvent]);
   useEffect(() => {
     if (cup?.id && token) void loadMyAnswers(cup.id, token);
   }, [cup?.id, token, loadMyAnswers]);
