@@ -86,7 +86,7 @@ export default function ViewerPoolPage() {
       supabase.auth.getSession(),
       supabase.from("viewer_pools")
         .select("id,player_one_id,player_two_id,state,opens_at,locks_at,scheduled_for,fee_bps,total_kobo,player_one_total_kobo,player_two_total_kobo,player_one_backers,player_two_backers,one:players!viewer_pools_player_one_id_fkey(username),two:players!viewer_pools_player_two_id_fkey(username)")
-        .eq("state", "open").order("created_at", { ascending: false }).limit(1),
+        .in("state", ["open","locked"]).order("created_at", { ascending: false }).limit(1),
     ]);
     const user = sessionData.session?.user;
     setSignedIn(Boolean(user));
@@ -171,7 +171,7 @@ export default function ViewerPoolPage() {
     if (!signedIn) { setNotice("Log in to request a stake."); return; }
     if (!pool || !picked) { setNotice("Choose a player first."); return; }
     if (ownMatch) { setNotice("Players cannot stake on their own match."); return; }
-    if (countdown <= 0) { setNotice("This pool is locked."); return; }
+    if (pool.state !== "open" || countdown <= 0) { setNotice("This pool is locked."); return; }
     if (!Number.isFinite(amountKobo) || amountKobo < 10000 || amountKobo % 10000 !== 0) {
       setNotice("Minimum stake is ₦100, in ₦100 steps."); return;
     }
@@ -219,7 +219,7 @@ export default function ViewerPoolPage() {
       <div className="vp-kicker">BASE25 PRO · SPECTATOR POOL</div>
       <div className="vp-head">
         <div><h1>Viewer Pool</h1><p>Back a player. Share the net pool if they win.</p></div>
-        <span className="vp-status">{pool ? (countdown > 0 ? "OPEN" : "LOCKED") : "NOT OPEN"}</span>
+        <span className="vp-status">{pool ? (pool.state === "open" && countdown > 0 ? "OPEN" : "LOCKED") : "NOT OPEN"}</span>
       </div>
 
       <section className="vp-card vp-wallet">
@@ -250,7 +250,7 @@ export default function ViewerPoolPage() {
             <label className="vp-input-label" htmlFor="vp-stake">Amount (₦)</label><input id="vp-stake" type="number" min="100" step="100" value={stakeText} onChange={e=>{setStakeText(e.target.value);setRequestKey("");}}/>
             <label className="vp-input-label" htmlFor="vp-reference">Payment reference (optional)</label><input id="vp-reference" type="text" maxLength={120} value={paymentReference} onChange={e=>{setPaymentReference(e.target.value);setRequestKey("");}} placeholder="Transfer reference or note"/>
             <div className="vp-estimate"><span>Estimated payout if your pick wins</span><strong>{picked && amountKobo >= 10000 ? money(estimate) : "—"}</strong><small>Estimate only. Uses current confirmed stakes and {feePercent(feeBps)} fee; later confirmed stakes can change it.</small></div>
-            <button type="button" className="vp-primary" disabled={busy||countdown<=0||!picked} onClick={()=>void requestStake()}>{busy?"Submitting…":"Request stake"}</button>
+            <button type="button" className="vp-primary" disabled={busy||pool.state!=="open"||countdown<=0||!picked} onClick={()=>void requestStake()}>{busy?"Submitting…":"Request stake"}</button>
           </>}
           {notice&&<div className="vp-notice" role="status">{notice}</div>}
         </section>
