@@ -1,6 +1,6 @@
 "use client";
 
-  ort { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
@@ -18,7 +18,8 @@ export default function PredictionCupPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [board, setBoard] = useState<BoardRow[]>([]);
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);\n  const [clockNow,setClockNow] = useState(Date.now());
+  const [busy, setBusy] = useState(false);
+  const [clockNow, setClockNow] = useState(Date.now());
 
   const loadEvent = useCallback(async () => {
     if (!supabase) { setMessage("BASE25 PRO is not connected."); return; }
