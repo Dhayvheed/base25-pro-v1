@@ -99,11 +99,12 @@ export default function ViewerPoolPage() {
     else setError("");
 
     if (user) {
-      const [{ data: profileData }, { data: requestRows }, { data: payoutRows }] = await Promise.all([
+      const [{ data: profileData }, { data: requestRows, error: requestHistoryError }, { data: payoutRows, error: payoutHistoryError }] = await Promise.all([
         supabase.rpc("get_my_base25_player_profile"),
         supabase.from("viewer_pool_stake_requests").select("id,pool_id,player_id,amount_kobo,payment_reference,status,created_at,stake_id").order("created_at", { ascending: false }).limit(20),
         supabase.from("viewer_pool_payouts").select("id,pool_id,stake_id,payout_type,amount_kobo,status,payment_reference,created_at").order("created_at", { ascending: false }).limit(20),
       ]);
+      if (requestHistoryError || payoutHistoryError) setError("Your stake and payout history could not be loaded.");
       const profileRow = Array.isArray(profileData) ? profileData[0] : profileData;
       if (profileRow?.id) setProfile(profileRow as Profile);
       const loadedRequests = (requestRows || []) as StakeRequest[];
@@ -178,7 +179,22 @@ export default function ViewerPoolPage() {
       p_amount_kobo: amountKobo,
       p_payment_reference: paymentReference.trim() || null,
     });
-    if (requestError) setNotice(requestError.message.includes("Players cannot stake") ? "Players cannot stake on their own match." : requestError.message);
+    if (requestError) {
+      const message = requestError.message || "";
+      const safeMessages = [
+        "Log in to request a stake",
+        "Staff and owner accounts cannot stake",
+        "Minimum stake is ₦100 and amounts must be in ₦100 steps",
+        "Choose a player",
+        "Your BASE25 player profile is not linked",
+        "Pool is not open",
+        "Staking window is closed",
+        "Selected player is not in this pool",
+        "Players cannot stake on their own match",
+      ];
+      const safe = safeMessages.find(item => message.includes(item));
+      setNotice(safe || "Stake request could not be submitted. Please try again or contact BASE25 staff.");
+    }
     else {
       setNotice("Stake request submitted. Pay BASE25 staff outside the app; your stake enters the pool after staff confirms payment.");
       setPaymentReference("");
