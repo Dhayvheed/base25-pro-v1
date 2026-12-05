@@ -149,9 +149,14 @@ create policy viewer_ledger_own_read on public.viewer_pool_ledger for select to 
   using (user_id=auth.uid() or private.viewer_pool_is_owner());
 
 -- Pool status and confirmed public totals are readable without signing in.
+-- Keep owner access to draft pools in a separate authenticated-only policy.
 drop policy if exists viewer_pools_read on public.viewer_pools;
-create policy viewer_pools_read on public.viewer_pools for select to anon, authenticated
-  using (state in ('open','locked','settled','voided') or private.viewer_pool_is_owner());
+drop policy if exists viewer_pools_public_read on public.viewer_pools;
+drop policy if exists viewer_pools_owner_read on public.viewer_pools;
+create policy viewer_pools_public_read on public.viewer_pools for select to anon, authenticated
+  using (state in ('open','locked','settled','voided'));
+create policy viewer_pools_owner_read on public.viewer_pools for select to authenticated
+  using (private.viewer_pool_is_owner());
 grant select on public.viewer_pools to anon, authenticated;
 
 drop policy if exists viewer_pool_stake_requests_read_own_or_owner on public.viewer_pool_stake_requests;
