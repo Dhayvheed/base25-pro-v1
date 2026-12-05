@@ -289,7 +289,8 @@ language sql security definer set search_path = '' as $$
   select s.player_id,s.username,s.player_number,s.submitted,
     case when (select status from event_state)='settled' then s.score else null end,
     case when (select status from event_state)='settled' then rank() over(order by s.score desc) else null end
-  from scores s order by s.score desc,s.player_number;\n$$;
+  from scores s order by s.score desc,s.player_number;
+$$;
 
 revoke all on function public.prediction_cup_admin_create_event(date,timestamptz,timestamptz,uuid[]) from public,anon;
 revoke all on function public.prediction_cup_admin_verify_entry(uuid,uuid,text) from public,anon;
