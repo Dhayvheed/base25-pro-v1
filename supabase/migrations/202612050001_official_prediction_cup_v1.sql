@@ -120,8 +120,8 @@ declare v_event uuid;
 begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
   if p_event_date is null or p_lock_at >= p_starts_at or p_starts_at <= now() then raise exception 'Choose a future event date and valid lock/start times'; end if;
-  if cardinality(p_qualifier_ids) <> 5 or (select count(distinct x) from unnest(p_qualifier_ids) x) <> 5 then raise exception 'Select five different Saturday qualifiers in rank order'; end if;
-  if exists (select 1 from unnest(p_qualifier_ids) x left join public.players p on p.id=x where p.id is null or p.account_status not in ('active','new') or p.designation='boardman') then raise exception 'All qualifiers must be active registered players'; end if;
+  if cardinality(p_qualifier_ids) <> 5 or (select count(distinct u.player_id) from unnest(p_qualifier_ids) as u(player_id)) <> 5 then raise exception 'Select five different Saturday qualifiers in rank order'; end if;
+  if exists (select 1 from unnest(p_qualifier_ids) as u(player_id) left join public.players p on p.id=u.player_id where p.id is null or p.account_status not in ('active','new') or p.designation='boardman') then raise exception 'All qualifiers must be active registered players'; end if;
   insert into public.prediction_cup_events(event_date,lock_at,starts_at,status) values(p_event_date,p_lock_at,p_starts_at,'open') returning id into v_event;
   insert into public.prediction_cup_qualifiers(event_id,rank_position,player_id)
   select v_event,ord,player_id from unnest(p_qualifier_ids) with ordinality q(player_id,ord);
@@ -219,20 +219,21 @@ begin
       player_two_id=case when p_game_key='semi_b' then v_winner else player_two_id end
     where event_id=p_event_id and game_key='final';
   end if;
-  if (select count(*) from public.prediction_cup_games where event_id=p_event_id and settled_at is not null)=4 then
+  if ( (select count(*) from public.prediction_cup_games where event_id=p_event_id and settled_at is not null)=4 ) then
     update public.prediction_cup_events set status='settled',settled_at=now() where id=p_event_id;
+    delete from public.prediction_cup_payouts where event_id=p_event_id and status='pending';
     with totals as (
       select e.id entry_id, coalesce(sum(q.points) filter(where a.answer=q.correct_answer and not q.voided),0)::integer score
       from public.prediction_cup_entries e
       left join public.prediction_cup_answers a on a.entry_id=e.id
       left join public.prediction_cup_questions q on q.id=a.question_id
-      where e.event_id=p_event_id and e.submitted_at is not null
+      where e.event_id=p_event_id and e.submitted_at is not null and e.redeemed_at is not null
       group by e.id
     ), ranked as (
-      select entry_id,score, rank() over(order by score desc) place, count(*) over(partition by score) tied from totals
-    ), pool as (select coalesce(sum(paid_amount_ngn),0)::integer total from public.prediction_cup_entries where event_id=p_event_id and redeemed_at is not null)
-    insert into public.prediction_cup_payouts(event_id,entry_id,place,amount_ngn)
-    delete from public.prediction_cup_payouts where event_id=p_event_id and status='pending';
+      select entry_id,score,rank() over(order by score desc) place,count(*) over(partition by score) tied from totals
+    ), pool as (
+      select coalesce(sum(paid_amount_ngn),0)::integer total from public.prediction_cup_entries where event_id=p_event_id
+    )
     insert into public.prediction_cup_payouts(event_id,entry_id,place,amount_ngn)
     select p_event_id,r.entry_id,r.place,floor(pool.total * (
       (case when r.place <= 1 and r.place+r.tied-1 >= 1 then 0.50 else 0 end) +
