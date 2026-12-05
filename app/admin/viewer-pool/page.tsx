@@ -46,6 +46,12 @@ export default function ViewerPoolAdminPage() {
   },[]);
 
   useEffect(()=>{
+    if(!ownerAccess)return;
+    const timer=window.setInterval(()=>void refresh(),15000);
+    return()=>window.clearInterval(timer);
+  },[ownerAccess,refresh]);
+
+  useEffect(()=>{
     let active=true;
     async function init(){
       if(!supabase){setLoading(false);setMessage("Supabase is not configured.");return;}
