@@ -1,87 +1,98 @@
 # BASE25 PRO — Viewer Pool V1 Product & Engineering Spec
 
 ## Status
-Planning/implementation branch: `feature/viewer-pool-v1`
-Base: `production-baseline`
-This is a separate feature. Do not merge or deploy to production without explicit approval.
+Implementation branch: `feature/viewer-pool-v1`
+Production remains unchanged. Do not merge, apply migrations, or deploy to production without explicit approval.
 
 ## Product concept
-Logged-in viewers can stake on one of the two players in an official BASE25 match. Players themselves do not participate in the Viewer Pool. The pool is funded only by viewer stakes; BASE25 does not guarantee payouts from its own funds.
+Viewer Pool is a separate pari-mutuel pool for viewers backing one of two players in an official BASE25 match. Players do not participate financially and cannot stake on their own match. Staff and owner accounts cannot stake. BASE25 does not guarantee payouts from its own funds.
 
-## User experience
-- Viewer must be authenticated.
-- Each user has a personal staking profile linked to their authenticated account/user ID.
-- Profile shows available balance, total staked, active stakes, settled stakes, refunds, and staking history.
-- A personal share/profile link may identify the profile. It is never an authentication credential and must not grant account access or reveal private account details.
-- During an open match pool, viewers see both players, total stake on each side, backer counts, total pool, and their own stake(s).
-- Pool updates live or near-live while open.
-- Viewer selects a player and stakes at least ₦100, subject to available balance and any admin-configured limits.
-- Display potential payout as an estimate until pool lock. The estimate changes as more stakes are added.
-- After lock, stakes cannot be placed, edited, or cancelled by viewers.
+## Manual payment model
+- No payment provider, deposit flow, wallet debit, or automatic transfer is integrated.
+- Viewer submits a stake request with an optional payment reference.
+- The request starts as pending and does not count toward public totals or settlement.
+- Viewer pays BASE25 staff outside the app.
+- Active owner confirms the payment in the admin page. Only then is the stake recorded as confirmed and added to the pool.
+- Staff may reject pending requests. Requests cannot be confirmed after the pool locks.
+- After settlement, winners and refund recipients receive pending payout/refund records.
+- Staff manually sends the payment and marks the record paid with an optional transfer reference.
+- The app records status; it never moves money.
 
-## Match lifecycle
-1. Admin creates/opens a Viewer Pool attached to a real official match and its two player IDs.
-2. Admin sets or accepts the short staking window. Duration should be configurable; do not assume a fixed duration until product owner chooses it.
-3. Pool is open; authenticated viewers may stake. Admin can see pool totals and backer counts.
-4. Admin manually locks the pool shortly before the match starts. Lock must be server-enforced and immutable for that pool.
-5. Admin records the official match result through the existing authorized match flow or a dedicated authorized settlement action.
-6. Settlement is idempotent: repeated requests must not double-credit.
-7. Every stake receives a ledger outcome: payout, refund, or loss. The pool retains an auditable settlement record.
+## Viewer experience
+- Public pool status and confirmed totals are readable without signing in.
+- Viewers see both players, confirmed amount on each side, unique confirmed backer count, percentage share, total confirmed pool, fee percentage, and lock countdown.
+- Viewers see only their own stake requests and payout/refund records.
+- Minimum stake is ₦100, in ₦100 steps.
+- Payout estimate is clearly labelled as an estimate and can change as additional payments are confirmed.
+- The Viewer Pool uses the BASE25 dark sports design with lemon green accent `#C5F36A`.
+- No sample pools, fabricated players, fake balances, or local-only demo stakes are permitted on the real page.
+
+## Pool lifecycle
+1. Active owner opens a pool for two real BASE25 players and sets the scheduled match time and fee.
+2. Pool opens immediately and locks at its configured lock time. Stake requests and payment confirmations are server-rejected at or after lock.
+3. Owner can lock the pool early. Pending, unconfirmed payment requests are rejected at lock.
+4. Owner selects the official match from the existing `matches` table. The match's two player IDs must exactly match the pool's two players.
+5. Winner is read only from the official match's `winner_id`; the admin cannot type a winner.
+6. Settlement is atomic and can run only once.
+7. Winner payouts or refunds are recorded as pending manual payments.
+8. Owner marks each payout/refund paid only after sending the transfer.
 
 ## Settlement rules
-- Proposed house fee: 10% of total pool, only when both sides have at least one valid stake and the match has a valid winner.
-- Winning backers share the net pool pro-rata by stake size:
-  - net pool = total stakes × (1 - fee rate)
-  - user payout = user's winning-side stake / total winning-side stakes × net pool
-  - payout includes return of the user's winning stake.
-- If only one side has any stakes at lock, refund 100% of every stake on that side. No house fee is deducted.
-- If match is void/cancelled or has no valid result, refund 100% of all stakes. No house fee.
-- If there are no stakes, no settlement movement is required.
-- Do not describe the platform fee as a tax. Any tax/legal treatment must be reviewed separately by qualified advisers.
+- Fee is stored in basis points and configured when the pool is created. Allowed range: 0–30%; standard fee: 10%.
+- Fee is displayed to viewers as a percentage.
+- Total pool is the sum of confirmed stakes only.
+- House fee = floor(total confirmed stakes × fee basis points / 10,000).
+- Net pool = total confirmed stakes − house fee.
+- Each winning backer's payout = floor(winning stake × net pool / total confirmed winning stakes).
+- Payout includes the backer's original stake.
+- No fixed odds. Losing stakes fund winning payouts.
+- If either side has no confirmed backers, refund all confirmed stakes with no fee.
+- If nobody backed the official winner, refund all confirmed stakes with no fee.
+- If the official match has no valid winner, or the pool is voided, refund all confirmed stakes with no fee.
+- If no confirmed stakes exist, no money movement is recorded.
 
-## Money and security requirements
-- Do not use client-side balance values as authoritative.
-- Use an append-only wallet/ledger model with integer amounts in kobo; no floating-point money.
-- Stake placement, balance debit, pool aggregate update, payout/refund credit, and settlement status must be atomic database operations.
-- Use authenticated user ID from the server session, never a user-supplied ID or shared profile code as authorization.
-- Enforce minimum stake, available balance, pool state, match linkage, lock time, and one permitted stake/action policy server-side.
-- Prevent negative balances, duplicate stakes caused by retries, race conditions, double settlement, and post-lock writes.
-- Personal staking code/link is a profile identifier only. It must not expose balance, private transactions, or enable impersonation.
-- Restrict admin open/lock/settle/void actions to existing authorized admin roles and audit each action.
-- RLS and database functions must prevent users from reading another user's private wallet or transaction history.
-- No real-money deposits, withdrawals, or payout integrations in the demo/UI phase until legal, regulatory, age/identity, payment-provider, and responsible-gambling review is complete.
+### Conservation invariant
+All financial values are integer kobo. Never use floating-point arithmetic for settlement.
 
-## Admin controls
-- Open pool for a specific official match.
-- Set/adjust staking window before opening.
-- Lock pool manually.
-- View aggregate pool and backer counts; do not expose unnecessary private user data.
-- Record/confirm official winner or void the match.
-- View settlement preview before confirming.
-- Audit log for open, lock, result, void, settlement, refunds, and administrative adjustments.
-- Admin must not be able to change stakes or pool totals directly.
+`confirmed stakes = winning payouts + house fee + rounding remainder`
+
+Winning payouts must never exceed the net pool. The remainder from flooring individual payouts stays with the house and is recorded separately from the percentage fee. Total payouts plus fee and remainder must never exceed confirmed stakes.
+
+## Security and data integrity
+- All writes go through SECURITY DEFINER Postgres functions.
+- No direct viewer insert/update/delete on pools, stakes, payment requests, payouts, or audit records.
+- Public can read open/locked/settled/voided pool information and aggregate confirmed totals.
+- Viewers can read only their own requests, stakes, and payouts.
+- Admin functions and private admin data are owner-only; owner must be active.
+- All staff accounts, including inactive staff accounts, are blocked from staking.
+- Player identity is resolved through the existing authenticated BASE25 player profile link; user-supplied IDs are not trusted for own-match checks.
+- Settlement locks the pool row, validates the official match and winner, and rejects duplicate settlement.
+- Prevent negative amounts, post-lock writes, duplicate confirmation, duplicate payout/refund records, and overpayment.
+- Audit pool creation, stake request, payment confirm/reject, lock, official match attachment, settlement, void/refund, and mark-paid actions with actor and timestamp.
 
 ## Separation from existing BASE25 PRO
-- Viewer Pool is a separate module and accounting domain.
-- Do not alter Billiards Elo, weekly leaderboard, King’s Pot, FIFA, Kombat, Prediction Cup, existing match records, or player fees.
-- Link to existing official match/player IDs; do not duplicate or fabricate match/player records.
-- No production deployment or merge without Sensei's explicit approval.
+Viewer Pool is its own module and accounting domain. Do not change Billiards, Elo, weekly leaderboard, King's Pot, FIFA, Kombat Arena, Prediction Cup, Matchup Calculator, player profiles, shared navigation, or existing admin permissions. Use real existing player and match IDs; never fabricate data.
 
 ## Required tests before release
-- Stake succeeds with sufficient balance and open pool.
-- Stake fails for insufficient balance, under minimum, unauthenticated user, wrong match, locked/settled pool, and unauthorized user.
-- Concurrent stake requests cannot overspend or corrupt totals.
-- Live aggregate totals/backer counts match ledger entries.
-- Both sides backed: correct fee and pro-rata payouts.
-- One-sided pool: full refund and zero fee.
-- Void/cancelled match: full refund and zero fee.
-- Retry settlement: no duplicate credits.
-- User can see own balance/history only; cannot access another user's private data by changing IDs or profile links.
-- Existing BASE25 PRO features and match/leaderboard behavior remain unchanged.
+- Manual stake request remains pending and does not change pool totals.
+- Confirmed payment updates totals and unique backer count once.
+- Rejected request does not affect totals.
+- Stake/payment confirmation after lock is rejected.
+- Player cannot stake on own match.
+- Owner and all staff accounts cannot stake.
+- Match player IDs must match pool player IDs.
+- Both sides backed: correct fee, pro-rata payout, and rounding remainder.
+- Payout total never exceeds net pool; accounting reconciles exactly.
+- One-sided pool: full refund, zero fee.
+- No-winner/invalid-winner match: full refund, zero fee.
+- Void pool: full refund, zero fee.
+- Duplicate settlement/confirmation/mark-paid is blocked.
+- Only active owner can use admin functions or read private admin records.
+- Viewers cannot read another user's requests, stakes, or payout records.
+- Build, lint, mobile, and desktop layouts pass.
 
-## Open decisions before real-money release
-- Final fee percentage (10% currently proposed).
-- Minimum/maximum stake and per-user/per-match caps.
-- Exact staking window duration and whether admin may extend it.
-- Balance funding and withdrawal model, provider, and reconciliation process.
-- Legal/regulatory approval and age/identity controls for the intended jurisdiction.
+## Setup before real-money operation
+- Apply the new Viewer Pool migrations to the intended development database and verify them there first.
+- Configure and publish the outside-app payment instructions to viewers.
+- Confirm legal/licensing, age/identity, responsible-gambling, and payment/reconciliation requirements for the operating jurisdiction before accepting real stakes.
+- No migration is applied and no production deployment is authorized by this implementation task.
