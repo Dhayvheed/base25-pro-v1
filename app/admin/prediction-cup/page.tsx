@@ -33,7 +33,8 @@ export default function PredictionCupAdminPage() {
   const [gameKey,setGameKey]=useState("play_in");
   const [matchId,setMatchId]=useState("");
   const [payouts,setPayouts]=useState<Payout[]>([]);
-  const [cupQuestions,setCupQuestions]=useState<CupQuestion[]>([]);\n  const [recentMatches,setRecentMatches]=useState<MatchRecord[]>([]);
+  const [cupQuestions,setCupQuestions]=useState<CupQuestion[]>([]);
+  const [recentMatches,setRecentMatches]=useState<MatchRecord[]>([]);
   const [role,setRole]=useState("");
 
   const playerMap=useMemo(()=>new Map(players.map(p=>[p.id,p])),[players]);
