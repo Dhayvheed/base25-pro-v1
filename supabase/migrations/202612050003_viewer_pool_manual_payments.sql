@@ -72,6 +72,35 @@ drop trigger if exists viewer_pool_audit_created_trigger on public.viewer_pools;
 create trigger viewer_pool_audit_created_trigger
 after insert on public.viewer_pools
 for each row execute function public.viewer_pool_audit_created();
+create or replace function public.viewer_pool_admin_open(
+  p_player_one_id uuid,
+  p_player_two_id uuid,
+  p_opens_at timestamptz,
+  p_locks_at timestamptz,
+  p_scheduled_for timestamptz,
+  p_fee_bps integer default 1000
+) returns uuid
+language plpgsql security definer set search_path = ''
+as $
+declare v_id uuid; v_one public.players%rowtype; v_two public.players%rowtype;
+begin
+  if auth.uid() is null or not private.can_operate_base25() then raise exception 'Active owner access required'; end if;
+  if p_player_one_id is null or p_player_two_id is null or p_player_one_id=p_player_two_id then raise exception 'Choose two different players'; end if;
+  if p_opens_at is null or p_locks_at is null or p_scheduled_for is null or p_locks_at<=p_opens_at or p_scheduled_for<=p_locks_at then raise exception 'Pool open, lock and match times must be in order'; end if;
+  if p_fee_bps not between 0 and 3000 then raise exception 'Fee must be between 0% and 30%'; end if;
+  select * into v_one from public.players where id=p_player_one_id;
+  if not found then raise exception 'Player 1 not found'; end if;
+  select * into v_two from public.players where id=p_player_two_id;
+  if not found then raise exception 'Player 2 not found'; end if;
+  if v_one.designation<>'regular' or v_two.designation<>'regular' then raise exception 'Viewer Pool is only available for regular players'; end if;
+  insert into public.viewer_pools(player_one_id,player_two_id,state,opens_at,locks_at,scheduled_for,fee_bps,created_by)
+  values(p_player_one_id,p_player_two_id,'open',p_opens_at,p_locks_at,p_scheduled_for,p_fee_bps,auth.uid())
+  returning id into v_id;
+  return v_id;
+end $;
+
+revoke all on function public.viewer_pool_audit_created() from public,anon,authenticated;
+
 
 alter table public.viewer_pool_stake_requests enable row level security;
 alter table public.viewer_pool_payouts enable row level security;
@@ -244,10 +273,26 @@ begin
   if not found or v_pool.state <> 'locked' then raise exception 'Pool must be locked before settlement'; end if;
   if v_pool.match_id is null then raise exception 'Link the official match result before settlement'; end if;
   select * into v_match from public.matches where id=v_pool.match_id;
-  if not found or v_match.winner_id is null then raise exception 'Official match must have a recorded winner'; end if;
-  if v_match.winner_id not in (v_pool.player_one_id,v_pool.player_two_id) then raise exception 'Official winner does not match this pool'; end if;
+  if not found then raise exception 'Official match not found'; end if;
 
   v_total := v_pool.total_kobo;
+  if v_match.winner_id is null or v_match.winner_id not in (v_pool.player_one_id,v_pool.player_two_id) then
+    for v_row in select * from public.viewer_pool_stakes where pool_id=p_pool_id and status='active' order by created_at,id for update loop
+      insert into public.viewer_pool_payouts(pool_id,stake_id,user_id,payout_type,amount_kobo)
+      values(p_pool_id,v_row.id,v_row.user_id,'refund',v_row.amount_kobo)
+      on conflict(stake_id,payout_type) do nothing;
+      update public.viewer_pool_stakes set status='refunded',payout_kobo=v_row.amount_kobo,settled_at=now() where id=v_row.id;
+      v_refunds:=v_refunds+1;
+    end loop;
+    update public.viewer_pool_stake_requests
+      set status='rejected',rejection_reason='Official match has no valid winner',updated_at=now()
+      where pool_id=p_pool_id and status='pending';
+    update public.viewer_pools set state='settled',settled_at=now(),settled_winner_id=null,house_fee_kobo=0,rounding_remainder_kobo=0,updated_at=now() where id=p_pool_id;
+    insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details)
+      values(p_pool_id,'settled_refund_no_winner',auth.uid(),jsonb_build_object('refunds',v_refunds));
+    return jsonb_build_object('status','no_winner_refund','refunded_stakes',v_refunds,'fee_kobo',0);
+  end if;
+
   if v_total=0 then
     update public.viewer_pools set state='settled',settled_at=now(),settled_winner_id=v_match.winner_id,house_fee_kobo=0,rounding_remainder_kobo=0,updated_at=now() where id=p_pool_id;
     insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details) values(p_pool_id,'settled_empty',auth.uid(),jsonb_build_object('winner_id',v_match.winner_id));
