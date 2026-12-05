@@ -12,7 +12,7 @@ create table if not exists public.prediction_cup_events (
   constraint prediction_cup_event_times check (lock_at < starts_at)
 );
 
-create table if not exists public.prediction_cup_games (
+create table if not exists public.prediction_cup_qualifiers (\n  event_id uuid not null references public.prediction_cup_events(id) on delete cascade,\n  rank_position integer not null check (rank_position between 1 and 5),\n  player_id uuid not null references public.players(id) on delete restrict,\n  primary key(event_id, rank_position),\n  unique(event_id, player_id)\n);\n\ncreate table if not exists public.prediction_cup_games (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.prediction_cup_events(id) on delete cascade,
   game_key text not null check (game_key in ('play_in','semi_a','semi_b','final')),
@@ -30,7 +30,7 @@ create table if not exists public.prediction_cup_questions (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.prediction_cup_events(id) on delete cascade,
   question_key text not null,
-  game_key text not null references public.prediction_cup_games(game_key) on update cascade,
+  game_key text not null check (game_key in ('play_in','semi_a','semi_b','final')),
   prompt text not null,
   answer_type text not null check (answer_type in ('winner','score')),
   points integer not null check (points > 0),
@@ -81,14 +81,14 @@ create index if not exists prediction_cup_entries_event_idx on public.prediction
 create index if not exists prediction_cup_answers_question_idx on public.prediction_cup_answers(question_id);
 
 alter table public.prediction_cup_events enable row level security;
-alter table public.prediction_cup_games enable row level security;
+alter table public.prediction_cup_qualifiers enable row level security;\nalter table public.prediction_cup_games enable row level security;
 alter table public.prediction_cup_questions enable row level security;
 alter table public.prediction_cup_entries enable row level security;
 alter table public.prediction_cup_answers enable row level security;
 alter table public.prediction_cup_payouts enable row level security;
 
 create policy "Prediction Cup events readable" on public.prediction_cup_events for select to anon, authenticated using (true);
-create policy "Prediction Cup games readable" on public.prediction_cup_games for select to anon, authenticated using (true);
+create policy "Prediction Cup qualifiers readable" on public.prediction_cup_qualifiers for select to anon, authenticated using (true);\ncreate policy "Prediction Cup games readable" on public.prediction_cup_games for select to anon, authenticated using (true);
 create policy "Prediction Cup questions readable" on public.prediction_cup_questions for select to anon, authenticated using (true);
 create policy "Prediction Cup entries own or admin" on public.prediction_cup_entries for select to authenticated using (
   user_id = (select auth.uid()) or private.is_base25_admin()
@@ -100,20 +100,20 @@ create policy "Prediction Cup payouts own or admin" on public.prediction_cup_pay
   exists (select 1 from public.prediction_cup_entries e where e.id=entry_id and (e.user_id=(select auth.uid()) or private.is_base25_admin()))
 );
 
-revoke all on public.prediction_cup_events, public.prediction_cup_games, public.prediction_cup_questions, public.prediction_cup_entries, public.prediction_cup_answers, public.prediction_cup_payouts from anon, authenticated;
-grant select on public.prediction_cup_events, public.prediction_cup_games, public.prediction_cup_questions to anon, authenticated;
+revoke all on public.prediction_cup_events, public.prediction_cup_qualifiers, public.prediction_cup_games, public.prediction_cup_questions, public.prediction_cup_entries, public.prediction_cup_answers, public.prediction_cup_payouts from anon, authenticated;
+grant select on public.prediction_cup_events, public.prediction_cup_qualifiers, public.prediction_cup_games, public.prediction_cup_questions to anon, authenticated;
 grant select on public.prediction_cup_entries, public.prediction_cup_answers, public.prediction_cup_payouts to authenticated;
 
 create or replace function public.prediction_cup_admin_create_event(p_event_date date, p_lock_at timestamptz, p_starts_at timestamptz, p_qualifier_ids uuid[])
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_event uuid; v_ids uuid[];
+declare v_event uuid;
 begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
   if p_event_date is null or p_lock_at >= p_starts_at or p_starts_at <= now() then raise exception 'Choose a future event date and valid lock/start times'; end if;
   if cardinality(p_qualifier_ids) <> 5 or (select count(distinct x) from unnest(p_qualifier_ids) x) <> 5 then raise exception 'Select five different Saturday qualifiers in rank order'; end if;
   if exists (select 1 from unnest(p_qualifier_ids) x left join public.players p on p.id=x where p.id is null or p.account_status not in ('active','new') or p.designation='boardman') then raise exception 'All qualifiers must be active registered players'; end if;
   insert into public.prediction_cup_events(event_date,lock_at,starts_at,status) values(p_event_date,p_lock_at,p_starts_at,'open') returning id into v_event;
-  insert into public.prediction_cup_games(event_id,game_key,player_one_id,player_two_id) values
+  insert into public.prediction_cup_qualifiers(event_id,rank_position,player_id)\n  select v_event,ord,player_id from unnest(p_qualifier_ids) with ordinality q(player_id,ord);\n  insert into public.prediction_cup_games(event_id,game_key,player_one_id,player_two_id) values
     (v_event,'play_in',p_qualifier_ids[4],p_qualifier_ids[5]),
     (v_event,'semi_a',p_qualifier_ids[1],null),
     (v_event,'semi_b',p_qualifier_ids[2],p_qualifier_ids[3]),
@@ -132,7 +132,7 @@ end $$;
 
 create or replace function public.prediction_cup_admin_verify_entry(p_event_id uuid,p_player_id uuid,p_payment_reference text default null)
 returns text language plpgsql security definer set search_path = '' as $$
-declare v_code text; v_fee integer;
+declare v_code text; v_fee integer; v_entry uuid;
 begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
   select entry_fee_ngn into v_fee from public.prediction_cup_events where id=p_event_id and status='open';
@@ -173,8 +173,8 @@ begin
     select * into v_question from public.prediction_cup_questions where event_id=p_event_id and question_key=v_item->>'question_key' and not voided;
     if not found then raise exception 'Unknown or voided question'; end if;
     if nullif(trim(v_item->>'answer'),'') is null then raise exception 'Every answer is required'; end if;
-    if v_question.answer_type='winner' and not exists(select 1 from public.prediction_cup_games g where g.event_id=p_event_id and g.game_key=v_question.game_key and (g.player_one_id::text=v_item->>'answer' or g.player_two_id::text=v_item->>'answer')) then raise exception 'Choose a participant for each winner prediction'; end if;
-    if v_question.answer_type='score' and (v_item->>'answer') not in ('2-0','2-1','0-2','1-2') then raise exception 'Choose a valid Best-of-3 score'; end if;
+    if v_question.answer_type='winner' and not exists(select 1 from public.prediction_cup_qualifiers q where q.event_id=p_event_id and q.player_id::text=v_item->>'answer' and (v_question.game_key <> 'semi_a' or q.rank_position in (1,4,5)) and (v_question.game_key <> 'semi_b' or q.rank_position in (2,3)) and (v_question.game_key <> 'play_in' or q.rank_position in (4,5))) then raise exception 'Choose an eligible player for this winner prediction'; end if;
+    if v_question.answer_type='score' and (v_item->>'answer') not in ('2-0','2-1') then raise exception 'Choose a valid Best-of-3 score'; end if;
     insert into public.prediction_cup_answers(entry_id,question_id,answer) values(v_entry.id,v_question.id,trim(v_item->>'answer'))
     on conflict(entry_id,question_id) do update set answer=excluded.answer,updated_at=now();
     v_count:=v_count+1;
@@ -185,7 +185,7 @@ end $$;
 
 create or replace function public.prediction_cup_admin_settle_game(p_event_id uuid,p_game_key text,p_match_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_game public.prediction_cup_games%rowtype; v_match public.matches%rowtype; v_winner uuid; v_score text; v_loser_score integer;
+declare v_game public.prediction_cup_games%rowtype; v_match public.matches%rowtype; v_winner uuid; v_score text;
 begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
   select * into v_game from public.prediction_cup_games where event_id=p_event_id and game_key=p_game_key for update;
@@ -194,8 +194,8 @@ begin
   if not found or v_match.winner_id is null then raise exception 'Recorded official match with winner required'; end if;
   if not ((v_match.player_one_id=v_game.player_one_id and v_match.player_two_id=v_game.player_two_id) or (v_match.player_one_id=v_game.player_two_id and v_match.player_two_id=v_game.player_one_id)) then raise exception 'Recorded match players do not match this bracket game'; end if;
   v_winner:=v_match.winner_id;
-  if v_winner=v_match.player_one_id then v_score:=v_match.player_one_score::text||'-'||v_match.player_two_score::text; v_loser_score:=v_match.player_two_score;
-  else v_score:=v_match.player_two_score::text||'-'||v_match.player_one_score::text; v_loser_score:=v_match.player_one_score; end if;
+  if v_winner=v_match.player_one_id then v_score:=v_match.player_one_score::text||'-'||v_match.player_two_score::text; 
+  else v_score:=v_match.player_two_score::text||'-'||v_match.player_one_score::text;  end if;
   if greatest(v_match.player_one_score,v_match.player_two_score) <> 2 or least(v_match.player_one_score,v_match.player_two_score) not in (0,1) then raise exception 'Prediction Cup matches must be recorded as Best-of-3 (2-0 or 2-1)'; end if;
   update public.prediction_cup_games set official_match_id=p_match_id,winner_id=v_winner,score_text=v_score,settled_at=now() where id=v_game.id;
   update public.prediction_cup_questions set correct_answer=v_winner::text where event_id=p_event_id and game_key=p_game_key and answer_type='winner';
