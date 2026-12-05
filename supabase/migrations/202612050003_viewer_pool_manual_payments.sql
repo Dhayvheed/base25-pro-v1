@@ -496,9 +496,43 @@ begin
   insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details) values(p_pool_id,'locked',auth.uid(),'{}'::jsonb);
 end $$;
 
+-- Lock expired pools automatically. Stake and payment-confirm RPCs independently
+-- enforce locks_at, so no request can slip through between cron runs.
+create or replace function public.viewer_pool_auto_lock_expired()
+returns integer
+language plpgsql security definer set search_path = ''
+as $
+declare v_pool record; v_count integer:=0;
+begin
+  for v_pool in
+    update public.viewer_pools
+    set state='locked',locked_at=coalesce(locked_at,now()),updated_at=now()
+    where state='open' and locks_at is not null and locks_at<=now()
+    returning id
+  loop
+    update public.viewer_pool_stake_requests
+    set status='rejected',rejection_reason='Pool locked before payment confirmation',updated_at=now()
+    where pool_id=v_pool.id and status='pending';
+    insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details)
+    values(v_pool.id,'auto_locked',null,jsonb_build_object('locked_at',now()));
+    v_count:=v_count+1;
+  end loop;
+  return v_count;
+end $;
+
+revoke all on function public.viewer_pool_auto_lock_expired() from public,anon,authenticated;
+
+do $
+declare v_job_id bigint;
+begin
+  select jobid into v_job_id from cron.job where jobname='viewer-pool-auto-lock';
+  if v_job_id is not null then perform cron.unschedule(v_job_id); end if;
+  perform cron.schedule('viewer-pool-auto-lock','* * * * *','select public.viewer_pool_auto_lock_expired();');
+end $;
+
 create or replace function public.viewer_pool_admin_attach_match(p_pool_id uuid,p_match_id uuid)
 returns void language plpgsql security definer set search_path = ''
-as $$
+as $
 declare v_pool public.viewer_pools%rowtype; v_match public.matches%rowtype;
 begin
   if auth.uid() is null or not private.viewer_pool_is_owner() then raise exception 'Active owner access required'; end if;
