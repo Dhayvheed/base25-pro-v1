@@ -198,7 +198,9 @@ declare
   v_request_id uuid;
 begin
   if v_uid is null then raise exception 'Log in to request a stake'; end if;
-  if private.can_operate_base25() then raise exception 'Staff and owner accounts cannot stake'; end if;
+  if exists(select 1 from private.staff_accounts sa where sa.user_id=v_uid) then
+    raise exception 'Staff and owner accounts cannot stake';
+  end if;
   if p_amount_kobo is null or p_amount_kobo < 10000 or p_amount_kobo % 10000 <> 0 then
     raise exception 'Minimum stake is ₦100 and amounts must be in ₦100 steps';
   end if;
