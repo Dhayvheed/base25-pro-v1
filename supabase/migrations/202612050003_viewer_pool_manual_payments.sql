@@ -193,8 +193,8 @@ create or replace function public.viewer_pool_request_stake(
   p_pool_id uuid,
   p_player_id uuid,
   p_amount_kobo bigint,
-  p_payment_reference text default null,
-  p_request_key uuid
+  p_request_key uuid,
+  p_payment_reference text default null
 ) returns uuid
 language plpgsql security definer set search_path = ''
 as $$
@@ -488,7 +488,7 @@ begin
   insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details) values(p_pool_id,'official_match_attached',auth.uid(),jsonb_build_object('match_id',p_match_id));
 end $$;
 
-revoke all on function public.viewer_pool_request_stake(uuid,uuid,bigint,text,uuid) from public,anon;
+revoke all on function public.viewer_pool_request_stake(uuid,uuid,bigint,uuid,text) from public,anon;
 revoke all on function public.viewer_pool_admin_confirm_stake(uuid) from public,anon;
 revoke all on function public.viewer_pool_admin_reject_stake(uuid,text) from public,anon;
 revoke all on function public.viewer_pool_admin_mark_paid(uuid,text) from public,anon;
@@ -497,7 +497,7 @@ revoke all on function public.viewer_pool_admin_void(uuid,text) from public,anon
 revoke all on function public.viewer_pool_admin_lock(uuid) from public,anon;
 revoke all on function public.viewer_pool_admin_attach_match(uuid,uuid) from public,anon;
 
-grant execute on function public.viewer_pool_request_stake(uuid,uuid,bigint,text,uuid) to authenticated;
+grant execute on function public.viewer_pool_request_stake(uuid,uuid,bigint,uuid,text) to authenticated;
 grant execute on function public.viewer_pool_admin_confirm_stake(uuid) to authenticated;
 grant execute on function public.viewer_pool_admin_reject_stake(uuid,text) to authenticated;
 grant execute on function public.viewer_pool_admin_mark_paid(uuid,text) to authenticated;
