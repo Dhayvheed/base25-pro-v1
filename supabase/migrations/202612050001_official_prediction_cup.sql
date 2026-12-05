@@ -390,9 +390,16 @@ create or replace function public.prediction_cup_on_match_recorded()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_slot public.prediction_cup_stage_slots; v_outcome text; v_q public.prediction_cup_questions;
 begin
-  if exists(select 1 from public.prediction_cup_stage_slots s join public.prediction_cups c on c.id=s.cup_id
-    where s.match_id=case when tg_op='DELETE' then old.id else new.id end and c.status in ('settled','closed')) then
-    raise exception 'Prediction Cup is finalized. Official match results cannot be changed after payout calculation.';
+  if tg_op='DELETE' then
+    if exists(select 1 from public.prediction_cup_stage_slots s join public.prediction_cups c on c.id=s.cup_id
+      where s.match_id=old.id and c.status in ('settled','closed')) then
+      raise exception 'Prediction Cup is finalized. Official match results cannot be changed after payout calculation.';
+    end if;
+  else
+    if exists(select 1 from public.prediction_cup_stage_slots s join public.prediction_cups c on c.id=s.cup_id
+      where s.match_id=new.id and c.status in ('settled','closed')) then
+      raise exception 'Prediction Cup is finalized. Official match results cannot be changed after payout calculation.';
+    end if;
   end if;
   if tg_op='DELETE' then
     select s.* into v_slot from public.prediction_cup_stage_slots s where s.match_id=old.id limit 1 for update;
