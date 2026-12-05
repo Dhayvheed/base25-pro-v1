@@ -204,6 +204,7 @@ declare
   v_profile jsonb;
   v_player_id uuid;
   v_request_id uuid;
+  v_existing public.viewer_pool_stake_requests%rowtype;
 begin
   if v_uid is null then raise exception 'Log in to request a stake'; end if;
   if exists(select 1 from private.staff_accounts sa where sa.user_id=v_uid) then
@@ -234,9 +235,13 @@ begin
   returning id into v_request_id;
 
   if v_request_id is null then
-    select id into v_request_id from public.viewer_pool_stake_requests
+    select * into v_existing from public.viewer_pool_stake_requests
     where user_id=v_uid and request_key=p_request_key;
-    return v_request_id;
+    if not found then raise exception 'Stake request could not be recovered'; end if;
+    if v_existing.pool_id<>p_pool_id or v_existing.player_id<>p_player_id or v_existing.amount_kobo<>p_amount_kobo then
+      raise exception 'Request key was already used for a different stake';
+    end if;
+    return v_existing.id;
   end if;
 
   insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details)
