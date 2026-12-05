@@ -72,8 +72,8 @@ begin
  if not found or v_pool.state<>'open' then raise exception 'Pool is not open'; end if;
  if now()<v_pool.opens_at or now()>=v_pool.locks_at then raise exception 'Staking window is closed'; end if;
  if p_player_id not in (v_pool.player_one_id,v_pool.player_two_id) then raise exception 'Selected player is not in this pool'; end if;
- if exists(select 1 from public.viewer_pool_ledger where idempotency_key=v_key) then
-   select id into v_stake from public.viewer_pool_stakes where user_id=v_uid and pool_id=p_pool_id order by created_at desc limit 1;
+ select stake_id into v_stake from public.viewer_pool_ledger where idempotency_key=v_key;
+ if found then
    return jsonb_build_object('status','already_processed','stake_id',v_stake);
  end if;
  insert into public.viewer_pool_wallets(user_id,balance_kobo) values(v_uid,0) on conflict(user_id) do nothing;
