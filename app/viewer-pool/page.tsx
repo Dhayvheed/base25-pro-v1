@@ -23,6 +23,8 @@ type Pool = {
 };
 type StakeRequest = {
   id: string;
+  stake_status?: string | null;
+  stake_payout_kobo?: number | null;
   pool_id: string;
   player_id: string;
   amount_kobo: number;
@@ -102,7 +104,17 @@ export default function ViewerPoolPage() {
       ]);
       const profileRow = Array.isArray(profileData) ? profileData[0] : profileData;
       if (profileRow?.id) setProfile(profileRow as Profile);
-      setRequests((requestRows || []) as StakeRequest[]);
+      const loadedRequests = (requestRows || []) as StakeRequest[];
+      const confirmedStakeIds = loadedRequests.map(r => r.stake_id).filter((id): id is string => Boolean(id));
+      if (confirmedStakeIds.length) {
+        const { data: stakeRows } = await supabase.from("viewer_pool_stakes").select("id,status,payout_kobo").in("id", confirmedStakeIds);
+        const stakeMap = new Map<string, any>((stakeRows || []).map((s: any) => [s.id, s]));
+        loadedRequests.forEach(r => {
+          const stake = r.stake_id ? stakeMap.get(r.stake_id) : null;
+          if (stake) { r.stake_status = stake.status; r.stake_payout_kobo = stake.payout_kobo; }
+        });
+      }
+      setRequests(loadedRequests);
       setPayouts((payoutRows || []) as Payout[]);
     } else {
       setProfile(null);
