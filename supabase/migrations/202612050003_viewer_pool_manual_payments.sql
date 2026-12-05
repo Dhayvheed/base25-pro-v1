@@ -207,15 +207,10 @@ begin
   if p_player_id is null then raise exception 'Choose a player'; end if;
 
   -- Resolve the signed-in BASE25 player through the existing profile RPC.
-  -- Dynamic SQL avoids binding the migration to a particular return type
-  -- (the app already uses this RPC for the current user's player profile).
-  execute 'select to_jsonb(profile_row) from public.get_my_base25_player_profile() profile_row limit 1'
-    into v_profile;
-  v_player_id := coalesce(
-    nullif(v_profile->>'id','')::uuid,
-    nullif(v_profile->'get_my_base25_player_profile'->>'id','')::uuid,
-    nullif(v_profile->'profile'->>'id','')::uuid
-  );
+  select to_jsonb(profile_row) into v_profile
+  from public.get_my_base25_player_profile() profile_row
+  limit 1;
+  v_player_id := nullif(v_profile->>'id','')::uuid;
   if v_player_id is null then raise exception 'Your BASE25 player profile is not linked'; end if;
 
   select * into v_pool from public.viewer_pools where id=p_pool_id for update;
