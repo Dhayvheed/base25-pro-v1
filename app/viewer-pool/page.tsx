@@ -1,141 +1,236 @@
 "use client";
 import "./viewer-pool.css";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import SiteNavigation from "@/components/SiteNavigation";
 
-type MatchRow = {
+type Pool = {
   id: string;
-  played_at: string;
   player_one_id: string;
   player_two_id: string;
-  winner_id: string | null;
+  state: string;
+  opens_at: string;
+  locks_at: string;
+  scheduled_for: string;
+  fee_bps: number;
+  total_kobo: number;
+  player_one_total_kobo: number;
+  player_two_total_kobo: number;
   one?: { username: string } | null;
   two?: { username: string } | null;
 };
+type StakeRequest = {
+  id: string;
+  pool_id: string;
+  player_id: string;
+  amount_kobo: number;
+  payment_reference: string | null;
+  status: string;
+  created_at: string;
+  stake_id: string | null;
+};
+type Payout = {
+  id: string;
+  pool_id: string;
+  stake_id: string;
+  payout_type: "winnings" | "refund";
+  amount_kobo: number;
+  status: "pending" | "paid";
+  payment_reference: string | null;
+  created_at: string;
+};
 type Profile = { id: string; username?: string; player_code?: string };
 
-const money = (v: number) => "₦" + Math.round(v).toLocaleString("en-NG");
+const money = (kobo: number) => "₦" + Math.floor(Math.max(0, Number(kobo || 0)) / 100).toLocaleString("en-NG");
+const feePercent = (bps: number) => (Number(bps || 0) / 100).toFixed(Number(bps || 0) % 100 === 0 ? 0 : 2) + "%";
+const statusText: Record<string, string> = {
+  pending: "Awaiting payment confirmation",
+  confirmed: "Confirmed in pool",
+  rejected: "Payment request rejected",
+  won: "Won",
+  lost: "Lost",
+  refunded: "Refunded",
+  paid: "Paid",
+};
 
 export default function ViewerPoolPage() {
-  const [authReady, setAuthReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [matches, setMatches] = useState<MatchRow[]>([]);
+  const [pool, setPool] = useState<Pool | null>(null);
+  const [requests, setRequests] = useState<StakeRequest[]>([]);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState("");
   const [stakeText, setStakeText] = useState("500");
-  const [demoStakes, setDemoStakes] = useState<Record<string, number>>({});
+  const [paymentReference, setPaymentReference] = useState("");
   const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(Date.now());
 
-  useEffect(() => {
-    if (!supabase) { setAuthReady(true); setLoading(false); setError("BASE25 PRO data connection is unavailable."); return; }
-    let active = true;
-    const load = async () => {
-      const { data: sessionData } = await supabase!.auth.getSession();
-      if (!active) return;
-      const user = sessionData.session?.user;
-      setSignedIn(Boolean(user));
-      if (user) {
-        const { data: p, error: pe } = await supabase!.rpc("get_my_base25_player_profile");
-        if (!active) return;
-        const row = Array.isArray(p) ? p[0] : p;
-        if (!pe && row?.id) setProfile(row as Profile);
-      }
-      setAuthReady(true);
-      const { data, error: me } = await supabase!
-        .from("matches")
-        .select("id,played_at,player_one_id,player_two_id,winner_id,one:players!matches_player_one_id_fkey(username),two:players!matches_player_two_id_fkey(username)")
-        .order("played_at", { ascending: false })
-        .limit(5);
-      if (!active) return;
-      if (me) setError("Recent match data could not be loaded.");
-      setMatches((data || []).map((m: any) => ({ ...m, one: Array.isArray(m.one) ? m.one[0] : m.one, two: Array.isArray(m.two) ? m.two[0] : m.two })) as MatchRow[]);
+  const refresh = useCallback(async (initial = false) => {
+    if (!supabase) {
+      setError("BASE25 PRO data connection is unavailable.");
       setLoading(false);
-    };
-    void load();
-    return () => { active = false; };
+      return;
+    }
+    const [{ data: sessionData }, { data: poolRows, error: poolError }] = await Promise.all([
+      supabase.auth.getSession(),
+      supabase.from("viewer_pools")
+        .select("id,player_one_id,player_two_id,state,opens_at,locks_at,scheduled_for,fee_bps,total_kobo,player_one_total_kobo,player_two_total_kobo,one:players!viewer_pools_player_one_id_fkey(username),two:players!viewer_pools_player_two_id_fkey(username)")
+        .eq("state", "open").order("created_at", { ascending: false }).limit(1),
+    ]);
+    const user = sessionData.session?.user;
+    setSignedIn(Boolean(user));
+    const rawPool = poolRows?.[0] as any;
+    const activePool: Pool | null = rawPool ? {
+      ...rawPool,
+      one: Array.isArray(rawPool.one) ? rawPool.one[0] : rawPool.one,
+      two: Array.isArray(rawPool.two) ? rawPool.two[0] : rawPool.two,
+    } : null;
+    setPool(activePool);
+    if (poolError) setError("Pool information could not be loaded. Please try again.");
+    else setError("");
+
+    if (user) {
+      const [{ data: profileData }, { data: requestRows }, { data: payoutRows }] = await Promise.all([
+        supabase.rpc("get_my_base25_player_profile"),
+        supabase.from("viewer_pool_stake_requests").select("id,pool_id,player_id,amount_kobo,payment_reference,status,created_at,stake_id").order("created_at", { ascending: false }).limit(20),
+        supabase.from("viewer_pool_payouts").select("id,pool_id,stake_id,payout_type,amount_kobo,status,payment_reference,created_at").order("created_at", { ascending: false }).limit(20),
+      ]);
+      const profileRow = Array.isArray(profileData) ? profileData[0] : profileData;
+      if (profileRow?.id) setProfile(profileRow as Profile);
+      setRequests((requestRows || []) as StakeRequest[]);
+      setPayouts((payoutRows || []) as Payout[]);
+    } else {
+      setProfile(null);
+      setRequests([]);
+      setPayouts([]);
+    }
+    if (initial) setLoading(false);
   }, []);
 
-  const profileUrl = useMemo(() => {
-    if (typeof window === "undefined" || !profile?.player_code) return "";
-    return window.location.origin + "/viewer-pool/profile/" + encodeURIComponent(profile.player_code);
-  }, [profile?.player_code]);
+  useEffect(() => {
+    void refresh(true);
+    const refreshTimer = window.setInterval(() => void refresh(false), 15000);
+    const clockTimer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      window.clearInterval(refreshTimer);
+      window.clearInterval(clockTimer);
+    };
+  }, [refresh]);
 
-  const choose = (playerId: string) => {
-    setPicked(playerId);
-    setNotice("");
-  };
-  const placeDemoStake = () => {
-    const amount = Math.floor(Number(stakeText));
-    if (!signedIn) { setNotice("Log in to join a Viewer Pool."); return; }
-    if (!picked) { setNotice("Choose a player first."); return; }
-    if (!Number.isFinite(amount) || amount < 100) { setNotice("Minimum demo stake is ₦100."); return; }
-    setDemoStakes(prev => ({ ...prev, [picked]: (prev[picked] || 0) + amount }));
-    setNotice("Preview stake added locally. It is not saved and no money moved.");
+  const sideA = pool?.player_one_id || "";
+  const sideB = pool?.player_two_id || "";
+  const total = Number(pool?.total_kobo || 0);
+  const poolA = Number(pool?.player_one_total_kobo || 0);
+  const poolB = Number(pool?.player_two_total_kobo || 0);
+  const pctA = total > 0 ? poolA / total * 100 : 50;
+  const pctB = total > 0 ? poolB / total * 100 : 50;
+  const amountKobo = Math.floor(Number(stakeText) || 0) * 100;
+  const chosenTotal = picked === sideA ? poolA : picked === sideB ? poolB : 0;
+  const feeBps = Number(pool?.fee_bps || 0);
+  const estimate = useMemo(() => {
+    if (!pool || !picked || amountKobo < 10000 || amountKobo % 10000 !== 0) return 0;
+    const projectedTotal = total + amountKobo;
+    const projectedWinning = chosenTotal + amountKobo;
+    const net = projectedTotal - Math.floor(projectedTotal * feeBps / 10000);
+    return Math.floor(amountKobo * net / projectedWinning);
+  }, [pool, picked, amountKobo, total, chosenTotal, feeBps]);
+  const ownMatch = Boolean(profile?.id && (profile.id === sideA || profile.id === sideB));
+  const lockMs = pool ? new Date(pool.locks_at).getTime() : 0;
+  const countdown = lockMs > now ? Math.max(0, Math.floor((lockMs - now) / 1000)) : 0;
+  const countdownText = countdown > 0
+    ? `${Math.floor(countdown / 3600)}h ${Math.floor(countdown % 3600 / 60)}m ${countdown % 60}s`
+    : "Pool locked";
+
+  const requestStake = async () => {
+    if (!supabase || busy) return;
+    if (!signedIn) { setNotice("Log in to request a stake."); return; }
+    if (!pool || !picked) { setNotice("Choose a player first."); return; }
+    if (ownMatch) { setNotice("Players cannot stake on their own match."); return; }
+    if (countdown <= 0) { setNotice("This pool is locked."); return; }
+    if (!Number.isFinite(amountKobo) || amountKobo < 10000 || amountKobo % 10000 !== 0) {
+      setNotice("Minimum stake is ₦100, in ₦100 steps."); return;
+    }
+    setBusy(true); setNotice("");
+    const { error: requestError } = await supabase.rpc("viewer_pool_request_stake", {
+      p_pool_id: pool.id,
+      p_player_id: picked,
+      p_amount_kobo: amountKobo,
+      p_payment_reference: paymentReference.trim() || null,
+    });
+    if (requestError) setNotice(requestError.message.includes("Players cannot stake") ? "Players cannot stake on their own match." : requestError.message);
+    else {
+      setNotice("Stake request submitted. Pay BASE25 staff outside the app; your stake enters the pool after staff confirms payment.");
+      setPaymentReference("");
+      await refresh(false);
+    }
+    setBusy(false);
   };
 
-  const latest = matches[0] || null;
-  const sideA = latest?.player_one_id || "a";
-  const sideB = latest?.player_two_id || "b";
-  const poolA = 12000 + (demoStakes[sideA] || 0);
-  const poolB = 8000 + (demoStakes[sideB] || 0);
-  const total = poolA + poolB;
-  const demoAmount = Math.floor(Number(stakeText) || 0);
-  const selectedSideTotal = picked === sideA ? poolA : picked === sideB ? poolB : 0;
-  const estimatedPayout = picked && demoAmount >= 100 && selectedSideTotal > 0 ? (demoAmount / (selectedSideTotal + demoAmount)) * (total + demoAmount) * 0.9 : 0;
+  const myRequests = pool ? requests.filter(r => r.pool_id === pool.id) : requests;
+  const myPayouts = pool ? payouts.filter(p => p.pool_id === pool.id) : payouts;
 
   return <main className="shell redesign-shell viewer-pool-page">
     <SiteNavigation />
     <div className="vp-wrap">
-      <div className="vp-kicker">BASE25 PRO · SPECTATOR FEATURE</div>
+      <div className="vp-kicker">BASE25 PRO · SPECTATOR POOL</div>
       <div className="vp-head">
-        <div><h1>Viewer Pool</h1><p>Back a player. Watch the pool grow.</p></div>
-        <span className="vp-demo-tag">PREVIEW</span>
+        <div><h1>Viewer Pool</h1><p>Back a player. Share the net pool if they win.</p></div>
+        <span className="vp-status">{pool ? "OPEN" : "NOT OPEN"}</span>
       </div>
-      <div className="vp-alert"><strong>Preview mode</strong><span>This is a UI preview only. Demo amounts are sample figures; stakes are not saved and no real money moves. Real wallet functions remain disabled.</span></div>
 
       <section className="vp-card vp-wallet">
-        <div className="vp-card-head"><div><span className="vp-label">YOUR VIEWER PROFILE</span><h2>{authReady ? (signedIn ? profile?.username || "BASE25 member" : "Sign in to continue") : "Checking account…"}</h2></div><span className="vp-avatar">{profile?.username?.[0]?.toUpperCase() || "V"}</span></div>
-        <div className="vp-wallet-grid">
-          <div><small>Available balance</small><strong>—</strong><em>Wallet setup pending</em></div>
-          <div><small>Your active stakes</small><strong>—</strong><em>Not connected yet</em></div>
-        </div>
-        {signedIn ? <div className="vp-profile-link"><span>Personal profile link</span><code>{profile?.player_code ? "/viewer-pool/profile/" + profile.player_code : "Player profile not linked"}</code><button type="button" onClick={() => { if(profileUrl) { void navigator.clipboard?.writeText(profileUrl); setNotice("Profile link copied."); } }}>Copy link</button></div> : <Link className="vp-primary" href="/login">Log in to your profile</Link>}
+        <div className="vp-card-head"><div><span className="vp-label">YOUR VIEWER ACCOUNT</span><h2>{signedIn ? profile?.username || "BASE25 member" : "Sign in to participate"}</h2></div><span className="vp-avatar">{profile?.username?.[0]?.toUpperCase() || "V"}</span></div>
+        <p className="vp-muted">Stakes are requested and paid manually. No payment is processed inside this app.</p>
+        {!signedIn && <Link className="vp-primary" href="/login">Log in</Link>}
       </section>
 
-      <section className="vp-card">
-        <div className="vp-card-head"><div><span className="vp-label">MATCH POOL</span><h2>{latest ? "Latest official match" : "Waiting for a match"}</h2></div><span className="vp-status">{latest ? "DEMO POOL" : "NOT OPEN"}</span></div>
-        {loading ? <p className="vp-muted">Loading official match data…</p> : latest ? <>
-          <div className="vp-match-meta">Recorded {new Date(latest.played_at).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"})} · Sample pool only</div>
+      {loading ? <section className="vp-card"><p className="vp-muted">Loading open pool…</p></section> : !pool ? <section className="vp-card"><h2>No pool available</h2><p className="vp-muted">No pool is open right now.</p></section> : <>
+        <section className="vp-card">
+          <div className="vp-card-head"><div><span className="vp-label">MATCH POOL</span><h2>{pool.one?.username || "Player 1"} vs {pool.two?.username || "Player 2"}</h2></div><span className="vp-status">{countdownText}</span></div>
+          <div className="vp-match-meta">Match scheduled {new Date(pool.scheduled_for).toLocaleString("en-NG")} · Locks {new Date(pool.locks_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</div>
           <div className="vp-versus">
-            <button type="button" className={"vp-player "+(picked===sideA?"selected":"")} onClick={()=>choose(sideA)}><span>{latest.one?.username || "Player 1"}</span><b>{money(poolA)}</b><small>sample pool · {picked===sideA?"Selected":"Tap to select"}</small></button>
+            <button type="button" className={"vp-player "+(picked===sideA?"selected":"")} onClick={()=>{setPicked(sideA);setNotice("");}} disabled={ownMatch}><span>{pool.one?.username || "Player 1"}</span><b>{money(poolA)}</b><small>{Math.round(pctA)}% · confirmed pool</small></button>
             <span className="vp-vs">VS</span>
-            <button type="button" className={"vp-player "+(picked===sideB?"selected":"")} onClick={()=>choose(sideB)}><span>{latest.two?.username || "Player 2"}</span><b>{money(poolB)}</b><small>sample pool · {picked===sideB?"Selected":"Tap to select"}</small></button>
+            <button type="button" className={"vp-player "+(picked===sideB?"selected":"")} onClick={()=>{setPicked(sideB);setNotice("");}} disabled={ownMatch}><span>{pool.two?.username || "Player 2"}</span><b>{money(poolB)}</b><small>{Math.round(pctB)}% · confirmed pool</small></button>
           </div>
-          <div className="vp-pool-bar"><i style={{width: (poolA/total*100)+"%"}}/><i style={{width:(poolB/total*100)+"%"}}/></div>
-          <div className="vp-pool-labels"><span>{Math.round(poolA/total*100)}% backed</span><span>{Math.round(poolB/total*100)}% backed</span></div>
-          <div className="vp-total"><small>Total sample pool</small><strong>{money(total)}</strong><span>Sample figures only · not live stakes</span></div>
-        </> : <p className="vp-muted">No official matches found yet. Admin will open a pool before an upcoming match.</p>}
+          <div className="vp-pool-bar"><i style={{width:pctA+"%"}}/><i style={{width:pctB+"%"}}/></div>
+          <div className="vp-pool-labels"><span>{Math.round(pctA)}% on Player 1</span><span>{Math.round(pctB)}% on Player 2</span></div>
+          <div className="vp-total"><small>Total confirmed pool</small><strong>{money(total)}</strong><span>House fee: {feePercent(feeBps)} · only confirmed payments count</span></div>
+        </section>
+
+        <section className="vp-card">
+          <div className="vp-card-head"><div><span className="vp-label">REQUEST A STAKE</span><h2>Back your pick</h2></div></div>
+          {ownMatch ? <p className="vp-muted">You are one of the players in this match. Players cannot stake on their own pool.</p> : <>
+            <p className="vp-muted">Choose an amount, submit your request, then pay BASE25 staff outside the app. Staff confirms it before it enters the pool.</p>
+            <div className="vp-amount-chips">{[100,500,1000,2000,5000].map(v=><button type="button" key={v} className={Number(stakeText)===v?"active":""} onClick={()=>setStakeText(String(v))}>{money(v*100)}</button>)}</div>
+            <label className="vp-input-label" htmlFor="vp-stake">Amount (₦)</label><input id="vp-stake" type="number" min="100" step="100" value={stakeText} onChange={e=>setStakeText(e.target.value)}/>
+            <label className="vp-input-label" htmlFor="vp-reference">Payment reference (optional)</label><input id="vp-reference" type="text" maxLength={120} value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} placeholder="Transfer reference or note"/>
+            <div className="vp-estimate"><span>Estimated payout if your pick wins</span><strong>{picked && amountKobo >= 10000 ? money(estimate) : "—"}</strong><small>Estimate only. Uses current confirmed stakes and {feePercent(feeBps)} fee; later confirmed stakes can change it.</small></div>
+            <button type="button" className="vp-primary" disabled={busy||countdown<=0||!picked} onClick={()=>void requestStake()}>{busy?"Submitting…":"Request stake"}</button>
+          </>}
+          {notice&&<div className="vp-notice" role="status">{notice}</div>}
+        </section>
+      </>}
+
+      <section className="vp-card vp-rules"><h2>How the pool is shared</h2><ol><li>Request a stake and pay BASE25 staff outside the app.</li><li>Only staff-confirmed payments count in the pool.</li><li>The pool locks before the match. No late stakes are accepted.</li><li>If both sides have backers, the house fee is deducted and winning backers share the net pool in proportion to their confirmed stakes.</li><li>If either side has no backers, or the pool is voided, confirmed stakes are refunded with no fee.</li><li>Winnings and refunds are paid manually by staff. The app only records payment status.</li></ol><p>There are no fixed odds. Payout estimates change as new payments are confirmed.</p></section>
+
+      <section className="vp-card">
+        <div className="vp-card-head"><h2>Your stake requests</h2></div>
+        {myRequests.length===0?<p className="vp-muted">You have no stake requests yet.</p>:myRequests.map(r=><div className="vp-recent-row" key={r.id}><span>{money(r.amount_kobo)} · {statusText[r.status]||r.status}</span><small>{new Date(r.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</small></div>)}
       </section>
 
       <section className="vp-card">
-        <div className="vp-card-head"><div><span className="vp-label">PLACE YOUR STAKE</span><h2>Back your pick</h2></div></div>
-        <p className="vp-muted">Choose a sample amount or enter your own. The payout estimate changes with the pool.</p>
-        <div className="vp-amount-chips">{[100,500,1000,2000,5000].map(v=><button type="button" key={v} className={Number(stakeText)===v?"active":""} onClick={()=>setStakeText(String(v))}>{money(v)}</button>)}</div>
-        <label className="vp-input-label" htmlFor="vp-stake">Amount (₦)</label><input id="vp-stake" type="number" min="100" step="100" value={stakeText} onChange={e=>setStakeText(e.target.value)}/>
-        <div className="vp-estimate"><span>Estimated payout if your pick wins</span><strong>{picked && demoAmount >= 100 ? money(estimatedPayout) : "—"}</strong><small>Sample estimate only · assumes a 10% fee and no further stakes.</small></div>
-        <button type="button" className="vp-primary" onClick={placeDemoStake}>Add preview stake</button>
-        {notice&&<div className="vp-notice" role="status">{notice}</div>}
+        <div className="vp-card-head"><h2>Your payouts and refunds</h2></div>
+        {myPayouts.length===0?<p className="vp-muted">No payout or refund records yet.</p>:myPayouts.map(p=><div className="vp-recent-row" key={p.id}><span>{money(p.amount_kobo)} · {p.payout_type==="refund"?"Refund":"Winnings"} · {statusText[p.status]||p.status}</span><small>{new Date(p.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</small></div>)}
       </section>
-
-      <section className="vp-card vp-rules"><h2>How it works</h2><ol><li>Admin opens a pool for an official match.</li><li>Viewers get a few minutes to back either player.</li><li>Admin locks the pool before play starts.</li><li>With backers on both sides, winners share the pool after the proposed 10% fee.</li><li>If only one side has backers, that side gets a full refund with no fee.</li><li>Voided match means full refund to everyone.</li></ol><p>Final rules, wallet funding and real-money activity remain subject to legal and payment review.</p></section>
 
       {error&&<p className="vp-error">{error}</p>}
-      <section className="vp-card vp-recent"><div className="vp-card-head"><h2>Recent official matches</h2><Link href="/matches">History →</Link></div>{matches.slice(0,4).map(m=><div className="vp-recent-row" key={m.id}><span>{m.one?.username||"Player"} <b>vs</b> {m.two?.username||"Player"}</span><small>{new Date(m.played_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</small></div>)}</section>
+      <p className="vp-muted">Real-money wagering is subject to legal and licensing approval. No payment provider is connected.</p>
     </div>
   </main>;
 }
