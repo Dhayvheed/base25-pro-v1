@@ -10,7 +10,7 @@ type Player = { id: string; username: string; player_code?: string; designation?
 type Pool = {
   id: string; player_one_id: string; player_two_id: string; state: string;
   opens_at: string; locks_at: string; scheduled_for: string; fee_bps: number;
-  total_kobo: number; player_one_total_kobo: number; player_two_total_kobo: number;
+  total_kobo: number; player_one_total_kobo: number; player_two_total_kobo: number; player_one_backers: number; player_two_backers: number;
   match_id: string | null; one?: { username: string } | null; two?: { username: string } | null;
 };
 type Match = { id: string; played_at: string; player_one_id: string; player_two_id: string; winner_id: string | null; one?: { username: string } | null; two?: { username: string } | null };
@@ -30,7 +30,7 @@ export default function ViewerPoolAdminPage() {
   const refresh=useCallback(async()=>{
     if(!supabase)return;
     const [poolRes,matchRes,requestRes,payoutRes,auditRes]=await Promise.all([
-      supabase.from("viewer_pools").select("id,player_one_id,player_two_id,state,opens_at,locks_at,scheduled_for,fee_bps,total_kobo,player_one_total_kobo,player_two_total_kobo,match_id,one:players!viewer_pools_player_one_id_fkey(username),two:players!viewer_pools_player_two_id_fkey(username)").order("created_at",{ascending:false}).limit(30),
+      supabase.from("viewer_pools").select("id,player_one_id,player_two_id,state,opens_at,locks_at,scheduled_for,fee_bps,total_kobo,player_one_total_kobo,player_two_total_kobo,player_one_backers,player_two_backers,match_id,one:players!viewer_pools_player_one_id_fkey(username),two:players!viewer_pools_player_two_id_fkey(username)").order("created_at",{ascending:false}).limit(30),
       supabase.from("matches").select("id,played_at,player_one_id,player_two_id,winner_id,one:players!matches_player_one_id_fkey(username),two:players!matches_player_two_id_fkey(username)").order("played_at",{ascending:false}).limit(60),
       supabase.from("viewer_pool_stake_requests").select("id,pool_id,user_id,player_id,amount_kobo,payment_reference,status,created_at").eq("status","pending").order("created_at",{ascending:true}).limit(100),
       supabase.from("viewer_pool_payouts").select("id,pool_id,user_id,stake_id,payout_type,amount_kobo,status,payment_reference,created_at").order("created_at",{ascending:false}).limit(100),
@@ -114,7 +114,7 @@ export default function ViewerPoolAdminPage() {
       <section className="vp-admin-card"><div className="vp-admin-section-head"><h2>Pool management</h2><button type="button" onClick={()=>void refresh()}>Refresh</button></div>
         {pools.length===0?<p>No pools found.</p>:pools.map(pool=><article className="vp-admin-pool" key={pool.id}>
           <div className="vp-admin-pool-head"><strong>@{pool.one?.username||"Player"} <i>vs</i> @{pool.two?.username||"Player"}</strong><span className={"vp-admin-state "+pool.state}>{pool.state}</span></div>
-          <div className="vp-admin-pool-stats"><span>Total <b>{money(pool.total_kobo)}</b></span><span>Side A <b>{money(pool.player_one_total_kobo)}</b></span><span>Side B <b>{money(pool.player_two_total_kobo)}</b></span></div>
+          <div className="vp-admin-pool-stats"><span>Total <b>{money(pool.total_kobo)}</b></span><span>Side A <b>{money(pool.player_one_total_kobo)} · {pool.player_one_backers} backers</b></span><span>Side B <b>{money(pool.player_two_total_kobo)} · {pool.player_two_backers} backers</b></span></div>
           <p>Fee {Number(pool.fee_bps)/100}% · Scheduled {pool.scheduled_for?new Date(pool.scheduled_for).toLocaleString("en-NG"):"—"}</p>
           <div className="vp-admin-actions">
             {pool.state==="open"&&<button type="button" disabled={busy} onClick={()=>void call("viewer_pool_admin_lock",{p_pool_id:pool.id},"Pool locked. Pending requests cannot be confirmed.","Lock this pool now? Pending payment requests will be rejected.")}>Lock pool now</button>}
