@@ -221,7 +221,7 @@ export default function ViewerPoolPage() {
 
       <section className="vp-card">
         <div className="vp-card-head"><h2>Your stake requests</h2></div>
-        {myRequests.length===0?<p className="vp-muted">You have no stake requests yet.</p>:myRequests.map(r=><div className="vp-recent-row" key={r.id}><span>{money(r.amount_kobo)} · {statusText[r.status]||r.status}</span><small>{new Date(r.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</small></div>)}
+        {myRequests.length===0?<p className="vp-muted">You have no stake requests yet.</p>:myRequests.map(r=><div className="vp-recent-row" key={r.id}><span>{money(r.amount_kobo)} · {statusText[r.stake_status||r.status]||r.stake_status||statusText[r.status]||r.status}</span><small>{new Date(r.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</small></div>)}
       </section>
 
       <section className="vp-card">
