@@ -334,6 +334,8 @@ declare
   v_pool public.viewer_pools%rowtype;
   v_match public.matches%rowtype;
   v_total bigint;
+  v_side_one_total bigint;
+  v_side_two_total bigint;
   v_winning_total bigint;
   v_fee bigint;
   v_net bigint;
@@ -352,7 +354,21 @@ begin
   select * into v_match from public.matches where id=v_pool.match_id;
   if not found then raise exception 'Official match not found'; end if;
 
-  v_total := v_pool.total_kobo;
+  -- Recompute from confirmed active stake rows and compare against public aggregates.
+  -- Never settle from a stale/corrupted total that could overstate available funds.
+  select coalesce(sum(amount_kobo),0)::bigint,
+         coalesce(sum(case when player_id=v_pool.player_one_id then amount_kobo else 0 end),0)::bigint,
+         coalesce(sum(case when player_id=v_pool.player_two_id then amount_kobo else 0 end),0)::bigint
+    into v_total,v_side_one_total,v_side_two_total
+  from public.viewer_pool_stakes
+  where pool_id=p_pool_id and status='active';
+
+  if v_total<>v_pool.total_kobo
+     or v_side_one_total<>v_pool.player_one_total_kobo
+     or v_side_two_total<>v_pool.player_two_total_kobo then
+    raise exception 'Pool totals do not reconcile with confirmed stakes; settlement stopped';
+  end if;
+
   if v_match.winner_id is null or v_match.winner_id not in (v_pool.player_one_id,v_pool.player_two_id) then
     for v_row in select * from public.viewer_pool_stakes where pool_id=p_pool_id and status='active' order by created_at,id for update loop
       insert into public.viewer_pool_payouts(pool_id,stake_id,user_id,payout_type,amount_kobo)
@@ -376,11 +392,11 @@ begin
     return jsonb_build_object('status','settled_empty','total_kobo',0);
   end if;
 
-  v_winning_total := case when v_match.winner_id=v_pool.player_one_id then v_pool.player_one_total_kobo else v_pool.player_two_total_kobo end;
+  v_winning_total := case when v_match.winner_id=v_pool.player_one_id then v_side_one_total else v_side_two_total end;
 
   -- If either side has no confirmed backers, or nobody backed the official winner,
   -- this is a refund case. No fee is taken and staff pays refunds manually.
-  if v_pool.player_one_total_kobo=0 or v_pool.player_two_total_kobo=0 or v_winning_total=0 then
+  if v_side_one_total=0 or v_side_two_total=0 or v_winning_total=0 then
     for v_row in select * from public.viewer_pool_stakes where pool_id=p_pool_id and status='active' order by created_at,id for update loop
       insert into public.viewer_pool_payouts(pool_id,stake_id,user_id,payout_type,amount_kobo)
       values(p_pool_id,v_row.id,v_row.user_id,'refund',v_row.amount_kobo)
