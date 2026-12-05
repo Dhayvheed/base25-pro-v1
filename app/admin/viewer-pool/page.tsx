@@ -91,6 +91,14 @@ export default function ViewerPoolAdminPage() {
     if(settle.error)setMessage(settle.error.message);else setMessage("Pool settled. Manual winner payouts/refunds are now pending.");
     await refresh();setBusy(false);
   };
+  const settleAttached=async(pool:Pool)=>{
+    if(!pool.match_id){setMessage("Attach an official match first.");return;}
+    if(!window.confirm("Settle this pool from its linked official match? Manual payout/refund records will be created."))return;
+    if(!supabase||busy)return;setBusy(true);setMessage("");
+    const settle=await supabase.rpc("viewer_pool_admin_settle",{p_pool_id:pool.id});
+    if(settle.error)setMessage(settle.error.message);else setMessage("Pool settled. Manual winner payouts/refunds are now pending.");
+    await refresh();setBusy(false);
+  };
   const compatibleMatches=(pool:Pool)=>matches.filter(m=>((m.player_one_id===pool.player_one_id&&m.player_two_id===pool.player_two_id)||(m.player_one_id===pool.player_two_id&&m.player_two_id===pool.player_one_id)));
   const poolName=(id:string)=>{const p=pools.find(x=>x.id===id);return p?("@"+(p.one?.username||"Player")+" vs @"+(p.two?.username||"Player")):id.slice(0,8);};
 
@@ -119,6 +127,7 @@ export default function ViewerPoolAdminPage() {
           <div className="vp-admin-actions">
             {pool.state==="open"&&<button type="button" disabled={busy} onClick={()=>void call("viewer_pool_admin_lock",{p_pool_id:pool.id},"Pool locked. Pending requests cannot be confirmed.","Lock this pool now? Pending payment requests will be rejected.")}>Lock pool now</button>}
             {pool.state==="locked"&&!pool.match_id&&<><select value={matchForPool[pool.id]||""} onChange={e=>setMatchForPool(v=>({...v,[pool.id]:e.target.value}))}><option value="">Select official match result</option>{compatibleMatches(pool).map(m=><option key={m.id} value={m.id}>@{m.one?.username} vs @{m.two?.username} · {new Date(m.played_at).toLocaleDateString("en-NG")}</option>)}</select><button type="button" disabled={busy||!matchForPool[pool.id]} onClick={()=>void attachAndSettle(pool)}>Attach result &amp; settle</button></>}
+            {pool.state==="locked"&&pool.match_id&&<button type="button" disabled={busy} onClick={()=>void settleAttached(pool)}>Settle linked official match</button>}
             {(pool.state==="open"||pool.state==="locked")&&<><input placeholder="Reason for void/refund" value={voidReason[pool.id]||""} onChange={e=>setVoidReason(v=>({...v,[pool.id]:e.target.value}))}/><button type="button" className="danger" disabled={busy||(voidReason[pool.id]||"").trim().length<3} onClick={()=>void call("viewer_pool_admin_void",{p_pool_id:pool.id,p_reason:voidReason[pool.id]},"Pool voided. Refunds are pending manual payment.","Void this pool and create full refund records?")}>Void &amp; refund</button></>}
           </div>
         </article>)}
