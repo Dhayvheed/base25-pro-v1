@@ -1,4 +1,5 @@
 "use client";
+import "./viewer-pool-admin.css";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
