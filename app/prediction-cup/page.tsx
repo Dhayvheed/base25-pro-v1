@@ -15,7 +15,7 @@ type BoardRow = { player_id: string; username: string; player_number: number; su
 const scoreOptions = ["2-0", "2-1"];
 
 export default function PredictionCupPage() {
-  const [, setEvents] = useState<CupEvent[]>([]);
+  const [events, setEvents] = useState<CupEvent[]>([]);
   const [eventId, setEventId] = useState("");
   const [questions, setQuestions] = useState<CupQuestion[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
