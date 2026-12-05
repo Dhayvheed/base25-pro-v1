@@ -112,7 +112,7 @@ create policy "Prediction Cup payouts own or admin" on public.prediction_cup_pay
 
 revoke all on public.prediction_cup_events, public.prediction_cup_qualifiers, public.prediction_cup_games, public.prediction_cup_questions, public.prediction_cup_entries, public.prediction_cup_answers, public.prediction_cup_payouts from anon, authenticated;
 grant select on public.prediction_cup_events, public.prediction_cup_qualifiers, public.prediction_cup_games, public.prediction_cup_questions to anon, authenticated;
-grant select on public.prediction_cup_entries, public.prediction_cup_answers, public.prediction_cup_payouts to authenticated;
+grant select on public.prediction_cup_entries(id,event_id,player_id,paid_amount_ngn,redeemed_at,submitted_at) to authenticated;\ngrant select on public.prediction_cup_answers to authenticated;\ngrant select on public.prediction_cup_payouts(id,event_id,entry_id,place,amount_ngn,status,paid_at) to authenticated;
 
 create or replace function public.prediction_cup_admin_create_event(p_event_date date, p_lock_at timestamptz, p_starts_at timestamptz, p_qualifier_ids uuid[])
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -221,7 +221,7 @@ begin
     where event_id=p_event_id and game_key='final';
   end if;
   if ( (select count(*) from public.prediction_cup_games where event_id=p_event_id and settled_at is not null)=4 ) then
-    update public.prediction_cup_events set status='settled',settled_at=now() where id=p_event_id;
+    update public.prediction_cup_questions q set correct_answer=g.winner_id::text from public.prediction_cup_games g where q.event_id=p_event_id and q.game_key=g.game_key and q.answer_type='winner' and g.event_id=p_event_id;\n    update public.prediction_cup_questions q set correct_answer=g.score_text from public.prediction_cup_games g where q.event_id=p_event_id and q.game_key=g.game_key and q.answer_type='score' and g.event_id=p_event_id;\n    update public.prediction_cup_events set status='settled',settled_at=now() where id=p_event_id;
     delete from public.prediction_cup_payouts where event_id=p_event_id and status='pending';
     with totals as (
       select e.id entry_id, coalesce(sum(q.points) filter(where a.answer=q.correct_answer and not q.voided),0)::integer score
