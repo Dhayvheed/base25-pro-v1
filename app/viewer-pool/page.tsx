@@ -52,6 +52,7 @@ const feePercent = (bps: number) => (Number(bps || 0) / 100).toFixed(Number(bps 
 const statusText: Record<string, string> = {
   pending: "Awaiting payment confirmation",
   confirmed: "Confirmed in pool",
+  active: "Confirmed in pool",
   rejected: "Payment request rejected",
   won: "Won",
   lost: "Lost",
@@ -111,7 +112,7 @@ export default function ViewerPoolPage() {
       const confirmedStakeIds = loadedRequests.map(r => r.stake_id).filter((id): id is string => Boolean(id));
       if (confirmedStakeIds.length) {
         const { data: stakeRows } = await supabase.from("viewer_pool_stakes").select("id,status,payout_kobo").in("id", confirmedStakeIds);
-        const stakeMap = new Map<string, any>((stakeRows || []).map((s: any) => [s.id, s]));
+        const stakeMap = new Map<string, any>((stakeRows || []).map((s: any) => [s.id, s] as [string, any]));
         loadedRequests.forEach(r => {
           const stake = r.stake_id ? stakeMap.get(r.stake_id) : null;
           if (stake) { r.stake_status = stake.status; r.stake_payout_kobo = stake.payout_kobo; }
