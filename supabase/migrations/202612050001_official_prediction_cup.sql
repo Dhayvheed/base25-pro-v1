@@ -423,8 +423,8 @@ begin
     if v_q.question_type='winner' then
       v_outcome:=new.winner_id::text;
     else
-      v_outcome:=case when new.winner_id=new.player_one_id then new.player_one_score::text||'-'||new.player_two_score::text
-        else new.player_two_score::text||'-'||new.player_one_score::text end;
+      v_outcome:=(case when new.winner_id=new.player_one_id then new.player_one_score else new.player_two_score end)::text||'-'||
+        (case when new.winner_id=new.player_one_id then new.player_two_score else new.player_one_score end)::text;
     end if;
     if exists(select 1 from jsonb_array_elements(v_q.options) as opt(value) where opt.value->>'key'=v_outcome) then
       update public.prediction_cup_questions set correct_option_key=v_outcome,status='settled',settled_at=now() where id=v_q.id;
