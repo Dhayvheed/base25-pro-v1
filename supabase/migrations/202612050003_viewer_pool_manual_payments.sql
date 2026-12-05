@@ -3,7 +3,13 @@
 -- No payment provider, wallet debit, or automatic transfer is performed.
 
 alter table public.viewer_pools
-  add column if not exists rounding_remainder_kobo bigint not null default 0 check (rounding_remainder_kobo >= 0);
+  add column if not exists rounding_remainder_kobo bigint not null default 0 check (rounding_remainder_kobo >= 0),
+  add column if not exists player_one_backers integer not null default 0 check (player_one_backers >= 0),
+  add column if not exists player_two_backers integer not null default 0 check (player_two_backers >= 0);
+
+update public.viewer_pools p
+set player_one_backers = (select count(distinct s.user_id)::integer from public.viewer_pool_stakes s where s.pool_id=p.id and s.player_id=p.player_one_id and s.status in ('active','won','lost','refunded')),
+    player_two_backers = (select count(distinct s.user_id)::integer from public.viewer_pool_stakes s where s.pool_id=p.id and s.player_id=p.player_two_id and s.status in ('active','won','lost','refunded'));
 
 create table if not exists public.viewer_pool_stake_requests (
   id uuid primary key default gen_random_uuid(),
@@ -197,12 +203,18 @@ declare
   v_request public.viewer_pool_stake_requests%rowtype;
   v_pool public.viewer_pools%rowtype;
   v_stake_id uuid;
+  v_new_backer boolean;
 begin
   if auth.uid() is null or not private.can_operate_base25() then raise exception 'Active owner access required'; end if;
   select * into v_request from public.viewer_pool_stake_requests where id=p_request_id for update;
   if not found or v_request.status <> 'pending' then raise exception 'Payment request is not pending'; end if;
   select * into v_pool from public.viewer_pools where id=v_request.pool_id for update;
   if not found or v_pool.state <> 'open' or now() >= v_pool.locks_at then raise exception 'Pool is locked; payment cannot be confirmed'; end if;
+
+  select not exists(
+    select 1 from public.viewer_pool_stakes s
+    where s.pool_id=v_request.pool_id and s.user_id=v_request.user_id and s.player_id=v_request.player_id
+  ) into v_new_backer;
 
   insert into public.viewer_pool_stakes(pool_id,user_id,player_id,amount_kobo,status)
   values(v_request.pool_id,v_request.user_id,v_request.player_id,v_request.amount_kobo,'active')
@@ -212,6 +224,8 @@ begin
   set total_kobo=total_kobo+v_request.amount_kobo,
       player_one_total_kobo=player_one_total_kobo+case when v_request.player_id=player_one_id then v_request.amount_kobo else 0 end,
       player_two_total_kobo=player_two_total_kobo+case when v_request.player_id=player_two_id then v_request.amount_kobo else 0 end,
+      player_one_backers=player_one_backers+case when v_request.player_id=player_one_id and v_new_backer then 1 else 0 end,
+      player_two_backers=player_two_backers+case when v_request.player_id=player_two_id and v_new_backer then 1 else 0 end,
       updated_at=now()
   where id=v_request.pool_id;
 
