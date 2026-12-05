@@ -424,7 +424,10 @@ begin
 end $$;
 
 drop trigger if exists prediction_cup_match_scoring on public.matches;
-create trigger prediction_cup_match_scoring after insert or update of winner_id,player_one_score,player_two_score or delete on public.matches
+drop trigger if exists prediction_cup_match_scoring_delete on public.matches;
+create trigger prediction_cup_match_scoring after insert or update on public.matches
+for each row execute function public.prediction_cup_on_match_recorded();
+create trigger prediction_cup_match_scoring_delete after delete on public.matches
 for each row execute function public.prediction_cup_on_match_recorded();
 
 grant execute on function public.prediction_cup_redeem_code(uuid,text) to anon,authenticated;
