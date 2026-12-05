@@ -71,6 +71,7 @@ export default function ViewerPoolPage() {
   const [picked, setPicked] = useState("");
   const [stakeText, setStakeText] = useState("500");
   const [paymentReference, setPaymentReference] = useState("");
+  const [requestKey, setRequestKey] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -174,11 +175,14 @@ export default function ViewerPoolPage() {
       setNotice("Minimum stake is ₦100, in ₦100 steps."); return;
     }
     setBusy(true); setNotice("");
+    const idempotencyKey = requestKey || crypto.randomUUID();
+    if (!requestKey) setRequestKey(idempotencyKey);
     const { error: requestError } = await supabase.rpc("viewer_pool_request_stake", {
       p_pool_id: pool.id,
       p_player_id: picked,
       p_amount_kobo: amountKobo,
       p_payment_reference: paymentReference.trim() || null,
+      p_request_key: idempotencyKey,
     });
     if (requestError) {
       const message = requestError.message || "";
@@ -199,6 +203,7 @@ export default function ViewerPoolPage() {
     else {
       setNotice("Stake request submitted. Pay BASE25 staff outside the app; your stake enters the pool after staff confirms payment.");
       setPaymentReference("");
+      setRequestKey("");
       await refresh(false);
     }
     setBusy(false);
@@ -227,9 +232,9 @@ export default function ViewerPoolPage() {
           <div className="vp-card-head"><div><span className="vp-label">MATCH POOL</span><h2>{pool.one?.username || "Player 1"} vs {pool.two?.username || "Player 2"}</h2></div><span className="vp-status">{countdownText}</span></div>
           <div className="vp-match-meta">Match scheduled {new Date(pool.scheduled_for).toLocaleString("en-NG")} · Locks {new Date(pool.locks_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</div>
           <div className="vp-versus">
-            <button type="button" className={"vp-player "+(picked===sideA?"selected":"")} onClick={()=>{setPicked(sideA);setNotice("");}} disabled={ownMatch}><span>{pool.one?.username || "Player 1"}</span><b>{money(poolA)}</b><small>{Number(pool.player_one_backers||0)} backers · {Math.round(pctA)}%</small></button>
+            <button type="button" className={"vp-player "+(picked===sideA?"selected":"")} onClick={()=>{setPicked(sideA);setRequestKey("");setNotice("");}} disabled={ownMatch}><span>{pool.one?.username || "Player 1"}</span><b>{money(poolA)}</b><small>{Number(pool.player_one_backers||0)} backers · {Math.round(pctA)}%</small></button>
             <span className="vp-vs">VS</span>
-            <button type="button" className={"vp-player "+(picked===sideB?"selected":"")} onClick={()=>{setPicked(sideB);setNotice("");}} disabled={ownMatch}><span>{pool.two?.username || "Player 2"}</span><b>{money(poolB)}</b><small>{Number(pool.player_two_backers||0)} backers · {Math.round(pctB)}%</small></button>
+            <button type="button" className={"vp-player "+(picked===sideB?"selected":"")} onClick={()=>{setPicked(sideB);setRequestKey("");setNotice("");}} disabled={ownMatch}><span>{pool.two?.username || "Player 2"}</span><b>{money(poolB)}</b><small>{Number(pool.player_two_backers||0)} backers · {Math.round(pctB)}%</small></button>
           </div>
           <div className="vp-pool-bar"><i style={{width:pctA+"%"}}/><i style={{width:pctB+"%"}}/></div>
           <div className="vp-pool-labels"><span>{Math.round(pctA)}% on Player 1</span><span>{Math.round(pctB)}% on Player 2</span></div>
@@ -240,8 +245,8 @@ export default function ViewerPoolPage() {
           <div className="vp-card-head"><div><span className="vp-label">REQUEST A STAKE</span><h2>Back your pick</h2></div></div>
           {ownMatch ? <p className="vp-muted">You are one of the players in this match. Players cannot stake on their own pool.</p> : <>
             <p className="vp-muted">Choose an amount, submit your request, then pay BASE25 staff outside the app. Staff confirms it before it enters the pool.</p>
-            <div className="vp-amount-chips">{[100,500,1000,2000,5000].map(v=><button type="button" key={v} className={Number(stakeText)===v?"active":""} onClick={()=>setStakeText(String(v))}>{money(v*100)}</button>)}</div>
-            <label className="vp-input-label" htmlFor="vp-stake">Amount (₦)</label><input id="vp-stake" type="number" min="100" step="100" value={stakeText} onChange={e=>setStakeText(e.target.value)}/>
+            <div className="vp-amount-chips">{[100,500,1000,2000,5000].map(v=><button type="button" key={v} className={Number(stakeText)===v?"active":""} onClick={()=>{setStakeText(String(v));setRequestKey("");}}>{money(v*100)}</button>)}</div>
+            <label className="vp-input-label" htmlFor="vp-stake">Amount (₦)</label><input id="vp-stake" type="number" min="100" step="100" value={stakeText} onChange={e=>{setStakeText(e.target.value);setRequestKey("");}}/>
             <label className="vp-input-label" htmlFor="vp-reference">Payment reference (optional)</label><input id="vp-reference" type="text" maxLength={120} value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} placeholder="Transfer reference or note"/>
             <div className="vp-estimate"><span>Estimated payout if your pick wins</span><strong>{picked && amountKobo >= 10000 ? money(estimate) : "—"}</strong><small>Estimate only. Uses current confirmed stakes and {feePercent(feeBps)} fee; later confirmed stakes can change it.</small></div>
             <button type="button" className="vp-primary" disabled={busy||countdown<=0||!picked} onClick={()=>void requestStake()}>{busy?"Submitting…":"Request stake"}</button>
