@@ -210,8 +210,6 @@ begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
   if exists(select 1 from public.prediction_cup_payouts where event_id=p_event_id and status='paid') then raise exception 'A payout is already marked paid; result correction needs manual reconciliation'; end if;
   if not exists(select 1 from public.prediction_cup_events where id=p_event_id and status<>'void') then raise exception 'Event is void or not found'; end if;
-  if p_game_key='play_in' and exists(select 1 from public.prediction_cup_games where event_id=p_event_id and game_key in ('semi_a','final') and settled_at is not null) then raise exception 'Settle downstream games only after the Play-In result is final'; end if;
-  if p_game_key in ('semi_a','semi_b') and exists(select 1 from public.prediction_cup_games where event_id=p_event_id and game_key='final' and settled_at is not null) then raise exception 'Grand Final is already settled'; end if;
   select * into v_game from public.prediction_cup_games where event_id=p_event_id and game_key=p_game_key for update;
   if not found then raise exception 'Prediction Cup game not found'; end if;
   select * into v_match from public.matches where id=p_match_id;
@@ -221,6 +219,19 @@ begin
   if v_winner=v_match.player_one_id then v_score:=v_match.player_one_score::text||'-'||v_match.player_two_score::text; 
   else v_score:=v_match.player_two_score::text||'-'||v_match.player_one_score::text;  end if;
   if greatest(v_match.player_one_score,v_match.player_two_score) <> 2 or least(v_match.player_one_score,v_match.player_two_score) not in (0,1) then raise exception 'Prediction Cup matches must be recorded as Best-of-3 (2-0 or 2-1)'; end if;
+  if (select status from public.prediction_cup_events where id=p_event_id)='settled'
+     or (p_game_key='play_in' and exists(select 1 from public.prediction_cup_games where event_id=p_event_id and game_key='semi_a' and settled_at is not null))
+     or (p_game_key in ('semi_a','semi_b') and exists(select 1 from public.prediction_cup_games where event_id=p_event_id and game_key='final' and settled_at is not null)) then
+    update public.prediction_cup_events set status='open',settled_at=null where id=p_event_id;
+    update public.prediction_cup_questions set correct_answer=null where event_id=p_event_id;
+    delete from public.prediction_cup_payouts where event_id=p_event_id and status='pending';
+    if p_game_key='play_in' then
+      update public.prediction_cup_games set official_match_id=null,winner_id=null,score_text=null,settled_at=null,player_two_id=null where event_id=p_event_id and game_key='semi_a';
+      update public.prediction_cup_games set official_match_id=null,winner_id=null,score_text=null,settled_at=null,player_one_id=null,player_two_id=null where event_id=p_event_id and game_key='final';
+    elsif p_game_key in ('semi_a','semi_b') then
+      update public.prediction_cup_games set official_match_id=null,winner_id=null,score_text=null,settled_at=null,player_one_id=null,player_two_id=null where event_id=p_event_id and game_key='final';
+    end if;
+  end if;
   update public.prediction_cup_games set official_match_id=p_match_id,winner_id=v_winner,score_text=v_score,settled_at=now() where id=v_game.id;
   if p_game_key='play_in' then update public.prediction_cup_games set player_two_id=v_winner where event_id=p_event_id and game_key='semi_a';
   elsif p_game_key in ('semi_a','semi_b') then
