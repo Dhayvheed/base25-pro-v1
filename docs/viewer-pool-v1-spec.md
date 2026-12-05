@@ -76,13 +76,15 @@ Viewer Pool is its own module and accounting domain. Do not change Billiards, El
 ## Required tests before release
 - Manual stake request remains pending and does not change pool totals.
 - Confirmed payment updates totals and unique backer count once.
+- Retrying the same stake request key does not create a duplicate request.
 - Rejected request does not affect totals.
-- Stake/payment confirmation after lock is rejected.
+- Stake/payment confirmation after lock is rejected, and the scheduled auto-lock job changes the pool state.
 - Player cannot stake on own match.
 - Owner and all staff accounts cannot stake.
 - Match player IDs must match pool player IDs.
 - Both sides backed: correct fee, pro-rata payout, and rounding remainder.
 - Payout total never exceeds net pool; accounting reconciles exactly.
+- Settlement stops if confirmed stake rows do not match the stored pool aggregates.
 - One-sided pool: full refund, zero fee.
 - No-winner/invalid-winner match: full refund, zero fee.
 - Void pool: full refund, zero fee.
