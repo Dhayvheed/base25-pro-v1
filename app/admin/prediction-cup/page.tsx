@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 type Player = { id: string; username: string; player_number: number; account_status: string; designation: string | null };
 type CupEvent = { id: string; event_date: string; starts_at: string; lock_at: string; status: string };
 type Payout = { id: string; place: number; amount_ngn: number; status: string; entry_id: string };
+type CupQuestion = { id: string; question_key: string; prompt: string; points: number; voided: boolean };
 type Access = { is_active?: boolean; role?: string };
 
 function nextSaturday() {
@@ -31,6 +32,7 @@ export default function PredictionCupAdminPage() {
   const [gameKey,setGameKey]=useState("play_in");
   const [matchId,setMatchId]=useState("");
   const [payouts,setPayouts]=useState<Payout[]>([]);
+  const [cupQuestions,setCupQuestions]=useState<CupQuestion[]>([]);
   const [role,setRole]=useState("");
 
   const playerMap=useMemo(()=>new Map(players.map(p=>[p.id,p])),[players]);
@@ -66,7 +68,7 @@ export default function PredictionCupAdminPage() {
   },[]);
 
   useEffect(()=>{if(status==="ready")void reload();},[status]);
-  useEffect(()=>{if(!supabase||!eventId)return;void supabase.from("prediction_cup_payouts").select("id,place,amount_ngn,status,entry_id").eq("event_id",eventId).order("place").then(({data})=>setPayouts(data||[]));},[eventId]);
+  useEffect(()=>{if(!supabase||!eventId)return;void supabase.from("prediction_cup_questions").select("id,question_key,prompt,points,voided").eq("event_id",eventId).order("created_at").then(({data})=>setCupQuestions(data||[]));void supabase.from("prediction_cup_payouts").select("id,place,amount_ngn,status,entry_id").eq("event_id",eventId).order("place").then(({data})=>setPayouts(data||[]));},[eventId]);
 
   async function createEvent(){
     if(!supabase)return;
@@ -99,7 +101,7 @@ export default function PredictionCupAdminPage() {
     setNotice(`${gameKey.replace("_"," ")} result settled from the official match record.`);setMatchId("");await reload();
   }
 
-  async function markPaid(id:string){
+  async function voidQuestion(id:string){if(!supabase)return;setBusy(true);const {error}=await supabase.rpc("prediction_cup_admin_void_question",{p_question_id:id});setBusy(false);setNotice(error?error.message:"Question voided. Its points will not count.");if(!error)await reload();}\n\n  async function voidEvent(){if(!supabase||!eventId)return;if(!window.confirm("Void this Prediction Cup event? Pending payouts will be voided."))return;setBusy(true);const {error}=await supabase.rpc("prediction_cup_admin_void_event",{p_event_id:eventId});setBusy(false);setNotice(error?error.message:"Event voided.");if(!error)await reload();}\n\n  async function markPaid(id:string){
     if(!supabase)return;
     setBusy(true);const {error}=await supabase.rpc("prediction_cup_admin_mark_payout_paid",{p_payout_id:id});setBusy(false);
     setNotice(error?error.message:"Payout marked paid. This records payment; it does not transfer funds.");if(!error)await reload();
@@ -123,7 +125,7 @@ export default function PredictionCupAdminPage() {
       <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
         <h2 className="text-lg font-bold">Selected event</h2>
         <select value={eventId} onChange={e=>setEventId(e.target.value)} className="mt-3 w-full rounded-xl border border-white/10 bg-[#101416] px-3 py-3 text-sm"><option value="">Select event</option>{events.map(e=><option key={e.id} value={e.id}>{e.event_date} · {e.status} · {e.id.slice(0,8)}</option>)}</select>
-        {eventId&&<p className="mt-2 break-all text-xs text-white/40">Event ID: {eventId}</p>}
+        {eventId&&<><p className="mt-2 break-all text-xs text-white/40">Event ID: {eventId}</p><button disabled={busy||events.find(e=>e.id===eventId)?.status==="settled"||events.find(e=>e.id===eventId)?.status==="void"} onClick={voidEvent} className="mt-3 rounded-lg border border-red-400/30 px-3 py-2 text-xs font-bold text-red-300 disabled:opacity-40">Void selected event</button></>}
       </section>
 
       <section className="mt-5 grid gap-5 md:grid-cols-2">
@@ -133,6 +135,7 @@ export default function PredictionCupAdminPage() {
       </section>
 
       <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6"><h2 className="text-lg font-bold">Prize payout ledger</h2><p className="mt-1 text-sm text-white/50">50% / 30% / 20% distribution. Mark only after the transfer is actually sent.</p>{payouts.length===0?<p className="mt-4 text-sm text-white/40">Payouts appear after all four official games are settled.</p>:<div className="mt-4 space-y-3">{payouts.map(p=><div key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-4"><div><p className="font-bold">Place #{p.place} · ₦{p.amount_ngn.toLocaleString()}</p><p className="mt-1 text-xs text-white/40">{p.status} · entry {p.entry_id.slice(0,8)}</p></div>{p.status==="pending"&&<button disabled={busy} onClick={()=>markPaid(p.id)} className="rounded-lg border border-[#c7a45a]/40 px-3 py-2 text-xs font-bold text-[#d7b96e]">Mark paid</button>}</div>)}</div>}</section>
+      <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5"><h2 className="text-lg font-bold">Question controls</h2><p className="mt-1 text-sm text-white/50">Void a question if it becomes invalid. It will be excluded from scoring.</p>{cupQuestions.length===0?<p className="mt-3 text-sm text-white/40">Create/select an event to manage its questions.</p>:<div className="mt-4 space-y-2">{cupQuestions.map(q=><div key={q.id} className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-3"><div><p className="text-sm font-semibold">{q.prompt}</p><p className="mt-1 text-xs text-white/40">{q.question_key} · {q.points} pts · {q.voided?"voided":"active"}</p></div>{!q.voided&&<button disabled={busy} onClick={()=>voidQuestion(q.id)} className="shrink-0 rounded-lg border border-red-400/30 px-3 py-2 text-xs font-bold text-red-300">Void</button>}</div>)}</div>}</section>
       {notice&&<p className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-sm text-white/70">{notice}</p>}
     </div>
   </main>;
