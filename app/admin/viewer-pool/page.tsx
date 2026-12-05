@@ -33,7 +33,7 @@ export default function ViewerPoolAdminPage() {
       supabase.from("viewer_pools").select("id,player_one_id,player_two_id,state,opens_at,locks_at,scheduled_for,fee_bps,total_kobo,player_one_total_kobo,player_two_total_kobo,match_id,one:players!viewer_pools_player_one_id_fkey(username),two:players!viewer_pools_player_two_id_fkey(username)").order("created_at",{ascending:false}).limit(30),
       supabase.from("matches").select("id,played_at,player_one_id,player_two_id,winner_id,one:players!matches_player_one_id_fkey(username),two:players!matches_player_two_id_fkey(username)").order("played_at",{ascending:false}).limit(60),
       supabase.from("viewer_pool_stake_requests").select("id,pool_id,user_id,player_id,amount_kobo,payment_reference,status,created_at").eq("status","pending").order("created_at",{ascending:true}).limit(100),
-      supabase.from("viewer_pool_payouts").select("id,pool_id,user_id,stake_id,payout_type,amount_kobo,status,payment_reference,created_at").eq("status","pending").order("created_at",{ascending:true}).limit(100),
+      supabase.from("viewer_pool_payouts").select("id,pool_id,user_id,stake_id,payout_type,amount_kobo,status,payment_reference,created_at").order("created_at",{ascending:false}).limit(100),
       supabase.from("viewer_pool_audit").select("id,pool_id,action,actor_user_id,details,created_at").order("created_at",{ascending:false}).limit(50),
     ]);
     const err=poolRes.error||matchRes.error||requestRes.error||payoutRes.error||auditRes.error;
@@ -91,7 +91,7 @@ export default function ViewerPoolAdminPage() {
     if(settle.error)setMessage(settle.error.message);else setMessage("Pool settled. Manual winner payouts/refunds are now pending.");
     await refresh();setBusy(false);
   };
-  const compatibleMatches=(pool:Pool)=>matches.filter(m=>m.winner_id&&((m.player_one_id===pool.player_one_id&&m.player_two_id===pool.player_two_id)||(m.player_one_id===pool.player_two_id&&m.player_two_id===pool.player_one_id)));
+  const compatibleMatches=(pool:Pool)=>matches.filter(m=>((m.player_one_id===pool.player_one_id&&m.player_two_id===pool.player_two_id)||(m.player_one_id===pool.player_two_id&&m.player_two_id===pool.player_one_id)));
   const poolName=(id:string)=>{const p=pools.find(x=>x.id===id);return p?("@"+(p.one?.username||"Player")+" vs @"+(p.two?.username||"Player")):id.slice(0,8);};
 
   if(loading)return <main className="shell redesign-shell"><SiteNavigation/><div className="vp-admin"><p>Loading Viewer Pool admin…</p></div></main>;
@@ -99,7 +99,7 @@ export default function ViewerPoolAdminPage() {
     <div className="vp-admin-top"><div><span>BASE25 PRO · OWNER DESK</span><h1>Viewer Pool Admin</h1><p>Confirm outside payments, lock the pool, settle from official results, then mark manual payouts paid.</p></div><Link href="/viewer-pool">Viewer Pool →</Link></div>
     {!ownerAccess?<div className="vp-admin-notice">Active owner access required. {message}</div>:<>
       <section className="vp-admin-card"><h2>Open a match pool</h2><p>Pool opens now and locks five minutes before the scheduled match. You can lock earlier.</p>
-        <div className="vp-admin-form"><label>Player 1<select value={one} onChange={e=>setOne(e.target.value)}>{players.map(p=><option key={p.id} value={p.id}>@{p.username}</option>)}</select></label><label>Player 2<select value={two} onChange={e=>setTwo(e.target.value)}>{players.map(p=><option key={p.id} value={p.id}>@{p.username}</option>)}</select></label><label>Scheduled match time<input type="datetime-local" value={scheduled} onChange={e=>setScheduled(e.target.value)}/></label><label>House fee (%)<select value={fee} onChange={e=>setFee(e.target.value)}><option value="0">0%</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option></select></label></div>
+        <div className="vp-admin-form"><label>Player 1<select value={one} onChange={e=>setOne(e.target.value)}>{players.map(p=><option key={p.id} value={p.id}>@{p.username}</option>)}</select></label><label>Player 2<select value={two} onChange={e=>setTwo(e.target.value)}>{players.map(p=><option key={p.id} value={p.id}>@{p.username}</option>)}</select></label><label>Scheduled match time<input type="datetime-local" value={scheduled} onChange={e=>setScheduled(e.target.value)}/></label><label>House fee (%)<select value={fee} onChange={e=>setFee(e.target.value)}><option value="0">0%</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="25">25%</option><option value="30">30%</option></select></label></div>
         <button type="button" className="vp-admin-primary" disabled={busy||!one||!two||one===two} onClick={()=>void create()}>{busy?"Working…":"Open Viewer Pool"}</button>
       </section>
 
@@ -125,10 +125,10 @@ export default function ViewerPoolAdminPage() {
       </section>
 
       <section className="vp-admin-card"><h2>Pending manual payouts / refunds</h2>
-        {payouts.length===0?<p>No pending payouts or refunds.</p>:payouts.map(p=><article className="vp-admin-pool" key={p.id}>
-          <div className="vp-admin-pool-head"><strong>{money(p.amount_kobo)} · {p.payout_type==="refund"?"Refund":"Winner payout"}</strong><span className="vp-admin-state locked">pending</span></div>
-          <p>{poolName(p.pool_id)} · Viewer {p.user_id.slice(0,8)} · Stake {p.stake_id.slice(0,8)}</p>
-          <div className="vp-admin-actions"><input placeholder="Transfer reference (optional)" value={paidRef[p.id]||""} onChange={e=>setPaidRef(v=>({...v,[p.id]:e.target.value}))}/><button type="button" disabled={busy} onClick={()=>void call("viewer_pool_admin_mark_paid",{p_payout_id:p.id,p_payment_reference:paidRef[p.id]||null},"Payout marked paid.","Confirm that you sent this transfer outside the app?")}>Mark paid</button></div>
+        {payouts.length===0?<p>No payout or refund records yet.</p>:payouts.map(p=><article className="vp-admin-pool" key={p.id}>
+          <div className="vp-admin-pool-head"><strong>{money(p.amount_kobo)} · {p.payout_type==="refund"?"Refund":"Winner payout"}</strong><span className={"vp-admin-state "+(p.status==="paid"?"settled":"locked")}>{p.status}</span></div>
+          <p>{poolName(p.pool_id)} · Viewer {p.user_id.slice(0,8)} · Stake {p.stake_id.slice(0,8)}{p.payment_reference?" · Ref "+p.payment_reference:""}</p>
+          {p.status==="pending"&&<div className="vp-admin-actions"><input placeholder="Transfer reference (optional)" value={paidRef[p.id]||""} onChange={e=>setPaidRef(v=>({...v,[p.id]:e.target.value}))}/><button type="button" disabled={busy} onClick={()=>void call("viewer_pool_admin_mark_paid",{p_payout_id:p.id,p_payment_reference:paidRef[p.id]||null},"Payout marked paid.","Confirm that you sent this transfer outside the app?")}>Mark paid</button></div>}
         </article>)}
       </section>
 
