@@ -21,7 +21,7 @@ begin
   if auth.uid() is null or not private.can_operate_base25() then raise exception 'Staff access required'; end if;
   if p_player_one_id is null or p_player_two_id is null or p_player_one_id=p_player_two_id then raise exception 'Choose two different players'; end if;
   if p_opens_at is null or p_locks_at is null or p_scheduled_for is null or p_locks_at<=p_opens_at or p_scheduled_for<=p_locks_at then raise exception 'Pool open, lock and match times must be in order'; end if;
-  if p_fee_bps not between 0 and 2000 then raise exception 'Fee must be between 0% and 20%'; end if;
+  if p_fee_bps not between 0 and 2000 then raise exception 'Fee must be between 0%% and 20%%'; end if;
   select * into v_one from public.players where id=p_player_one_id;
   select * into v_two from public.players where id=p_player_two_id;
   if not found or v_one.id is null or v_two.id is null then raise exception 'Player not found'; end if;
