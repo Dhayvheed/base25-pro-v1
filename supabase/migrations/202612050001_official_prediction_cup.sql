@@ -114,8 +114,12 @@ begin
   if not coalesce(private.is_base25_owner(),false) then raise exception 'Owner access required.'; end if;
   if p_status not in ('registration_open','locked','live','closed','cancelled') then raise exception 'Invalid status.'; end if;
   update public.prediction_cups set status=p_status, closed_at=case when p_status in ('closed','cancelled') then now() else null end
-  where id=p_cup_id and status not in ('settled','closed','cancelled');
+  where id=p_cup_id and status not in ('closed','cancelled') and (status<>'settled' or p_status='closed');
   if not found then raise exception 'Cup not found or already finalized.'; end if;
+  if p_status in ('closed','cancelled') then
+    update public.prediction_cup_predictors set status='revoked',session_hash=null,session_expires_at=now()
+    where cup_id=p_cup_id and status='active';
+  end if;
 end $$;
 
 create or replace function public.admin_prediction_cup_register(
@@ -245,9 +249,10 @@ begin
     group by p.id,p.prediction_id
   ), payouts as (
     select predictor_id,points,rnk,
-      case when rnk<=3 then round(v_pool *
-        (case when rnk=1 then 50 when rnk=2 then 30 when rnk=3 then 20 else 0 end +
-         case when tied>1 and rnk=1 then 30 else 0 end) / greatest(tied,1))::bigint else 0 end amount
+      case when rnk<=3 then round(v_pool * coalesce((
+        select sum(case pos when 1 then 50 when 2 then 30 when 3 then 20 else 0 end)
+        from generate_series(rnk::integer,(rnk+tied-1)::integer) pos where pos<=3
+      ),0) / 100.0 / greatest(tied,1))::bigint else 0 end amount
     from scored
   )
   insert into public.prediction_cup_payouts(cup_id,predictor_id,final_rank,points,amount_ngn)
@@ -258,6 +263,66 @@ begin
   into v_result from public.prediction_cup_payouts p where p.cup_id=p_cup_id;
   return jsonb_build_object('pool_ngn',v_pool,'payouts',v_result);
 end $$;
+
+
+
+create or replace function public.prediction_cup_my_answers(p_cup_id uuid,p_session_token text)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+declare v_p public.prediction_cup_predictors;
+begin
+  select * into v_p from public.prediction_cup_predictors where cup_id=p_cup_id and session_hash=md5(p_session_token)
+    and status='active' and payment_confirmed and session_expires_at>now();
+  if not found then raise exception 'Prediction Cup session expired.'; end if;
+  return jsonb_build_object('prediction_id',v_p.prediction_id,'display_name',v_p.display_name,
+    'answers',coalesce((select jsonb_agg(jsonb_build_object('question_id',a.question_id,'option_key',a.option_key,'points_awarded',a.points_awarded))
+      from public.prediction_cup_answers a join public.prediction_cup_questions q on q.id=a.question_id
+      where a.predictor_id=v_p.id and q.cup_id=p_cup_id),'[]'::jsonb));
+end $;
+
+create or replace function public.admin_prediction_cup_list()
+returns jsonb language plpgsql security definer set search_path=public,private,pg_temp as $
+begin
+  if not coalesce(private.is_base25_owner(),false) then raise exception 'Owner access required.'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id',c.id,'title',c.title,'event_date',c.event_date,
+    'entry_fee_ngn',c.entry_fee_ngn,'status',c.status,'predictions_lock_at',c.predictions_lock_at,'match_start_at',c.match_start_at,
+    'paid_entries',(select count(*) from public.prediction_cup_predictors p where p.cup_id=c.id and p.payment_confirmed),
+    'pool_ngn',(select count(*)*c.entry_fee_ngn from public.prediction_cup_predictors p where p.cup_id=c.id and p.payment_confirmed))
+    order by c.event_date desc) from public.prediction_cups c),'[]'::jsonb);
+end $;
+
+create or replace function public.admin_prediction_cup_list_predictors(p_cup_id uuid)
+returns jsonb language plpgsql security definer set search_path=public,private,pg_temp as $
+begin
+  if not coalesce(private.is_base25_owner(),false) then raise exception 'Owner access required.'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'prediction_id',p.prediction_id,'display_name',p.display_name,
+    'payment_confirmed',p.payment_confirmed,'code_used',p.code_used_at is not null,'status',p.status) order by p.created_at)
+    from public.prediction_cup_predictors p where p.cup_id=p_cup_id),'[]'::jsonb);
+end $;
+
+create or replace function public.admin_prediction_cup_list_payouts(p_cup_id uuid)
+returns jsonb language plpgsql security definer set search_path=public,private,pg_temp as $
+begin
+  if not coalesce(private.is_base25_owner(),false) then raise exception 'Owner access required.'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'prediction_id',r.prediction_id,'display_name',r.display_name,
+    'rank',p.final_rank,'points',p.points,'amount_ngn',p.amount_ngn,'status',p.status,'paid_at',p.paid_at)
+    order by p.final_rank) from public.prediction_cup_payouts p
+    join public.prediction_cup_predictors r on r.id=p.predictor_id where p.cup_id=p_cup_id),'[]'::jsonb);
+end $;
+
+create or replace function public.admin_prediction_cup_mark_paid(p_payout_id uuid)
+returns void language plpgsql security definer set search_path=public,private,pg_temp as $
+begin
+  if not coalesce(private.is_base25_owner(),false) then raise exception 'Owner access required.'; end if;
+  update public.prediction_cup_payouts set status='paid',paid_at=now(),paid_by=auth.uid()
+  where id=p_payout_id and status='pending';
+  if not found then raise exception 'Payout not found or already marked paid.'; end if;
+end $;
+
+grant execute on function public.prediction_cup_my_answers(uuid,text) to anon,authenticated;
+grant execute on function public.admin_prediction_cup_list() to authenticated;
+grant execute on function public.admin_prediction_cup_list_predictors(uuid) to authenticated;
+grant execute on function public.admin_prediction_cup_list_payouts(uuid) to authenticated;
+grant execute on function public.admin_prediction_cup_mark_paid(uuid) to authenticated;
 
 create or replace function public.prediction_cup_on_match_recorded()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
