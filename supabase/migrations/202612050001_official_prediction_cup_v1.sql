@@ -255,25 +255,25 @@ end $$;
 
 
 create or replace function public.prediction_cup_admin_void_question(p_question_id uuid)
-returns void language plpgsql security definer set search_path = '' as $
+returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
   update public.prediction_cup_questions set voided=true,correct_answer=null where id=p_question_id;
   if not found then raise exception 'Question not found'; end if;
-end $;
+end $$;
 
 create or replace function public.prediction_cup_admin_void_event(p_event_id uuid)
-returns void language plpgsql security definer set search_path = '' as $
+returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
   update public.prediction_cup_events set status='void' where id=p_event_id and status<>'settled';
   if not found then raise exception 'Event not found or already settled'; end if;
   update public.prediction_cup_payouts set status='void' where event_id=p_event_id and status='pending';
-end $;
+end $$;
 
 create or replace function public.prediction_cup_get_leaderboard(p_event_id uuid)
 returns table(player_id uuid,username text,player_number bigint,submitted boolean,points integer,place bigint)
-language sql security definer set search_path = '' as $
+language sql security definer set search_path = '' as $$
   with event_state as (
     select status from public.prediction_cup_events where id=p_event_id
   ), scores as (
@@ -289,8 +289,7 @@ language sql security definer set search_path = '' as $
   select s.player_id,s.username,s.player_number,s.submitted,
     case when (select status from event_state)='settled' then s.score else null end,
     case when (select status from event_state)='settled' then rank() over(order by s.score desc) else null end
-  from scores s order by s.score desc,s.player_number;
-$;
+  from scores s order by s.score desc,s.player_number;\n$$;
 
 revoke all on function public.prediction_cup_admin_create_event(date,timestamptz,timestamptz,uuid[]) from public,anon;
 revoke all on function public.prediction_cup_admin_verify_entry(uuid,uuid,text) from public,anon;
