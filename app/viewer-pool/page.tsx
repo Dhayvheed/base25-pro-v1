@@ -247,7 +247,7 @@ export default function ViewerPoolPage() {
             <p className="vp-muted">Choose an amount, submit your request, then pay BASE25 staff outside the app. Staff confirms it before it enters the pool.</p>
             <div className="vp-amount-chips">{[100,500,1000,2000,5000].map(v=><button type="button" key={v} className={Number(stakeText)===v?"active":""} onClick={()=>{setStakeText(String(v));setRequestKey("");}}>{money(v*100)}</button>)}</div>
             <label className="vp-input-label" htmlFor="vp-stake">Amount (₦)</label><input id="vp-stake" type="number" min="100" step="100" value={stakeText} onChange={e=>{setStakeText(e.target.value);setRequestKey("");}}/>
-            <label className="vp-input-label" htmlFor="vp-reference">Payment reference (optional)</label><input id="vp-reference" type="text" maxLength={120} value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} placeholder="Transfer reference or note"/>
+            <label className="vp-input-label" htmlFor="vp-reference">Payment reference (optional)</label><input id="vp-reference" type="text" maxLength={120} value={paymentReference} onChange={e=>{setPaymentReference(e.target.value);setRequestKey("");}} placeholder="Transfer reference or note"/>
             <div className="vp-estimate"><span>Estimated payout if your pick wins</span><strong>{picked && amountKobo >= 10000 ? money(estimate) : "—"}</strong><small>Estimate only. Uses current confirmed stakes and {feePercent(feeBps)} fee; later confirmed stakes can change it.</small></div>
             <button type="button" className="vp-primary" disabled={busy||countdown<=0||!picked} onClick={()=>void requestStake()}>{busy?"Submitting…":"Request stake"}</button>
           </>}
