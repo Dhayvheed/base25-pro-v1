@@ -184,7 +184,8 @@ begin
   for v_item in select value from jsonb_array_elements(p_answers) loop
     select * into v_question from public.prediction_cup_questions where event_id=p_event_id and question_key=v_item->>'question_key';
     if not found then raise exception 'Unknown or voided question'; end if;
-    if v_question.voided then v_count:=v_count+1; continue; end if;\n    if nullif(trim(v_item->>'answer'),'') is null then raise exception 'Every answer is required'; end if;
+    if v_question.voided then v_count:=v_count+1; continue; end if;
+    if nullif(trim(v_item->>'answer'),'') is null then raise exception 'Every answer is required'; end if;
     if v_question.answer_type='winner' and not exists(select 1 from public.prediction_cup_qualifiers q where q.event_id=p_event_id and q.player_id::text=v_item->>'answer' and (v_question.game_key <> 'semi_a' or q.rank_position in (1,4,5)) and (v_question.game_key <> 'semi_b' or q.rank_position in (2,3)) and (v_question.game_key <> 'play_in' or q.rank_position in (4,5))) then raise exception 'Choose an eligible player for this winner prediction'; end if;
     if v_question.answer_type='score' and (v_item->>'answer') not in ('2-0','2-1') then raise exception 'Choose a valid Best-of-3 score'; end if;
     insert into public.prediction_cup_answers(entry_id,question_id,answer) values(v_entry.id,v_question.id,trim(v_item->>'answer'))
@@ -296,10 +297,16 @@ revoke all on function public.prediction_cup_admin_verify_entry(uuid,uuid,text) 
 revoke all on function public.prediction_cup_redeem_code(uuid,text) from public,anon;
 revoke all on function public.prediction_cup_submit_answers(uuid,jsonb) from public,anon;
 revoke all on function public.prediction_cup_admin_settle_game(uuid,text,uuid) from public,anon;
-revoke all on function public.prediction_cup_admin_mark_payout_paid(uuid) from public,anon;\nrevoke all on function public.prediction_cup_admin_void_question(uuid) from public,anon;\nrevoke all on function public.prediction_cup_admin_void_event(uuid) from public,anon;\nrevoke all on function public.prediction_cup_get_leaderboard(uuid) from public;
+revoke all on function public.prediction_cup_admin_mark_payout_paid(uuid) from public,anon;
+revoke all on function public.prediction_cup_admin_void_question(uuid) from public,anon;
+revoke all on function public.prediction_cup_admin_void_event(uuid) from public,anon;
+revoke all on function public.prediction_cup_get_leaderboard(uuid) from public;
 grant execute on function public.prediction_cup_admin_create_event(date,timestamptz,timestamptz,uuid[]) to authenticated;
 grant execute on function public.prediction_cup_admin_verify_entry(uuid,uuid,text) to authenticated;
 grant execute on function public.prediction_cup_redeem_code(uuid,text) to authenticated;
 grant execute on function public.prediction_cup_submit_answers(uuid,jsonb) to authenticated;
 grant execute on function public.prediction_cup_admin_settle_game(uuid,text,uuid) to authenticated;
-grant execute on function public.prediction_cup_admin_mark_payout_paid(uuid) to authenticated;\ngrant execute on function public.prediction_cup_admin_void_question(uuid) to authenticated;\ngrant execute on function public.prediction_cup_admin_void_event(uuid) to authenticated;\ngrant execute on function public.prediction_cup_get_leaderboard(uuid) to anon, authenticated;
+grant execute on function public.prediction_cup_admin_mark_payout_paid(uuid) to authenticated;
+grant execute on function public.prediction_cup_admin_void_question(uuid) to authenticated;
+grant execute on function public.prediction_cup_admin_void_event(uuid) to authenticated;
+grant execute on function public.prediction_cup_get_leaderboard(uuid) to anon, authenticated;
