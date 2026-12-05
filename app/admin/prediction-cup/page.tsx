@@ -68,9 +68,9 @@ export default function AdminPredictionCupPage() {
       const {data,error}=await supabase.rpc("get_my_staff_access");
       const a=Array.isArray(data)?data[0]:null;
       const r=a?.is_active?a.role:"";
-      setRole(["owner","manager"].includes(r)?r:"");
+      setRole(r==="owner"?"owner":"");
       if(error)setMessage(error.message);
-      if(r==="owner"||r==="manager"){await refreshPlayers();await refreshCups();}
+      if(r==="owner"){await refreshPlayers();await refreshCups();}
     }
     void check();
   },[session,refreshPlayers,refreshCups]);
@@ -80,7 +80,7 @@ export default function AdminPredictionCupPage() {
   async function createCup(event:FormEvent){
     event.preventDefault();if(!supabase)return;
     setBusy(true);setMessage("");
-    const {data,error}=await supabase.rpc("admin_prediction_cup_create",{p_event_date:eventDate,p_predictions_lock_at:new Date(lockTime).toISOString(),p_match_start_at:new Date(startTime).toISOString()});
+    const {data,error}=await supabase.rpc("admin_prediction_cup_create",{p_event_date:eventDate,p_predictions_lock_at:new Date(lockTime+":00+01:00").toISOString(),p_match_start_at:new Date(startTime+":00+01:00").toISOString()});
     if(error)setMessage(error.message);
     else{
       await supabase.rpc("admin_prediction_cup_set_status",{p_cup_id:data,p_status:"registration_open"});
@@ -168,7 +168,7 @@ export default function AdminPredictionCupPage() {
     <section className="admin-card">
       <h2>Create Saturday event</h2>
       <form className="form" onSubmit={createCup}>
-        <label>Saturday date<input type="date" required value={eventDate} onChange={e=>setEventDate(e.target.value)}/></label>
+        <label>Saturday date<input type="date" required value={eventDate} onChange={e=>{const d=e.target.value;setEventDate(d);setLockTime(d+"T19:50");setStartTime(d+"T20:00");}}/></label>
         <label>Prediction lock (local time)<input type="datetime-local" required value={lockTime} onChange={e=>setLockTime(e.target.value)}/></label>
         <label>Match start (local time)<input type="datetime-local" required value={startTime} onChange={e=>setStartTime(e.target.value)}/></label>
         <p className="muted">₦500 entry · 100% pool · 1st 50% / 2nd 30% / 3rd 20%. All matches are Best of 3.</p>
