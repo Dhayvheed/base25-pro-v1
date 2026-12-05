@@ -13,10 +13,9 @@ type Game = { game_key: string; player_one_id: string | null; player_two_id: str
 type BoardRow = { player_id: string; username: string; player_number: number; submitted: boolean; points: number | null; place: number | null };
 
 const scoreOptions = ["2-0", "2-1"];
-const gameLabels: Record<string, string> = { play_in: "Play-In", semi_a: "Semi-Final A", semi_b: "Semi-Final B", final: "Grand Final" };
 
 export default function PredictionCupPage() {
-  const [events, setEvents] = useState<CupEvent[]>([]);
+  const [, setEvents] = useState<CupEvent[]>([]);
   const [eventId, setEventId] = useState("");
   const [questions, setQuestions] = useState<CupQuestion[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
