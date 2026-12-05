@@ -105,30 +105,11 @@ export default function AdminPredictionCupPage() {
   async function createQuestions(){
     if(!supabase||!cupId)return;
     if(seeds.some(s=>!s)){setMessage("Choose all five Saturday qualifiers first.");return;}
-    const {data:currentEvent}=await supabase.rpc("prediction_cup_public_event");
-    if(currentEvent?.id===cupId&&(currentEvent.questions||[]).length){setMessage("This event already has prediction questions. Do not generate duplicates.");setBusy(false);return;}
-    const selected=seeds.map(id=>players.find(p=>p.id===id)!);
     if(new Set(seeds).size!==5){setMessage("Each seed must be a different player.");return;}
+    const selected=seeds.map(id=>players.find(p=>p.id===id)!);
     setBusy(true);setMessage("");
-    const opt=(list:Player[])=>list.map(p=>({key:p.id,label:p.full_name+" (@"+p.username+")"}));
-    const score=[{key:"2-0",label:"2–0"},{key:"2-1",label:"2–1"}];
-    const q=[
-      ["playin_winner","playin","winner","Who will win the Play-In: "+selected[3].full_name+" or "+selected[4].full_name+"?",10,opt([selected[3],selected[4]])],
-      ["playin_score","playin","score","What will the Play-In score be?",5,score],
-      ["semi_a_winner","semi_a","winner","Who will win Semi-Final A: "+selected[0].full_name+" or the Play-In winner?",15,opt([selected[0],selected[3],selected[4]])],
-      ["semi_a_score","semi_a","score","What will the Semi-Final A score be?",5,score],
-      ["semi_b_winner","semi_b","winner","Who will win Semi-Final B: "+selected[1].full_name+" or "+selected[2].full_name+"?",15,opt([selected[1],selected[2]])],
-      ["semi_b_score","semi_b","score","What will the Semi-Final B score be?",5,score],
-      ["final_winner","final","winner","Who will become Saturday's King's Pot champion?",25,opt(selected)],
-      ["final_score","final","score","What will the Grand Final score be?",20,score]
-    ] as const;
-    for(const item of q){
-      const {error}=await supabase.rpc("admin_prediction_cup_add_question",{p_cup_id:cupId,p_question_key:item[0],p_stage_key:item[1],p_question_type:item[2],p_title:item[3],p_points:item[4],p_options:item[5]});
-      if(error){setMessage(error.message);setBusy(false);return;}
-    }
-    const {error:e1}=await supabase.rpc("admin_prediction_cup_set_stage",{p_cup_id:cupId,p_stage_key:"playin",p_player_one_id:seeds[3],p_player_two_id:seeds[4]});
-    const {error:e2}=await supabase.rpc("admin_prediction_cup_set_stage",{p_cup_id:cupId,p_stage_key:"semi_b",p_player_one_id:seeds[1],p_player_two_id:seeds[2]});
-    if(e1||e2)setMessage((e1||e2)!.message);else setMessage("Eight standard Saturday questions created. Play-In and Semi-Final B are linked; set later matchups before recording those matches.");
+    const {data,error}=await supabase.rpc("admin_prediction_cup_create_standard_questions",{p_cup_id:cupId,p_seed_ids:seeds,p_seed_labels:selected.map(p=>p.full_name+" (@"+p.username+")")});
+    if(error)setMessage(error.message);else{setMessage(data+" standard questions created. Set the Semi-Final A and Grand Final matchups before recording those matches.");await refreshCupData(cupId);}
     setBusy(false);
   }
 
