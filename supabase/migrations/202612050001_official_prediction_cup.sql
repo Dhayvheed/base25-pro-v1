@@ -230,7 +230,7 @@ language sql security definer set search_path=public,pg_temp as $$
     group by p.id,p.prediction_id,p.display_name
   )
   select s.prediction_id,s.display_name,s.points,s.correct_count,
-    rank() over(order by s.points desc,s.correct_count desc) from scores s order by s.points desc,s.correct_count desc,s.prediction_id
+    rank() over(order by s.points desc) from scores s order by s.points desc,s.correct_count desc,s.prediction_id
 $$;
 
 create or replace function public.admin_prediction_cup_finalize(p_cup_id uuid)
@@ -323,6 +323,18 @@ grant execute on function public.admin_prediction_cup_list() to authenticated;
 grant execute on function public.admin_prediction_cup_list_predictors(uuid) to authenticated;
 grant execute on function public.admin_prediction_cup_list_payouts(uuid) to authenticated;
 grant execute on function public.admin_prediction_cup_mark_paid(uuid) to authenticated;
+
+
+create or replace function public.admin_prediction_cup_void_question(p_question_id uuid)
+returns void language plpgsql security definer set search_path=public,private,pg_temp as $
+begin
+  if not coalesce(private.is_base25_owner(),false) then raise exception 'Owner access required.'; end if;
+  update public.prediction_cup_questions set status='voided',correct_option_key=null,settled_at=now()
+  where id=p_question_id and status='open';
+  if not found then raise exception 'Question not found or already settled.'; end if;
+  update public.prediction_cup_answers set points_awarded=0,updated_at=now() where question_id=p_question_id;
+end $;
+grant execute on function public.admin_prediction_cup_void_question(uuid) to authenticated;
 
 create or replace function public.prediction_cup_on_match_recorded()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
