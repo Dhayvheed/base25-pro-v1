@@ -10,6 +10,7 @@ type Player = { id: string; username: string; player_number: number };
 type Qualifier = { rank_position: number; player_id: string };
 type Entry = { id: string; submitted_at: string | null; redeemed_at: string | null };
 type Game = { game_key: string; player_one_id: string | null; player_two_id: string | null; winner_id: string | null; score_text: string | null; settled_at: string | null };
+type BoardRow = { player_id: string; username: string; player_number: number; submitted: boolean; points: number | null; place: number | null };
 
 const scoreOptions = ["2-0", "2-1"];
 const gameLabels: Record<string, string> = { play_in: "Play-In", semi_a: "Semi-Final A", semi_b: "Semi-Final B", final: "Grand Final" };
@@ -21,6 +22,7 @@ export default function PredictionCupPage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [qualifiers, setQualifiers] = useState<Qualifier[]>([]);
   const [games, setGames] = useState<Game[]>([]);
+  const [leaderboard, setLeaderboard] = useState<BoardRow[]>([]);
   const [entry, setEntry] = useState<Entry | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [code, setCode] = useState("");
@@ -67,6 +69,8 @@ export default function PredictionCupPage() {
       setQuestions(q.data || []);
       setQualifiers(quals.data || []);
       setGames(gs.data || []);
+      const { data: board } = await supabase!.rpc("prediction_cup_get_leaderboard", { p_event_id: eventId });
+      if (alive) setLeaderboard(board || []);
       if (userId) {
         const { data } = await supabase!.from("prediction_cup_entries").select("id,submitted_at,redeemed_at").eq("event_id", eventId).eq("user_id", userId).maybeSingle();
         if (alive) setEntry(data || null);
@@ -103,7 +107,7 @@ export default function PredictionCupPage() {
 
   async function submit() {
     if (!supabase || !activeEvent) return;
-    const payload = questions.filter(q => !q.voided).map(q => ({ question_key: q.question_key, answer: answers[q.id] || "" }));
+    const payload = questions.map(q => ({ question_key: q.question_key, answer: answers[q.id] || "" }));
     setBusy(true); setMessage("");
     const { error } = await supabase.rpc("prediction_cup_submit_answers", { p_event_id: activeEvent.id, p_answers: payload });
     setBusy(false);
@@ -151,17 +155,18 @@ export default function PredictionCupPage() {
           {entry && activeEvent && <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
             <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-[#d7b96e]">100-point challenge</p><h2 className="mt-2 text-xl font-bold">Make your predictions</h2></div><p className="text-xs text-white/45">Lock {new Date(activeEvent.lock_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</p></div>
             <div className="mt-5 space-y-4">
-              {questions.filter(q=>!q.voided).map((q,index)=><div key={q.id} className="rounded-xl border border-white/10 bg-black/20 p-4">
+              {questions.map((q,index)=><div key={q.id} className="rounded-xl border border-white/10 bg-black/20 p-4">
                 <div className="flex items-start justify-between gap-3"><p className="text-sm font-semibold"><span className="mr-2 text-[#d7b96e]">{String(index+1).padStart(2,"0")}</span>{q.prompt}</p><span className="shrink-0 text-xs font-bold text-[#d7b96e]">{q.points} pts</span></div>
-                <select disabled={lockPassed || activeEvent.status !== "open"} value={answers[q.id] || ""} onChange={e=>setAnswers(prev=>({...prev,[q.id]:e.target.value}))} className="mt-3 w-full rounded-lg border border-white/10 bg-[#101416] px-3 py-3 text-sm disabled:opacity-60">
+                <select disabled={q.voided || lockPassed || activeEvent.status !== "open"} value={answers[q.id] || ""} onChange={e=>setAnswers(prev=>({...prev,[q.id]:e.target.value}))} className="mt-3 w-full rounded-lg border border-white/10 bg-[#101416] px-3 py-3 text-sm disabled:opacity-60">
                   <option value="">Choose your prediction</option>
                   {q.answer_type==="winner" ? choicesFor(q).map(p=><option key={p.id} value={p.id}>{p.label}</option>) : scoreOptions.map(s=><option key={s} value={s}>{s}</option>)}
                 </select>
               </div>)}
             </div>
-            <button disabled={busy || lockPassed || activeEvent.status !== "open" || questions.filter(q=>!q.voided).length!==8} onClick={submit} className="mt-5 w-full rounded-xl bg-[#c7a45a] px-5 py-4 text-sm font-black uppercase tracking-widest text-black disabled:opacity-40">{busy ? "Saving…" : entry.submitted_at ? "Update predictions" : "Submit predictions"}</button>
+            <button disabled={busy || lockPassed || activeEvent.status !== "open" || questions.length!==8} onClick={submit} className="mt-5 w-full rounded-xl bg-[#c7a45a] px-5 py-4 text-sm font-black uppercase tracking-widest text-black disabled:opacity-40">{busy ? "Saving…" : entry.submitted_at ? "Update predictions" : "Submit predictions"}</button>
           </section>}
 
+<section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6"><p className="text-xs font-bold uppercase tracking-widest text-[#d7b96e]">Live standings</p><h2 className="mt-2 text-lg font-bold">Prediction leaderboard</h2><p className="mt-1 text-xs text-white/45">Scores are revealed after all official games settle.</p>{leaderboard.length===0 ? <p className="mt-4 text-sm text-white/40">No redeemed entries yet.</p> : <div className="mt-4 space-y-2">{leaderboard.map((row,i)=><div key={row.player_id} className="flex items-center justify-between rounded-xl border border-white/10 bg-black/20 px-4 py-3"><span className="text-sm font-semibold">{activeEvent?.status === "settled" ? "#" + (row.place || i+1) : "#" + (i+1)} · {row.username}</span><span className="text-sm font-black">{row.points === null ? (row.submitted ? "Submitted" : "Not submitted") : row.points + " pts"}</span></div>)}</div>}</section>
           {message && <p className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-sm text-white/70">{message}</p>}
           <p className="mt-8 text-center text-xs leading-5 text-white/35">Predictions lock before the 8 PM tournament start. Prize payments are handled manually by BASE25 staff; the platform records results and payout status.</p>
         </div>
