@@ -1,3 +1,18 @@
+-- Admin actions are owner-only. The broader BASE25 staff helper includes managers and attendants.
+create or replace function private.viewer_pool_is_owner()
+returns boolean
+language sql stable security definer set search_path = ''
+as $
+  select coalesce((
+    select sa.is_active and sa.role='owner'
+    from private.staff_accounts sa
+    where sa.user_id=(select auth.uid())
+    limit 1
+  ),false);
+$;
+revoke all on function private.viewer_pool_is_owner() from public,anon;
+grant execute on function private.viewer_pool_is_owner() to authenticated;
+
 -- Viewer Pool V1: manual payment confirmation and manual payout ledger.
 -- Feature branch only. Do not apply to production without explicit approval.
 -- No payment provider, wallet debit, or automatic transfer is performed.
@@ -94,7 +109,7 @@ language plpgsql security definer set search_path = ''
 as $
 declare v_id uuid; v_one public.players%rowtype; v_two public.players%rowtype;
 begin
-  if auth.uid() is null or not private.can_operate_base25() then raise exception 'Active owner access required'; end if;
+  if auth.uid() is null or not private.viewer_pool_is_owner() then raise exception 'Active owner access required'; end if;
   if p_player_one_id is null or p_player_two_id is null or p_player_one_id=p_player_two_id then raise exception 'Choose two different players'; end if;
   if p_opens_at is null or p_locks_at is null or p_scheduled_for is null or p_locks_at<=p_opens_at or p_scheduled_for<=p_locks_at then raise exception 'Pool open, lock and match times must be in order'; end if;
   if p_fee_bps not between 0 and 3000 then raise exception 'Fee must be between 0% and 30%'; end if;
@@ -120,23 +135,34 @@ alter table public.viewer_pool_stakes enable row level security;
 drop policy if exists viewer_pool_stakes_read_own_or_owner on public.viewer_pool_stakes;
 create policy viewer_pool_stakes_read_own_or_owner
   on public.viewer_pool_stakes for select to authenticated
-  using (user_id = auth.uid() or private.can_operate_base25());
+  using (user_id = auth.uid() or private.viewer_pool_is_owner());
+
+-- Replace foundation policies that allowed any staff member to inspect all wallet/stake records.
+drop policy if exists viewer_stakes_own_read on public.viewer_pool_stakes;
+create policy viewer_stakes_own_read on public.viewer_pool_stakes for select to authenticated
+  using (user_id=auth.uid() or private.viewer_pool_is_owner());
+drop policy if exists viewer_wallet_own_read on public.viewer_pool_wallets;
+create policy viewer_wallet_own_read on public.viewer_pool_wallets for select to authenticated
+  using (user_id=auth.uid() or private.viewer_pool_is_owner());
+drop policy if exists viewer_ledger_own_read on public.viewer_pool_ledger;
+create policy viewer_ledger_own_read on public.viewer_pool_ledger for select to authenticated
+  using (user_id=auth.uid() or private.viewer_pool_is_owner());
 
 -- Pool status and confirmed public totals are readable without signing in.
 drop policy if exists viewer_pools_read on public.viewer_pools;
 create policy viewer_pools_read on public.viewer_pools for select to anon, authenticated
-  using (state in ('open','locked','settled','voided') or private.can_operate_base25());
+  using (state in ('open','locked','settled','voided') or private.viewer_pool_is_owner());
 grant select on public.viewer_pools to anon, authenticated;
 
 drop policy if exists viewer_pool_stake_requests_read_own_or_owner on public.viewer_pool_stake_requests;
 create policy viewer_pool_stake_requests_read_own_or_owner
   on public.viewer_pool_stake_requests for select to authenticated
-  using (user_id = auth.uid() or private.can_operate_base25());
+  using (user_id = auth.uid() or private.viewer_pool_is_owner());
 
 drop policy if exists viewer_pool_payouts_read_own_or_owner on public.viewer_pool_payouts;
 create policy viewer_pool_payouts_read_own_or_owner
   on public.viewer_pool_payouts for select to authenticated
-  using (user_id = auth.uid() or private.can_operate_base25());
+  using (user_id = auth.uid() or private.viewer_pool_is_owner());
 
 drop policy if exists viewer_pool_audit_owner_read on public.viewer_pool_audit;
 create policy viewer_pool_audit_owner_read
@@ -215,7 +241,7 @@ declare
   v_stake_id uuid;
   v_new_backer boolean;
 begin
-  if auth.uid() is null or not private.can_operate_base25() then raise exception 'Active owner access required'; end if;
+  if auth.uid() is null or not private.viewer_pool_is_owner() then raise exception 'Active owner access required'; end if;
   select * into v_request from public.viewer_pool_stake_requests where id=p_request_id for update;
   if not found or v_request.status <> 'pending' then raise exception 'Payment request is not pending'; end if;
   select * into v_pool from public.viewer_pools where id=v_request.pool_id for update;
@@ -255,7 +281,7 @@ language plpgsql security definer set search_path = ''
 as $$
 declare v_request public.viewer_pool_stake_requests%rowtype;
 begin
-  if auth.uid() is null or not private.can_operate_base25() then raise exception 'Active owner access required'; end if;
+  if auth.uid() is null or not private.viewer_pool_is_owner() then raise exception 'Active owner access required'; end if;
   select * into v_request from public.viewer_pool_stake_requests where id=p_request_id for update;
   if not found or v_request.status <> 'pending' then raise exception 'Payment request is not pending'; end if;
   update public.viewer_pool_stake_requests
@@ -271,7 +297,7 @@ language plpgsql security definer set search_path = ''
 as $$
 declare v_payout public.viewer_pool_payouts%rowtype;
 begin
-  if auth.uid() is null or not private.can_operate_base25() then raise exception 'Active owner access required'; end if;
+  if auth.uid() is null or not private.viewer_pool_is_owner() then raise exception 'Active owner access required'; end if;
   select * into v_payout from public.viewer_pool_payouts where id=p_payout_id for update;
   if not found or v_payout.status <> 'pending' then raise exception 'Payout is not pending'; end if;
   update public.viewer_pool_payouts
@@ -300,7 +326,7 @@ declare
   v_winners integer := 0;
   v_payout_id uuid;
 begin
-  if auth.uid() is null or not private.can_operate_base25() then raise exception 'Active owner access required'; end if;
+  if auth.uid() is null or not private.viewer_pool_is_owner() then raise exception 'Active owner access required'; end if;
   select * into v_pool from public.viewer_pools where id=p_pool_id for update;
   if not found or v_pool.state <> 'locked' then raise exception 'Pool must be locked before settlement'; end if;
   if v_pool.match_id is null then raise exception 'Link the official match result before settlement'; end if;
@@ -398,7 +424,7 @@ language plpgsql security definer set search_path = ''
 as $$
 declare v_pool public.viewer_pools%rowtype; v_row record; v_count integer:=0;
 begin
-  if auth.uid() is null or not private.can_operate_base25() then raise exception 'Active owner access required'; end if;
+  if auth.uid() is null or not private.viewer_pool_is_owner() then raise exception 'Active owner access required'; end if;
   select * into v_pool from public.viewer_pools where id=p_pool_id for update;
   if not found or v_pool.state not in ('open','locked') then raise exception 'Pool cannot be voided'; end if;
   if length(trim(coalesce(p_reason,'')))<3 then raise exception 'Enter a reason for voiding'; end if;
@@ -422,7 +448,7 @@ returns void language plpgsql security definer set search_path = ''
 as $$
 declare v_pool public.viewer_pools%rowtype;
 begin
-  if auth.uid() is null or not private.can_operate_base25() then raise exception 'Active owner access required'; end if;
+  if auth.uid() is null or not private.viewer_pool_is_owner() then raise exception 'Active owner access required'; end if;
   select * into v_pool from public.viewer_pools where id=p_pool_id for update;
   if not found or v_pool.state<>'open' then raise exception 'Pool is not open'; end if;
   if now()<v_pool.opens_at then raise exception 'Pool has not opened yet'; end if;
@@ -438,7 +464,7 @@ returns void language plpgsql security definer set search_path = ''
 as $$
 declare v_pool public.viewer_pools%rowtype; v_match public.matches%rowtype;
 begin
-  if auth.uid() is null or not private.can_operate_base25() then raise exception 'Active owner access required'; end if;
+  if auth.uid() is null or not private.viewer_pool_is_owner() then raise exception 'Active owner access required'; end if;
   select * into v_pool from public.viewer_pools where id=p_pool_id for update;
   if not found or v_pool.state<>'locked' or v_pool.match_id is not null then raise exception 'Pool must be locked and not already linked'; end if;
   select * into v_match from public.matches where id=p_match_id;
