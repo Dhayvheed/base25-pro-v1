@@ -105,6 +105,12 @@ revoke all on function public.viewer_pool_audit_created() from public,anon,authe
 alter table public.viewer_pool_stake_requests enable row level security;
 alter table public.viewer_pool_payouts enable row level security;
 alter table public.viewer_pool_audit enable row level security;
+alter table public.viewer_pool_stakes enable row level security;
+
+drop policy if exists viewer_pool_stakes_read_own_or_owner on public.viewer_pool_stakes;
+create policy viewer_pool_stakes_read_own_or_owner
+  on public.viewer_pool_stakes for select to authenticated
+  using (user_id = auth.uid() or private.can_operate_base25());
 
 drop policy if exists viewer_pool_stake_requests_read_own_or_owner on public.viewer_pool_stake_requests;
 create policy viewer_pool_stake_requests_read_own_or_owner
@@ -124,6 +130,8 @@ create policy viewer_pool_audit_owner_read
 revoke all on public.viewer_pool_stake_requests from anon, authenticated;
 revoke all on public.viewer_pool_payouts from anon, authenticated;
 revoke all on public.viewer_pool_audit from anon, authenticated;
+revoke insert, update, delete on public.viewer_pool_stakes from anon, authenticated;
+grant select on public.viewer_pool_stakes to authenticated;
 grant select on public.viewer_pool_stake_requests to authenticated;
 grant select on public.viewer_pool_payouts to authenticated;
 grant select on public.viewer_pool_audit to authenticated;
