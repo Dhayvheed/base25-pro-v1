@@ -174,7 +174,7 @@ begin
   insert into public.prediction_cup_stage_slots(cup_id,stage_key,player_one_id,player_two_id)
   values(p_cup_id,p_stage_key,p_player_one_id,p_player_two_id)
   on conflict(cup_id,stage_key) do update set player_one_id=excluded.player_one_id,player_two_id=excluded.player_two_id,match_id=null;
-  if p_stage_key in ('semi_a','final') then
+  if p_stage_key='semi_a' then
     update public.prediction_cup_questions q
     set options=jsonb_build_array(
       jsonb_build_object('key',p_player_one_id::text,'label',v_one),
@@ -390,6 +390,10 @@ create or replace function public.prediction_cup_on_match_recorded()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_slot public.prediction_cup_stage_slots; v_outcome text; v_q public.prediction_cup_questions;
 begin
+  if exists(select 1 from public.prediction_cup_stage_slots s join public.prediction_cups c on c.id=s.cup_id
+    where s.match_id=case when tg_op='DELETE' then old.id else new.id end and c.status in ('settled','closed')) then
+    raise exception 'Prediction Cup is finalized. Official match results cannot be changed after payout calculation.';
+  end if;
   if tg_op='DELETE' then
     select s.* into v_slot from public.prediction_cup_stage_slots s where s.match_id=old.id limit 1 for update;
     if found then
@@ -409,7 +413,7 @@ begin
   else
     select s.* into v_slot from public.prediction_cup_stage_slots s
     join public.prediction_cups c on c.id=s.cup_id
-    where c.status in ('locked','live') and s.match_id is null
+    where c.status in ('locked','live') and s.match_id is null and new.played_at>=c.match_start_at
       and ((s.player_one_id=new.player_one_id and s.player_two_id=new.player_two_id)
         or (s.player_one_id=new.player_two_id and s.player_two_id=new.player_one_id))
     order by c.event_date desc limit 1 for update of s;
