@@ -154,7 +154,7 @@ returns text language plpgsql security definer set search_path = '' as $$
 declare v_code text; v_fee integer; v_entry uuid;
 begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
-  select entry_fee_ngn into v_fee from public.prediction_cup_events where id=p_event_id and status='open';
+  select entry_fee_ngn into v_fee from public.prediction_cup_events where id=p_event_id and status='open' and now()<lock_at;
   if v_fee is null then raise exception 'Open event not found'; end if;
   if not exists(select 1 from public.players where id=p_player_id and account_status in ('active','new') and designation <> 'boardman') then raise exception 'Eligible player not found'; end if;
   v_code := upper(encode(extensions.gen_random_bytes(12),'hex'));
@@ -187,7 +187,7 @@ begin
   select * into v_entry from public.prediction_cup_entries where event_id=p_event_id and user_id=auth.uid() for update;
   if not found then raise exception 'Redeem your paid entry code first'; end if;
   if (select status from public.prediction_cup_events where id=p_event_id) <> 'open' or now() >= (select lock_at from public.prediction_cup_events where id=p_event_id) then raise exception 'Predictions are locked'; end if;
-  if jsonb_typeof(p_answers) <> 'array' or jsonb_array_length(p_answers) <> 8 or (select count(distinct item->>'question_key') from jsonb_array_elements(p_answers) item) <> 8 then raise exception 'Submit all eight distinct answers'; end if;
+  if jsonb_typeof(p_answers) <> 'array' or jsonb_array_length(p_answers) <> 8 or (select count(distinct x.item->>'question_key') from jsonb_array_elements(p_answers) as x(item)) <> 8 then raise exception 'Submit all eight distinct answers'; end if;
   for v_item in select value from jsonb_array_elements(p_answers) loop
     select * into v_question from public.prediction_cup_questions where event_id=p_event_id and question_key=v_item->>'question_key';
     if not found then raise exception 'Unknown or voided question'; end if;
