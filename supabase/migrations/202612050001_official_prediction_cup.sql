@@ -157,15 +157,30 @@ begin
   return v_id;
 end $$;
 
+
 create or replace function public.admin_prediction_cup_set_stage(
   p_cup_id uuid,p_stage_key text,p_player_one_id uuid,p_player_two_id uuid
 ) returns void language plpgsql security definer set search_path=public,private,pg_temp as $$
+declare v_one text; v_two text; v_cup_status text;
 begin
   if not coalesce(private.is_base25_owner(),false) then raise exception 'Owner access required.'; end if;
   if p_stage_key not in ('playin','semi_a','semi_b','final') or p_player_one_id=p_player_two_id then raise exception 'Invalid bracket slot.'; end if;
+  select username into v_one from public.players where id=p_player_one_id and account_status='active';
+  if not found then raise exception 'Player one is inactive or missing.'; end if;
+  select username into v_two from public.players where id=p_player_two_id and account_status='active';
+  if not found then raise exception 'Player two is inactive or missing.'; end if;
+  select status into v_cup_status from public.prediction_cups where id=p_cup_id;
+  if v_cup_status not in ('registration_open','locked','live') then raise exception 'Cup is not editable.'; end if;
   insert into public.prediction_cup_stage_slots(cup_id,stage_key,player_one_id,player_two_id)
   values(p_cup_id,p_stage_key,p_player_one_id,p_player_two_id)
   on conflict(cup_id,stage_key) do update set player_one_id=excluded.player_one_id,player_two_id=excluded.player_two_id,match_id=null;
+  if p_stage_key in ('semi_a','final') then
+    update public.prediction_cup_questions q
+    set options=jsonb_build_array(
+      jsonb_build_object('key',p_player_one_id::text,'label',v_one),
+      jsonb_build_object('key',p_player_two_id::text,'label',v_two))
+    where q.cup_id=p_cup_id and q.stage_key=p_stage_key and q.question_type='winner' and q.status='open';
+  end if;
 end $$;
 
 create or replace function public.prediction_cup_redeem_code(p_cup_id uuid,p_access_code text)
