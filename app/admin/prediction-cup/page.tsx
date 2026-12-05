@@ -101,7 +101,11 @@ export default function PredictionCupAdminPage() {
     setNotice(`${gameKey.replace("_"," ")} result settled from the official match record.`);setMatchId("");await reload();
   }
 
-  async function voidQuestion(id:string){if(!supabase)return;setBusy(true);const {error}=await supabase.rpc("prediction_cup_admin_void_question",{p_question_id:id});setBusy(false);setNotice(error?error.message:"Question voided. Its points will not count.");if(!error)await reload();}\n\n  async function voidEvent(){if(!supabase||!eventId)return;if(!window.confirm("Void this Prediction Cup event? Pending payouts will be voided."))return;setBusy(true);const {error}=await supabase.rpc("prediction_cup_admin_void_event",{p_event_id:eventId});setBusy(false);setNotice(error?error.message:"Event voided.");if(!error)await reload();}\n\n  async function markPaid(id:string){
+  async function voidQuestion(id:string){if(!supabase)return;setBusy(true);const {error}=await supabase.rpc("prediction_cup_admin_void_question",{p_question_id:id});setBusy(false);setNotice(error?error.message:"Question voided. Its points will not count.");if(!error)await reload();}
+
+  async function voidEvent(){if(!supabase||!eventId)return;if(!window.confirm("Void this Prediction Cup event? Pending payouts will be voided."))return;setBusy(true);const {error}=await supabase.rpc("prediction_cup_admin_void_event",{p_event_id:eventId});setBusy(false);setNotice(error?error.message:"Event voided.");if(!error)await reload();}
+
+  async function markPaid(id:string){
     if(!supabase)return;
     setBusy(true);const {error}=await supabase.rpc("prediction_cup_admin_mark_payout_paid",{p_payout_id:id});setBusy(false);
     setNotice(error?error.message:"Payout marked paid. This records payment; it does not transfer funds.");if(!error)await reload();
