@@ -180,11 +180,11 @@ begin
   select * into v_entry from public.prediction_cup_entries where event_id=p_event_id and user_id=auth.uid() for update;
   if not found then raise exception 'Redeem your paid entry code first'; end if;
   if (select status from public.prediction_cup_events where id=p_event_id) <> 'open' or now() >= (select lock_at from public.prediction_cup_events where id=p_event_id) then raise exception 'Predictions are locked'; end if;
-  if jsonb_typeof(p_answers) <> 'array' or jsonb_array_length(p_answers) <> 8 then raise exception 'Submit all eight answers'; end if;
+  if jsonb_typeof(p_answers) <> 'array' or jsonb_array_length(p_answers) <> 8 or (select count(distinct item->>'question_key') from jsonb_array_elements(p_answers) item) <> 8 then raise exception 'Submit all eight distinct answers'; end if;
   for v_item in select value from jsonb_array_elements(p_answers) loop
-    select * into v_question from public.prediction_cup_questions where event_id=p_event_id and question_key=v_item->>'question_key' and not voided;
+    select * into v_question from public.prediction_cup_questions where event_id=p_event_id and question_key=v_item->>'question_key';
     if not found then raise exception 'Unknown or voided question'; end if;
-    if nullif(trim(v_item->>'answer'),'') is null then raise exception 'Every answer is required'; end if;
+    if v_question.voided then v_count:=v_count+1; continue; end if;\n    if nullif(trim(v_item->>'answer'),'') is null then raise exception 'Every answer is required'; end if;
     if v_question.answer_type='winner' and not exists(select 1 from public.prediction_cup_qualifiers q where q.event_id=p_event_id and q.player_id::text=v_item->>'answer' and (v_question.game_key <> 'semi_a' or q.rank_position in (1,4,5)) and (v_question.game_key <> 'semi_b' or q.rank_position in (2,3)) and (v_question.game_key <> 'play_in' or q.rank_position in (4,5))) then raise exception 'Choose an eligible player for this winner prediction'; end if;
     if v_question.answer_type='score' and (v_item->>'answer') not in ('2-0','2-1') then raise exception 'Choose a valid Best-of-3 score'; end if;
     insert into public.prediction_cup_answers(entry_id,question_id,answer) values(v_entry.id,v_question.id,trim(v_item->>'answer'))
@@ -252,15 +252,54 @@ begin
   if not found then raise exception 'Pending payout not found'; end if;
 end $$;
 
+
+create or replace function public.prediction_cup_admin_void_question(p_question_id uuid)
+returns void language plpgsql security definer set search_path = '' as $
+begin
+  if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
+  update public.prediction_cup_questions set voided=true,correct_answer=null where id=p_question_id;
+  if not found then raise exception 'Question not found'; end if;
+end $;
+
+create or replace function public.prediction_cup_admin_void_event(p_event_id uuid)
+returns void language plpgsql security definer set search_path = '' as $
+begin
+  if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
+  update public.prediction_cup_events set status='void' where id=p_event_id and status<>'settled';
+  if not found then raise exception 'Event not found or already settled'; end if;
+  update public.prediction_cup_payouts set status='void' where event_id=p_event_id and status='pending';
+end $;
+
+create or replace function public.prediction_cup_get_leaderboard(p_event_id uuid)
+returns table(player_id uuid,username text,player_number bigint,submitted boolean,points integer,place bigint)
+language sql security definer set search_path = '' as $
+  with event_state as (
+    select status from public.prediction_cup_events where id=p_event_id
+  ), scores as (
+    select e.player_id,p.username,p.player_number,e.submitted_at is not null submitted,
+      coalesce(sum(q.points) filter(where a.answer=q.correct_answer and not q.voided),0)::integer score
+    from public.prediction_cup_entries e
+    join public.players p on p.id=e.player_id
+    left join public.prediction_cup_answers a on a.entry_id=e.id
+    left join public.prediction_cup_questions q on q.id=a.question_id
+    where e.event_id=p_event_id and e.redeemed_at is not null
+    group by e.player_id,p.username,p.player_number,e.submitted_at
+  )
+  select s.player_id,s.username,s.player_number,s.submitted,
+    case when (select status from event_state)='settled' then s.score else null end,
+    case when (select status from event_state)='settled' then rank() over(order by s.score desc) else null end
+  from scores s order by s.score desc,s.player_number;
+$;
+
 revoke all on function public.prediction_cup_admin_create_event(date,timestamptz,timestamptz,uuid[]) from public,anon;
 revoke all on function public.prediction_cup_admin_verify_entry(uuid,uuid,text) from public,anon;
 revoke all on function public.prediction_cup_redeem_code(uuid,text) from public,anon;
 revoke all on function public.prediction_cup_submit_answers(uuid,jsonb) from public,anon;
 revoke all on function public.prediction_cup_admin_settle_game(uuid,text,uuid) from public,anon;
-revoke all on function public.prediction_cup_admin_mark_payout_paid(uuid) from public,anon;
+revoke all on function public.prediction_cup_admin_mark_payout_paid(uuid) from public,anon;\nrevoke all on function public.prediction_cup_admin_void_question(uuid) from public,anon;\nrevoke all on function public.prediction_cup_admin_void_event(uuid) from public,anon;\nrevoke all on function public.prediction_cup_get_leaderboard(uuid) from public;
 grant execute on function public.prediction_cup_admin_create_event(date,timestamptz,timestamptz,uuid[]) to authenticated;
 grant execute on function public.prediction_cup_admin_verify_entry(uuid,uuid,text) to authenticated;
 grant execute on function public.prediction_cup_redeem_code(uuid,text) to authenticated;
 grant execute on function public.prediction_cup_submit_answers(uuid,jsonb) to authenticated;
 grant execute on function public.prediction_cup_admin_settle_game(uuid,text,uuid) to authenticated;
-grant execute on function public.prediction_cup_admin_mark_payout_paid(uuid) to authenticated;
+grant execute on function public.prediction_cup_admin_mark_payout_paid(uuid) to authenticated;\ngrant execute on function public.prediction_cup_admin_void_question(uuid) to authenticated;\ngrant execute on function public.prediction_cup_admin_void_event(uuid) to authenticated;\ngrant execute on function public.prediction_cup_get_leaderboard(uuid) to anon, authenticated;
