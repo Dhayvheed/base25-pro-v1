@@ -126,14 +126,14 @@ export default function ViewerPoolAdminPage() {
           <p>Fee {Number(pool.fee_bps)/100}% · Scheduled {pool.scheduled_for?new Date(pool.scheduled_for).toLocaleString("en-NG"):"—"}</p>
           <div className="vp-admin-actions">
             {pool.state==="open"&&<button type="button" disabled={busy} onClick={()=>void call("viewer_pool_admin_lock",{p_pool_id:pool.id},"Pool locked. Pending requests cannot be confirmed.","Lock this pool now? Pending payment requests will be rejected.")}>Lock pool now</button>}
-            {pool.state==="locked"&&!pool.match_id&&<><select value={matchForPool[pool.id]||""} onChange={e=>setMatchForPool(v=>({...v,[pool.id]:e.target.value}))}><option value="">Select official match result</option>{compatibleMatches(pool).map(m=><option key={m.id} value={m.id}>@{m.one?.username} vs @{m.two?.username} · {new Date(m.played_at).toLocaleDateString("en-NG")}</option>)}</select><button type="button" disabled={busy||!matchForPool[pool.id]} onClick={()=>void attachAndSettle(pool)}>Attach result &amp; settle</button></>}
+            {pool.state==="locked"&&!pool.match_id&&<><select value={matchForPool[pool.id]||""} onChange={e=>setMatchForPool(v=>({...v,[pool.id]:e.target.value}))}><option value="">Select official match result</option>{compatibleMatches(pool).map(m=><option key={m.id} value={m.id}>@{m.one?.username} vs @{m.two?.username} · {new Date(m.played_at).toLocaleDateString("en-NG")} · {m.winner_id?"winner recorded":"no winner / refund"}</option>)}</select><button type="button" disabled={busy||!matchForPool[pool.id]} onClick={()=>void attachAndSettle(pool)}>Attach result &amp; settle</button></>}
             {pool.state==="locked"&&pool.match_id&&<button type="button" disabled={busy} onClick={()=>void settleAttached(pool)}>Settle linked official match</button>}
             {(pool.state==="open"||pool.state==="locked")&&<><input placeholder="Reason for void/refund" value={voidReason[pool.id]||""} onChange={e=>setVoidReason(v=>({...v,[pool.id]:e.target.value}))}/><button type="button" className="danger" disabled={busy||(voidReason[pool.id]||"").trim().length<3} onClick={()=>void call("viewer_pool_admin_void",{p_pool_id:pool.id,p_reason:voidReason[pool.id]},"Pool voided. Refunds are pending manual payment.","Void this pool and create full refund records?")}>Void &amp; refund</button></>}
           </div>
         </article>)}
       </section>
 
-      <section className="vp-admin-card"><h2>Pending manual payouts / refunds</h2>
+      <section className="vp-admin-card"><h2>Payout ledger · manual payouts / refunds</h2>
         {payouts.length===0?<p>No payout or refund records yet.</p>:payouts.map(p=><article className="vp-admin-pool" key={p.id}>
           <div className="vp-admin-pool-head"><strong>{money(p.amount_kobo)} · {p.payout_type==="refund"?"Refund":"Winner payout"}</strong><span className={"vp-admin-state "+(p.status==="paid"?"settled":"locked")}>{p.status}</span></div>
           <p>{poolName(p.pool_id)} · Viewer {p.user_id.slice(0,8)} · Stake {p.stake_id.slice(0,8)}{p.payment_reference?" · Ref "+p.payment_reference:""}</p>
