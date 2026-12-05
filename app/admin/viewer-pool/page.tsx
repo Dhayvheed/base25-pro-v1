@@ -54,7 +54,7 @@ export default function ViewerPoolAdminPage() {
       const {data:access,error}=await supabase.rpc("get_my_staff_access");
       const row=Array.isArray(access)?access[0]:access;
       if(!active)return;
-      if(error||!row?.is_active){setLoading(false);setMessage("Active owner access required.");return;}
+      if(error||!row?.is_active||row?.role!=="owner"){setLoading(false);setMessage("Active owner access required.");return;}
       setOwnerAccess(true);
       const {data:playerRows,error:playerError}=await supabase.rpc("admin_list_players");
       if(playerError)setMessage("Player list could not be loaded.");
