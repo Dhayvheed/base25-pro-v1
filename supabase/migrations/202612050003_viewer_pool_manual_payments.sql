@@ -59,6 +59,20 @@ create table if not exists public.viewer_pool_audit (
 create index if not exists viewer_pool_audit_pool_created_idx
   on public.viewer_pool_audit(pool_id,created_at desc);
 
+create or replace function public.viewer_pool_audit_created()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details)
+  values(new.id,'pool_created',new.created_by,jsonb_build_object('player_one_id',new.player_one_id,'player_two_id',new.player_two_id,'fee_bps',new.fee_bps,'locks_at',new.locks_at));
+  return new;
+end $;
+
+drop trigger if exists viewer_pool_audit_created_trigger on public.viewer_pools;
+create trigger viewer_pool_audit_created_trigger
+after insert on public.viewer_pools
+for each row execute function public.viewer_pool_audit_created();
+
 alter table public.viewer_pool_stake_requests enable row level security;
 alter table public.viewer_pool_payouts enable row level security;
 alter table public.viewer_pool_audit enable row level security;
@@ -252,7 +266,8 @@ begin
       update public.viewer_pool_stakes set status='refunded',payout_kobo=v_row.amount_kobo,settled_at=now() where id=v_row.id;
       v_refunds:=v_refunds+1;
     end loop;
-    update public.viewer_pool_stake_requests set status='confirmed',updated_at=now()
+    update public.viewer_pool_stake_requests
+      set status='rejected',rejection_reason='Pool settled before payment confirmation',updated_at=now()
       where pool_id=p_pool_id and status='pending';
     update public.viewer_pools set state='settled',settled_at=now(),settled_winner_id=v_match.winner_id,house_fee_kobo=0,rounding_remainder_kobo=0,updated_at=now() where id=p_pool_id;
     insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details)
@@ -282,6 +297,10 @@ begin
 
   update public.viewer_pool_stakes set status='lost',settled_at=now()
   where pool_id=p_pool_id and status='active' and player_id<>v_match.winner_id;
+
+  update public.viewer_pool_stake_requests
+  set status='rejected',rejection_reason='Pool settled before payment confirmation',updated_at=now()
+  where pool_id=p_pool_id and status='pending';
 
   update public.viewer_pools
   set state='settled',settled_at=now(),settled_winner_id=v_match.winner_id,
@@ -330,6 +349,9 @@ begin
   select * into v_pool from public.viewer_pools where id=p_pool_id for update;
   if not found or v_pool.state<>'open' then raise exception 'Pool is not open'; end if;
   if now()<v_pool.opens_at then raise exception 'Pool has not opened yet'; end if;
+  update public.viewer_pool_stake_requests
+  set status='rejected',rejection_reason='Pool locked before payment confirmation',updated_at=now()
+  where pool_id=p_pool_id and status='pending';
   update public.viewer_pools set state='locked',locked_at=now(),updated_at=now() where id=p_pool_id;
   insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details) values(p_pool_id,'locked',auth.uid(),'{}'::jsonb);
 end $$;
