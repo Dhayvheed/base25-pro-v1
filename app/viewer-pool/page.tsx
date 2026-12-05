@@ -18,6 +18,8 @@ type Pool = {
   total_kobo: number;
   player_one_total_kobo: number;
   player_two_total_kobo: number;
+  player_one_backers: number;
+  player_two_backers: number;
   one?: { username: string } | null;
   two?: { username: string } | null;
 };
@@ -81,7 +83,7 @@ export default function ViewerPoolPage() {
     const [{ data: sessionData }, { data: poolRows, error: poolError }] = await Promise.all([
       supabase.auth.getSession(),
       supabase.from("viewer_pools")
-        .select("id,player_one_id,player_two_id,state,opens_at,locks_at,scheduled_for,fee_bps,total_kobo,player_one_total_kobo,player_two_total_kobo,one:players!viewer_pools_player_one_id_fkey(username),two:players!viewer_pools_player_two_id_fkey(username)")
+        .select("id,player_one_id,player_two_id,state,opens_at,locks_at,scheduled_for,fee_bps,total_kobo,player_one_total_kobo,player_two_total_kobo,player_one_backers,player_two_backers,one:players!viewer_pools_player_one_id_fkey(username),two:players!viewer_pools_player_two_id_fkey(username)")
         .eq("state", "open").order("created_at", { ascending: false }).limit(1),
     ]);
     const user = sessionData.session?.user;
@@ -208,9 +210,9 @@ export default function ViewerPoolPage() {
           <div className="vp-card-head"><div><span className="vp-label">MATCH POOL</span><h2>{pool.one?.username || "Player 1"} vs {pool.two?.username || "Player 2"}</h2></div><span className="vp-status">{countdownText}</span></div>
           <div className="vp-match-meta">Match scheduled {new Date(pool.scheduled_for).toLocaleString("en-NG")} · Locks {new Date(pool.locks_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</div>
           <div className="vp-versus">
-            <button type="button" className={"vp-player "+(picked===sideA?"selected":"")} onClick={()=>{setPicked(sideA);setNotice("");}} disabled={ownMatch}><span>{pool.one?.username || "Player 1"}</span><b>{money(poolA)}</b><small>{Math.round(pctA)}% · confirmed pool</small></button>
+            <button type="button" className={"vp-player "+(picked===sideA?"selected":"")} onClick={()=>{setPicked(sideA);setNotice("");}} disabled={ownMatch}><span>{pool.one?.username || "Player 1"}</span><b>{money(poolA)}</b><small>{Number(pool.player_one_backers||0)} backers · {Math.round(pctA)}%</small></button>
             <span className="vp-vs">VS</span>
-            <button type="button" className={"vp-player "+(picked===sideB?"selected":"")} onClick={()=>{setPicked(sideB);setNotice("");}} disabled={ownMatch}><span>{pool.two?.username || "Player 2"}</span><b>{money(poolB)}</b><small>{Math.round(pctB)}% · confirmed pool</small></button>
+            <button type="button" className={"vp-player "+(picked===sideB?"selected":"")} onClick={()=>{setPicked(sideB);setNotice("");}} disabled={ownMatch}><span>{pool.two?.username || "Player 2"}</span><b>{money(poolB)}</b><small>{Number(pool.player_two_backers||0)} backers · {Math.round(pctB)}%</small></button>
           </div>
           <div className="vp-pool-bar"><i style={{width:pctA+"%"}}/><i style={{width:pctB+"%"}}/></div>
           <div className="vp-pool-labels"><span>{Math.round(pctA)}% on Player 1</span><span>{Math.round(pctB)}% on Player 2</span></div>
