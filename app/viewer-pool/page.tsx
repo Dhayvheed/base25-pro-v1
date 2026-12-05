@@ -146,7 +146,8 @@ export default function ViewerPoolPage() {
   const poolB = Number(pool?.player_two_total_kobo || 0);
   const pctA = total > 0 ? poolA / total * 100 : 50;
   const pctB = total > 0 ? poolB / total * 100 : 50;
-  const amountKobo = Math.floor(Number(stakeText) || 0) * 100;
+  const amountNaira = Number(stakeText);
+  const amountKobo = Number.isSafeInteger(amountNaira) && Number.isSafeInteger(amountNaira * 100) ? amountNaira * 100 : 0;
   const chosenTotal = picked === sideA ? poolA : picked === sideB ? poolB : 0;
   const feeBps = Number(pool?.fee_bps || 0);
   const estimate = (() => {
