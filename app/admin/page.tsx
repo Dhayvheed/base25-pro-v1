@@ -251,9 +251,17 @@ export default function Admin() {
         if (!contributionCountError) setPotMatchCount(contributionMatchCount ?? 0);
         setPotLoaded(true);
         const { data: snapshot } = await supabase.from("weekly_leaderboard_archives").select("week_end,snapshot_at").order("snapshot_at", { ascending: false }).limit(1).maybeSingle();
-        const localToday = new Date();
-        const todayKey = [localToday.getFullYear(), String(localToday.getMonth()+1).padStart(2,"0"), String(localToday.getDate()).padStart(2,"0")].join("-");
-        setSnapshotReady(Boolean(snapshot?.snapshot_at && snapshot?.week_end === todayKey));
+        // The completed competition week ends Friday; the appointment window opens
+        // on Saturday after that Friday snapshot has been saved (Lagos time).
+        const now = new Date();
+        const lagosWeekday = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Lagos", weekday: "short" }).format(now);
+        const lagosParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+        const lagosPart = (name: string) => Number(lagosParts.find(part => part.type === name)?.value || 0);
+        const lagosDate = new Date(Date.UTC(lagosPart("year"), lagosPart("month") - 1, lagosPart("day")));
+        lagosDate.setUTCDate(lagosDate.getUTCDate() - 1);
+        const expectedSnapshotWeekEnd = lagosDate.toISOString().slice(0, 10);
+        const isSaturdayInLagos = lagosWeekday === "Sat";
+        setSnapshotReady(Boolean(isSaturdayInLagos && snapshot?.snapshot_at && snapshot?.week_end === expectedSnapshotWeekEnd));
       }
       if (role === "owner") { refreshStaff(); refreshPlayerAccountStatuses(); }
     }
