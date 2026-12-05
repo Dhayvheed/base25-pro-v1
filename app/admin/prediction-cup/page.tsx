@@ -62,7 +62,7 @@ export default function AdminPredictionCupPage() {
     ]);
     if(pe)setMessage(pe.message);else setPredictors((p||[]) as Predictor[]);
     if(pa)setMessage(pa.message);else setPayouts((pay||[]) as Payout[]);
-    if(event?.id===id)setQuestions((event.questions||[]) as AdminQuestion[]);
+    const eventData=event as any;\n    if(eventData?.id===id)setQuestions((eventData.questions||[]) as AdminQuestion[]);
   },[]);
 
   useEffect(()=>{
