@@ -29,7 +29,7 @@ Viewer Pool is a separate pari-mutuel pool for viewers backing one of two player
 
 ## Pool lifecycle
 1. Active owner opens a pool for two real BASE25 players and sets the scheduled match time and fee.
-2. Pool opens immediately and locks at its configured lock time. Stake requests and payment confirmations are server-rejected at or after lock.
+2. Pool opens immediately. A Supabase Cron job auto-locks it at the configured lock time; stake requests and payment confirmations are server-rejected at or after lock even if the cron update has not run yet.
 3. Owner can lock the pool early. Pending, unconfirmed payment requests are rejected at lock.
 4. Owner selects the official match from the existing `matches` table. The match's two player IDs must exactly match the pool's two players.
 5. Winner is read only from the official match's `winner_id`; the admin cannot type a winner.
