@@ -222,8 +222,6 @@ begin
   else v_score:=v_match.player_two_score::text||'-'||v_match.player_one_score::text;  end if;
   if greatest(v_match.player_one_score,v_match.player_two_score) <> 2 or least(v_match.player_one_score,v_match.player_two_score) not in (0,1) then raise exception 'Prediction Cup matches must be recorded as Best-of-3 (2-0 or 2-1)'; end if;
   update public.prediction_cup_games set official_match_id=p_match_id,winner_id=v_winner,score_text=v_score,settled_at=now() where id=v_game.id;
-  update public.prediction_cup_questions set correct_answer=v_winner::text where event_id=p_event_id and game_key=p_game_key and answer_type='winner';
-  update public.prediction_cup_questions set correct_answer=v_score where event_id=p_event_id and game_key=p_game_key and answer_type='score';
   if p_game_key='play_in' then update public.prediction_cup_games set player_two_id=v_winner where event_id=p_event_id and game_key='semi_a';
   elsif p_game_key in ('semi_a','semi_b') then
     update public.prediction_cup_games set player_one_id=case when p_game_key='semi_a' then v_winner else player_one_id end,
