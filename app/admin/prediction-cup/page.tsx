@@ -60,7 +60,7 @@ export default function PredictionCupAdminPage() {
       const {data,error}=await supabase!.rpc("get_my_staff_access");
       if(error){if(alive)setStatus("error");return;}
       const access=(Array.isArray(data)?data[0]:data) as Access|null;
-      if(!access?.is_active||!["owner","manager","attendant"].includes(access.role||"")){if(alive)setStatus("denied");return;}
+      if(!access?.is_active||access.role!=="owner"){if(alive)setStatus("denied");return;}
       if(alive){setRole(access.role||"attendant");setStatus("ready");}
     }
     void verify();
@@ -111,7 +111,7 @@ export default function PredictionCupAdminPage() {
     setNotice(error?error.message:"Payout marked paid. This records payment; it does not transfer funds.");if(!error)await reload();
   }
 
-  if(status!=="ready")return <main className="min-h-screen bg-[#080b0d] p-6 pt-20 text-white"><div className="mx-auto max-w-xl rounded-2xl border border-white/10 p-6"><Link href="/admin" className="text-sm text-[#d7b96e]">← Admin login</Link><h1 className="mt-6 text-2xl font-black">{status==="loading"?"VERIFYING STAFF ACCESS":status==="denied"?"ACCESS REQUIRED":"CONNECTION ERROR"}</h1><p className="mt-3 text-sm text-white/55">This workspace requires an active BASE25 staff account.</p></div></main>;
+  if(status!=="ready")return <main className="min-h-screen bg-[#080b0d] p-6 pt-20 text-white"><div className="mx-auto max-w-xl rounded-2xl border border-white/10 p-6"><Link href="/admin" className="text-sm text-[#d7b96e]">← Admin login</Link><h1 className="mt-6 text-2xl font-black">{status==="loading"?"VERIFYING STAFF ACCESS":status==="denied"?"ACCESS REQUIRED":"CONNECTION ERROR"}</h1><p className="mt-3 text-sm text-white/55">This workspace requires the BASE25 owner account because it handles paid entries and prize records.</p></div></main>;
 
   return <main className="min-h-screen bg-[#080b0d] px-4 pb-20 pt-16 text-[#f4f5f2] sm:px-6">
     <div className="mx-auto max-w-5xl">
