@@ -12,7 +12,15 @@ create table if not exists public.prediction_cup_events (
   constraint prediction_cup_event_times check (lock_at < starts_at)
 );
 
-create table if not exists public.prediction_cup_qualifiers (\n  event_id uuid not null references public.prediction_cup_events(id) on delete cascade,\n  rank_position integer not null check (rank_position between 1 and 5),\n  player_id uuid not null references public.players(id) on delete restrict,\n  primary key(event_id, rank_position),\n  unique(event_id, player_id)\n);\n\ncreate table if not exists public.prediction_cup_games (
+create table if not exists public.prediction_cup_qualifiers (
+  event_id uuid not null references public.prediction_cup_events(id) on delete cascade,
+  rank_position integer not null check (rank_position between 1 and 5),
+  player_id uuid not null references public.players(id) on delete restrict,
+  primary key(event_id, rank_position),
+  unique(event_id, player_id)
+);
+
+create table if not exists public.prediction_cup_games (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.prediction_cup_events(id) on delete cascade,
   game_key text not null check (game_key in ('play_in','semi_a','semi_b','final')),
@@ -81,14 +89,16 @@ create index if not exists prediction_cup_entries_event_idx on public.prediction
 create index if not exists prediction_cup_answers_question_idx on public.prediction_cup_answers(question_id);
 
 alter table public.prediction_cup_events enable row level security;
-alter table public.prediction_cup_qualifiers enable row level security;\nalter table public.prediction_cup_games enable row level security;
+alter table public.prediction_cup_qualifiers enable row level security;
+alter table public.prediction_cup_games enable row level security;
 alter table public.prediction_cup_questions enable row level security;
 alter table public.prediction_cup_entries enable row level security;
 alter table public.prediction_cup_answers enable row level security;
 alter table public.prediction_cup_payouts enable row level security;
 
 create policy "Prediction Cup events readable" on public.prediction_cup_events for select to anon, authenticated using (true);
-create policy "Prediction Cup qualifiers readable" on public.prediction_cup_qualifiers for select to anon, authenticated using (true);\ncreate policy "Prediction Cup games readable" on public.prediction_cup_games for select to anon, authenticated using (true);
+create policy "Prediction Cup qualifiers readable" on public.prediction_cup_qualifiers for select to anon, authenticated using (true);
+create policy "Prediction Cup games readable" on public.prediction_cup_games for select to anon, authenticated using (true);
 create policy "Prediction Cup questions readable" on public.prediction_cup_questions for select to anon, authenticated using (true);
 create policy "Prediction Cup entries own or admin" on public.prediction_cup_entries for select to authenticated using (
   user_id = (select auth.uid()) or private.is_base25_admin()
@@ -113,7 +123,9 @@ begin
   if cardinality(p_qualifier_ids) <> 5 or (select count(distinct x) from unnest(p_qualifier_ids) x) <> 5 then raise exception 'Select five different Saturday qualifiers in rank order'; end if;
   if exists (select 1 from unnest(p_qualifier_ids) x left join public.players p on p.id=x where p.id is null or p.account_status not in ('active','new') or p.designation='boardman') then raise exception 'All qualifiers must be active registered players'; end if;
   insert into public.prediction_cup_events(event_date,lock_at,starts_at,status) values(p_event_date,p_lock_at,p_starts_at,'open') returning id into v_event;
-  insert into public.prediction_cup_qualifiers(event_id,rank_position,player_id)\n  select v_event,ord,player_id from unnest(p_qualifier_ids) with ordinality q(player_id,ord);\n  insert into public.prediction_cup_games(event_id,game_key,player_one_id,player_two_id) values
+  insert into public.prediction_cup_qualifiers(event_id,rank_position,player_id)
+  select v_event,ord,player_id from unnest(p_qualifier_ids) with ordinality q(player_id,ord);
+  insert into public.prediction_cup_games(event_id,game_key,player_one_id,player_two_id) values
     (v_event,'play_in',p_qualifier_ids[4],p_qualifier_ids[5]),
     (v_event,'semi_a',p_qualifier_ids[1],null),
     (v_event,'semi_b',p_qualifier_ids[2],p_qualifier_ids[3]),
@@ -142,7 +154,7 @@ begin
   insert into public.prediction_cup_entries(event_id,player_id,payment_reference,paid_amount_ngn,access_code_hash,code_created_at)
   values(p_event_id,p_player_id,nullif(trim(p_payment_reference),''),v_fee,md5(v_code),now())
   on conflict(event_id,player_id) do update set payment_reference=excluded.payment_reference,paid_amount_ngn=excluded.paid_amount_ngn,access_code_hash=excluded.access_code_hash,code_created_at=now(),redeemed_at=null,user_id=null,submitted_at=null
-  returning id into v_fee;
+  returning id into v_entry;
   return v_code;
 end $$;
 
