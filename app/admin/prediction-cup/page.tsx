@@ -7,7 +7,8 @@ import { supabase } from "@/lib/supabase";
 type Player = { id: string; full_name: string; username: string; player_code: string };
 type Cup = { id: string; title: string; event_date: string; status: string; predictions_lock_at: string; match_start_at: string; paid_entries: number; pool_ngn: number };
 type Predictor = { id: string; prediction_id: string; display_name: string; payment_confirmed: boolean; code_used: boolean; status: string };
-type Payout = { id: string; prediction_id: string; display_name: string; rank: number; points: number; amount_ngn: number; status: string };\ntype AdminQuestion = { id:string; title:string; stage_key:string; points:number; status:string };
+type Payout = { id: string; prediction_id: string; display_name: string; rank: number; points: number; amount_ngn: number; status: string };
+type AdminQuestion = { id:string; title:string; stage_key:string; points:number; status:string };
 
 export default function AdminPredictionCupPage() {
   const [session,setSession] = useState<any>(null);
@@ -18,7 +19,8 @@ export default function AdminPredictionCupPage() {
   const [cups,setCups] = useState<Cup[]>([]);
   const [cupId,setCupId] = useState("");
   const [predictors,setPredictors] = useState<Predictor[]>([]);
-  const [payouts,setPayouts] = useState<Payout[]>([]);\n  const [questions,setQuestions] = useState<AdminQuestion[]>([]);
+  const [payouts,setPayouts] = useState<Payout[]>([]);
+  const [questions,setQuestions] = useState<AdminQuestion[]>([]);
   const [generated,setGenerated] = useState<{prediction_id:string;display_name:string;access_code:string}|null>(null);
   const [name,setName] = useState("");
   const [paid,setPaid] = useState(false);
@@ -59,7 +61,8 @@ export default function AdminPredictionCupPage() {
       supabase.rpc("admin_prediction_cup_list_payouts",{p_cup_id:id})
     ]);
     if(pe)setMessage(pe.message);else setPredictors((p||[]) as Predictor[]);
-    if(pa)setMessage(pa.message);else setPayouts((pay||[]) as Payout[]);\n    if(event?.id===id)setQuestions((event.questions||[]) as AdminQuestion[]);
+    if(pa)setMessage(pa.message);else setPayouts((pay||[]) as Payout[]);
+    if(event?.id===id)setQuestions((event.questions||[]) as AdminQuestion[]);
   },[]);
 
   useEffect(()=>{
@@ -102,7 +105,9 @@ export default function AdminPredictionCupPage() {
   async function createQuestions(){
     if(!supabase||!cupId)return;
     if(seeds.some(s=>!s)){setMessage("Choose all five Saturday qualifiers first.");return;}
-    const {data:currentEvent}=await supabase.rpc("prediction_cup_public_event");\n    if(currentEvent?.id===cupId&&(currentEvent.questions||[]).length){setMessage("This event already has prediction questions. Do not generate duplicates.");setBusy(false);return;}\n    const selected=seeds.map(id=>players.find(p=>p.id===id)!);
+    const {data:currentEvent}=await supabase.rpc("prediction_cup_public_event");
+    if(currentEvent?.id===cupId&&(currentEvent.questions||[]).length){setMessage("This event already has prediction questions. Do not generate duplicates.");setBusy(false);return;}
+    const selected=seeds.map(id=>players.find(p=>p.id===id)!);
     if(new Set(seeds).size!==5){setMessage("Each seed must be a different player.");return;}
     setBusy(true);setMessage("");
     const opt=(list:Player[])=>list.map(p=>({key:p.id,label:p.full_name+" (@"+p.username+")"}));
@@ -205,7 +210,8 @@ export default function AdminPredictionCupPage() {
       <h2>Generate Saturday questions</h2>
       <p className="muted">Choose the five qualifiers in seed order. Standard questions use simple wording and points adding up to 100.</p>
       <div className="form">{seeds.map((id,i)=><label key={i}>Seed {i+1}<select value={id} onChange={e=>setSeeds(prev=>prev.map((v,j)=>j===i?e.target.value:v))}><option value="">Select player</option>{players.map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.player_code}</option>)}</select></label>)}
-        <button type="button" disabled={busy} onClick={createQuestions}>Create 8 standard questions</button>\n      <h3>Questions & settlement</h3>
+        <button type="button" disabled={busy} onClick={createQuestions}>Create 8 standard questions</button>
+      <h3>Questions & settlement</h3>
       <div className="table-wrap"><table><thead><tr><th>Question</th><th>Stage</th><th>Points</th><th>Status</th><th></th></tr></thead><tbody>{questions.map(q=><tr key={q.id}><td>{q.title}</td><td>{q.stage_key.replace("_"," ")}</td><td>{q.points}</td><td>{q.status}</td><td>{q.status==="open"&&<button type="button" className="secondary" disabled={busy} onClick={()=>voidQuestion(q.id)}>Void</button>}</td></tr>)}</tbody></table></div>
 
       </div>
