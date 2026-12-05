@@ -146,6 +146,8 @@ export default function ViewerPoolPage() {
   const feeBps = Number(pool?.fee_bps || 0);
   const estimate = useMemo(() => {
     if (!pool || !picked || amountKobo < 10000 || amountKobo % 10000 !== 0) return 0;
+    const oppositeTotal = picked === sideA ? poolB : poolA;
+    if (oppositeTotal === 0) return amountKobo; // one-sided pool refunds the stake in full
     const projectedTotal = total + amountKobo;
     const projectedWinning = chosenTotal + amountKobo;
     const net = projectedTotal - Math.floor(projectedTotal * feeBps / 10000);
@@ -192,7 +194,7 @@ export default function ViewerPoolPage() {
       <div className="vp-kicker">BASE25 PRO · SPECTATOR POOL</div>
       <div className="vp-head">
         <div><h1>Viewer Pool</h1><p>Back a player. Share the net pool if they win.</p></div>
-        <span className="vp-status">{pool ? "OPEN" : "NOT OPEN"}</span>
+        <span className="vp-status">{pool ? (countdown > 0 ? "OPEN" : "LOCKED") : "NOT OPEN"}</span>
       </div>
 
       <section className="vp-card vp-wallet">
