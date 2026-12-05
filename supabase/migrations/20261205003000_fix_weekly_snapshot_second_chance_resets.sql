@@ -143,7 +143,7 @@ begin
 
   return v_archive_id;
 end;
-$function$
+$function$;
 
 -- Repair the affected 2026-11-28 archive using the canonical live leaderboard.
 -- Move ranks out of the unique rank range first to avoid transient collisions.
