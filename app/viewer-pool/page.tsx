@@ -84,6 +84,9 @@ export default function ViewerPoolPage() {
   const poolA = 12000 + (demoStakes[sideA] || 0);
   const poolB = 8000 + (demoStakes[sideB] || 0);
   const total = poolA + poolB;
+  const demoAmount = Math.floor(Number(stakeText) || 0);
+  const selectedSideTotal = picked === sideA ? poolA : picked === sideB ? poolB : 0;
+  const estimatedPayout = picked && demoAmount >= 100 && selectedSideTotal > 0 ? (demoAmount / (selectedSideTotal + demoAmount)) * (total + demoAmount) * 0.9 : 0;
 
   return <main className="shell redesign-shell viewer-pool-page">
     <SiteNavigation />
@@ -124,7 +127,7 @@ export default function ViewerPoolPage() {
         <p className="vp-muted">Choose a sample amount or enter your own. The payout estimate changes with the pool.</p>
         <div className="vp-amount-chips">{[100,500,1000,2000,5000].map(v=><button type="button" key={v} className={Number(stakeText)===v?"active":""} onClick={()=>setStakeText(String(v))}>{money(v)}</button>)}</div>
         <label className="vp-input-label" htmlFor="vp-stake">Amount (₦)</label><input id="vp-stake" type="number" min="100" step="100" value={stakeText} onChange={e=>setStakeText(e.target.value)}/>
-        <div className="vp-estimate"><span>Estimated payout if your pick wins</span><strong>—</strong><small>Wallet and payout calculation are not active in this preview.</small></div>
+        <div className="vp-estimate"><span>Estimated payout if your pick wins</span><strong>{picked && demoAmount >= 100 ? money(estimatedPayout) : "—"}</strong><small>Sample estimate only · assumes a 10% fee and no further stakes.</small></div>
         <button type="button" className="vp-primary" onClick={placeDemoStake}>Add preview stake</button>
         {notice&&<div className="vp-notice" role="status">{notice}</div>}
       </section>
