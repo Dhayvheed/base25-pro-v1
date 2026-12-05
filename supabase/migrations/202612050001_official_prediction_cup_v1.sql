@@ -89,12 +89,12 @@ create index if not exists prediction_cup_entries_event_idx on public.prediction
 create index if not exists prediction_cup_answers_question_idx on public.prediction_cup_answers(question_id);
 
 create or replace function private.prediction_cup_can_read_entry(p_entry_id uuid)
-returns boolean language sql stable security definer set search_path = '' as $
+returns boolean language sql stable security definer set search_path = '' as $$
   select exists(
     select 1 from public.prediction_cup_entries e
     where e.id=p_entry_id and (e.user_id=(select auth.uid()) or private.is_base25_admin())
   );
-$;
+$$;
 
 alter table public.prediction_cup_events enable row level security;
 alter table public.prediction_cup_qualifiers enable row level security;
@@ -108,17 +108,14 @@ create policy "Prediction Cup events readable" on public.prediction_cup_events f
 create policy "Prediction Cup qualifiers readable" on public.prediction_cup_qualifiers for select to anon, authenticated using (true);
 create policy "Prediction Cup games readable" on public.prediction_cup_games for select to anon, authenticated using (true);
 create policy "Prediction Cup questions readable" on public.prediction_cup_questions for select to anon, authenticated using (true);
-create policy "Prediction Cup entries own or admin" on public.prediction_cup_entries for select to authenticated using (
-  user_id = (select auth.uid()) or private.is_base25_admin()
-);
-create policy "Prediction Cup answers own or admin" on public.prediction_cup_answers for select to authenticated using (
-  exists (select 1 from public.prediction_cup_entries e where e.id=entry_id and (e.user_id=(select auth.uid()) or private.is_base25_admin()))
-);
-create policy "Prediction Cup payouts own or admin" on public.prediction_cup_payouts for select to authenticated using (
-  exists (select 1 from public.prediction_cup_entries e where e.id=entry_id and (e.user_id=(select auth.uid()) or private.is_base25_admin()))
-);
+create policy "Prediction Cup entries own or admin" on public.prediction_cup_entries for select to authenticated using (private.prediction_cup_can_read_entry(id));
+create policy "Prediction Cup answers own or admin" on public.prediction_cup_answers for select to authenticated using (private.prediction_cup_can_read_entry(entry_id));
+create policy "Prediction Cup payouts own or admin" on public.prediction_cup_payouts for select to authenticated using (private.prediction_cup_can_read_entry(entry_id));
 
-revoke all on function private.prediction_cup_can_read_entry(uuid) from public,anon;\ngrant execute on function private.prediction_cup_can_read_entry(uuid) to authenticated;\n\nrevoke all on public.prediction_cup_events, public.prediction_cup_qualifiers, public.prediction_cup_games, public.prediction_cup_questions, public.prediction_cup_entries, public.prediction_cup_answers, public.prediction_cup_payouts from anon, authenticated;
+revoke all on function private.prediction_cup_can_read_entry(uuid) from public,anon;
+grant execute on function private.prediction_cup_can_read_entry(uuid) to authenticated;
+
+revoke all on public.prediction_cup_events, public.prediction_cup_qualifiers, public.prediction_cup_games, public.prediction_cup_questions, public.prediction_cup_entries, public.prediction_cup_answers, public.prediction_cup_payouts from anon, authenticated;
 grant select on public.prediction_cup_events, public.prediction_cup_qualifiers, public.prediction_cup_games, public.prediction_cup_questions to anon, authenticated;
 grant select on public.prediction_cup_entries(id,event_id,player_id,paid_amount_ngn,redeemed_at,submitted_at) to authenticated;
 grant select on public.prediction_cup_answers to authenticated;
