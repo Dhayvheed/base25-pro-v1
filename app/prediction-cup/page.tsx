@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
@@ -18,7 +18,7 @@ export default function PredictionCupPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [board, setBoard] = useState<BoardRow[]>([]);
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);\n  const [clockNow,setClockNow] = useState(Date.now());
 
   const loadEvent = useCallback(async () => {
     if (!supabase) { setMessage("BASE25 PRO is not connected."); return; }
@@ -48,7 +48,7 @@ export default function PredictionCupPage() {
     setAnswers(mapped);
   }, []);
 
-  useEffect(() => { void loadEvent(); }, [loadEvent]);
+  useEffect(() => { void loadEvent(); }, [loadEvent]);\n  useEffect(()=>{const t=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(t);},[]);
   useEffect(() => {
     if (!cup?.id) return;
     void loadBoard(cup.id);
@@ -59,7 +59,7 @@ export default function PredictionCupPage() {
     if (cup?.id && token) void loadMyAnswers(cup.id, token);
   }, [cup?.id, token, loadMyAnswers]);
 
-  async function redeem(event: React.FormEvent) {
+  async function redeem(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !cup) return;
     setBusy(true); setMessage("");
@@ -73,7 +73,7 @@ export default function PredictionCupPage() {
     setBusy(false);
   }
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !cup || !token) return;
     const unanswered = cup.questions.filter(q => q.status === "open" && !answers[q.id]);
@@ -87,7 +87,7 @@ export default function PredictionCupPage() {
     await loadBoard(cup.id);
   }
 
-  const locked = !cup || cup.status !== "registration_open" || Date.now() >= new Date(cup.predictions_lock_at).getTime();
+  const locked = !cup || cup.status !== "registration_open" || clockNow >= new Date(cup.predictions_lock_at).getTime();
 
   return (
     <main className="shell prediction-shell">
