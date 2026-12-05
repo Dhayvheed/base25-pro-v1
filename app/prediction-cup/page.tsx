@@ -156,7 +156,7 @@ export default function PredictionCupPage() {
             <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-[#d7b96e]">100-point challenge</p><h2 className="mt-2 text-xl font-bold">Make your predictions</h2></div><p className="text-xs text-white/45">Lock {new Date(activeEvent.lock_at).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit"})}</p></div>
             <div className="mt-5 space-y-4">
               {questions.map((q,index)=><div key={q.id} className="rounded-xl border border-white/10 bg-black/20 p-4">
-                <div className="flex items-start justify-between gap-3"><p className="text-sm font-semibold"><span className="mr-2 text-[#d7b96e]">{String(index+1).padStart(2,"0")}</span>{q.prompt}</p><span className="shrink-0 text-xs font-bold text-[#d7b96e]">{q.points} pts</span></div>
+                <div className="flex items-start justify-between gap-3"><p className="text-sm font-semibold"><span className="mr-2 text-[#d7b96e]">{String(index+1).padStart(2,"0")}</span>{q.prompt}</p><span className="shrink-0 text-xs font-bold text-[#d7b96e]">{q.voided ? "VOID" : q.points + " pts"}</span></div>
                 <select disabled={q.voided || lockPassed || activeEvent.status !== "open"} value={answers[q.id] || ""} onChange={e=>setAnswers(prev=>({...prev,[q.id]:e.target.value}))} className="mt-3 w-full rounded-lg border border-white/10 bg-[#101416] px-3 py-3 text-sm disabled:opacity-60">
                   <option value="">Choose your prediction</option>
                   {q.answer_type==="winner" ? choicesFor(q).map(p=><option key={p.id} value={p.id}>{p.label}</option>) : scoreOptions.map(s=><option key={s} value={s}>{s}</option>)}
