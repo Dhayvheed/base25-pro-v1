@@ -37,6 +37,7 @@ create table if not exists public.viewer_pool_stake_requests (
   player_id uuid not null references public.players(id) on delete restrict,
   amount_kobo bigint not null check (amount_kobo >= 10000 and amount_kobo % 10000 = 0),
   payment_reference text,
+  request_key uuid not null,
   status text not null default 'pending' check (status in ('pending','confirmed','rejected')),
   stake_id uuid references public.viewer_pool_stakes(id) on delete restrict,
   confirmed_by uuid references auth.users(id),
@@ -45,7 +46,8 @@ create table if not exists public.viewer_pool_stake_requests (
   rejected_at timestamptz,
   rejection_reason text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  unique(user_id,request_key)
 );
 
 create index if not exists viewer_pool_stake_requests_pool_status_idx
@@ -191,7 +193,8 @@ create or replace function public.viewer_pool_request_stake(
   p_pool_id uuid,
   p_player_id uuid,
   p_amount_kobo bigint,
-  p_payment_reference text default null
+  p_payment_reference text default null,
+  p_request_key uuid
 ) returns uuid
 language plpgsql security definer set search_path = ''
 as $$
@@ -210,6 +213,7 @@ begin
     raise exception 'Minimum stake is ₦100 and amounts must be in ₦100 steps';
   end if;
   if p_player_id is null then raise exception 'Choose a player'; end if;
+  if p_request_key is null then raise exception 'Request key is required'; end if;
 
   -- Resolve the signed-in BASE25 player through the existing profile RPC.
   select to_jsonb(profile_row) into v_profile
@@ -224,8 +228,16 @@ begin
   if p_player_id not in (v_pool.player_one_id,v_pool.player_two_id) then raise exception 'Selected player is not in this pool'; end if;
   if v_player_id in (v_pool.player_one_id,v_pool.player_two_id) then raise exception 'Players cannot stake on their own match'; end if;
 
-  insert into public.viewer_pool_stake_requests(pool_id,user_id,player_id,amount_kobo,payment_reference)
-  values(p_pool_id,v_uid,p_player_id,p_amount_kobo,nullif(trim(coalesce(p_payment_reference,'')),'')) returning id into v_request_id;
+  insert into public.viewer_pool_stake_requests(pool_id,user_id,player_id,amount_kobo,payment_reference,request_key)
+  values(p_pool_id,v_uid,p_player_id,p_amount_kobo,nullif(trim(coalesce(p_payment_reference,'')),''),p_request_key)
+  on conflict(user_id,request_key) do nothing
+  returning id into v_request_id;
+
+  if v_request_id is null then
+    select id into v_request_id from public.viewer_pool_stake_requests
+    where user_id=v_uid and request_key=p_request_key;
+    return v_request_id;
+  end if;
 
   insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details)
   values(p_pool_id,'stake_requested',v_uid,jsonb_build_object('request_id',v_request_id,'player_id',p_player_id,'amount_kobo',p_amount_kobo));
@@ -476,7 +488,7 @@ begin
   insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details) values(p_pool_id,'official_match_attached',auth.uid(),jsonb_build_object('match_id',p_match_id));
 end $$;
 
-revoke all on function public.viewer_pool_request_stake(uuid,uuid,bigint,text) from public,anon;
+revoke all on function public.viewer_pool_request_stake(uuid,uuid,bigint,text,uuid) from public,anon;
 revoke all on function public.viewer_pool_admin_confirm_stake(uuid) from public,anon;
 revoke all on function public.viewer_pool_admin_reject_stake(uuid,text) from public,anon;
 revoke all on function public.viewer_pool_admin_mark_paid(uuid,text) from public,anon;
@@ -485,7 +497,7 @@ revoke all on function public.viewer_pool_admin_void(uuid,text) from public,anon
 revoke all on function public.viewer_pool_admin_lock(uuid) from public,anon;
 revoke all on function public.viewer_pool_admin_attach_match(uuid,uuid) from public,anon;
 
-grant execute on function public.viewer_pool_request_stake(uuid,uuid,bigint,text) to authenticated;
+grant execute on function public.viewer_pool_request_stake(uuid,uuid,bigint,text,uuid) to authenticated;
 grant execute on function public.viewer_pool_admin_confirm_stake(uuid) to authenticated;
 grant execute on function public.viewer_pool_admin_reject_stake(uuid,text) to authenticated;
 grant execute on function public.viewer_pool_admin_mark_paid(uuid,text) to authenticated;
