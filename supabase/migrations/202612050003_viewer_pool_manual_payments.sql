@@ -2,6 +2,10 @@
 -- Feature branch only. Do not apply to production without explicit approval.
 -- No payment provider, wallet debit, or automatic transfer is performed.
 
+-- The foundation migration capped the fee at 20%; corrected product rules allow up to 30%.
+alter table public.viewer_pools drop constraint if exists viewer_pools_fee_bps_check;
+alter table public.viewer_pools add constraint viewer_pools_fee_bps_check check (fee_bps between 0 and 3000);
+
 alter table public.viewer_pools
   add column if not exists rounding_remainder_kobo bigint not null default 0 check (rounding_remainder_kobo >= 0),
   add column if not exists player_one_backers integer not null default 0 check (player_one_backers >= 0),
@@ -117,6 +121,12 @@ drop policy if exists viewer_pool_stakes_read_own_or_owner on public.viewer_pool
 create policy viewer_pool_stakes_read_own_or_owner
   on public.viewer_pool_stakes for select to authenticated
   using (user_id = auth.uid() or private.can_operate_base25());
+
+-- Pool status and confirmed public totals are readable without signing in.
+drop policy if exists viewer_pools_read on public.viewer_pools;
+create policy viewer_pools_read on public.viewer_pools for select to anon, authenticated
+  using (state in ('open','locked','settled','voided') or private.can_operate_base25());
+grant select on public.viewer_pools to anon, authenticated;
 
 drop policy if exists viewer_pool_stake_requests_read_own_or_owner on public.viewer_pool_stake_requests;
 create policy viewer_pool_stake_requests_read_own_or_owner
