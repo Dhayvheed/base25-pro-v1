@@ -118,7 +118,7 @@ begin
   where id=p_cup_id and status not in ('closed','cancelled') and (status<>'settled' or p_status='closed');
   if not found then raise exception 'Cup not found or already finalized.'; end if;
   if p_status in ('closed','cancelled') then
-    update public.prediction_cup_predictors set session_hash=null,session_expires_at=now()
+    update public.prediction_cup_predictors set code_hash=md5(gen_random_uuid()::text),session_hash=null,session_expires_at=now()
     where cup_id=p_cup_id and status='active';
   end if;
 end $$;
@@ -189,6 +189,8 @@ create or replace function public.prediction_cup_public_event()
 returns jsonb language sql security definer set search_path=public,pg_temp as $$
   select coalesce((select jsonb_build_object('id',c.id,'title',c.title,'event_date',c.event_date,'entry_fee_ngn',c.entry_fee_ngn,
     'status',c.status,'predictions_lock_at',c.predictions_lock_at,'match_start_at',c.match_start_at,
+    'paid_entries',(select count(*) from public.prediction_cup_predictors p where p.cup_id=c.id and p.payment_confirmed),
+    'pool_ngn',(select count(*)*c.entry_fee_ngn from public.prediction_cup_predictors p where p.cup_id=c.id and p.payment_confirmed),
     'questions',coalesce((select jsonb_agg(jsonb_build_object('id',q.id,'question_key',q.question_key,'stage_key',q.stage_key,
       'question_type',q.question_type,'title',q.title,'points',q.points,'options',q.options,'status',q.status,'correct_option_key',case when q.status='settled' then q.correct_option_key else null end) order by q.sort_order,q.created_at)
       from public.prediction_cup_questions q where q.cup_id=c.id),'[]'::jsonb))
