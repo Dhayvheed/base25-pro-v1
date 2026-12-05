@@ -162,9 +162,9 @@ export default function ViewerPoolPage() {
   const ownMatch = Boolean(profile?.id && (profile.id === sideA || profile.id === sideB));
   const lockMs = pool ? new Date(pool.locks_at).getTime() : 0;
   const countdown = lockMs > now ? Math.max(0, Math.floor((lockMs - now) / 1000)) : 0;
-  const countdownText = countdown > 0
-    ? `${Math.floor(countdown / 3600)}h ${Math.floor(countdown % 3600 / 60)}m ${countdown % 60}s`
-    : "Pool locked";
+  const countdownText = pool?.state === "locked" || countdown <= 0
+    ? "Pool locked"
+    : `${Math.floor(countdown / 3600)}h ${Math.floor(countdown % 3600 / 60)}m ${countdown % 60}s`;
 
   const requestStake = async () => {
     if (!supabase || busy) return;
