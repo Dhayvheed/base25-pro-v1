@@ -151,7 +151,7 @@ export default function SiteNavigation({ onHomeAccountChange }: { onHomeAccountC
         {authReady && (signedIn
           ? <><Link className="site-admin-link" href="/account">My account</Link><button className="site-admin-link site-signout-button" type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></>
           : <Link className="site-admin-link" href="/login">Player login</Link>)}
-        <Link className="site-admin-link" href="/admin">Admin</Link>
+        {isStaff && <Link className="site-admin-link" href="/admin/viewer-pool">Viewer Pool</Link>}<Link className="site-admin-link" href="/admin">Admin</Link>
         <button className="site-menu-button" type="button" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)}><span></span><span></span><span></span></button>
       </div>
     </header>
