@@ -257,9 +257,9 @@ export default function Admin() {
         const lagosWeekday = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Lagos", weekday: "short" }).format(now);
         const lagosParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
         const lagosPart = (name: string) => Number(lagosParts.find(part => part.type === name)?.value || 0);
-        const lagosDate = new Date(Date.UTC(lagosPart("year"), lagosPart("month") - 1, lagosPart("day")));
-        lagosDate.setUTCDate(lagosDate.getUTCDate() - 1);
-        const expectedSnapshotWeekEnd = lagosDate.toISOString().slice(0, 10);
+        const snapshotEndDate = new Date(Date.UTC(lagosPart("year"), lagosPart("month") - 1, lagosPart("day")));
+        snapshotEndDate.setUTCDate(snapshotEndDate.getUTCDate() - 1);
+        const expectedSnapshotWeekEnd = snapshotEndDate.toISOString().slice(0, 10);
         const isSaturdayInLagos = lagosWeekday === "Sat";
         setSnapshotReady(Boolean(isSaturdayInLagos && snapshot?.snapshot_at && snapshot?.week_end === expectedSnapshotWeekEnd));
       }
