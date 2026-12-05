@@ -88,6 +88,14 @@ create table if not exists public.prediction_cup_payouts (
 create index if not exists prediction_cup_entries_event_idx on public.prediction_cup_entries(event_id);
 create index if not exists prediction_cup_answers_question_idx on public.prediction_cup_answers(question_id);
 
+create or replace function private.prediction_cup_can_read_entry(p_entry_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $
+  select exists(
+    select 1 from public.prediction_cup_entries e
+    where e.id=p_entry_id and (e.user_id=(select auth.uid()) or private.is_base25_admin())
+  );
+$;
+
 alter table public.prediction_cup_events enable row level security;
 alter table public.prediction_cup_qualifiers enable row level security;
 alter table public.prediction_cup_games enable row level security;
@@ -110,7 +118,7 @@ create policy "Prediction Cup payouts own or admin" on public.prediction_cup_pay
   exists (select 1 from public.prediction_cup_entries e where e.id=entry_id and (e.user_id=(select auth.uid()) or private.is_base25_admin()))
 );
 
-revoke all on public.prediction_cup_events, public.prediction_cup_qualifiers, public.prediction_cup_games, public.prediction_cup_questions, public.prediction_cup_entries, public.prediction_cup_answers, public.prediction_cup_payouts from anon, authenticated;
+revoke all on function private.prediction_cup_can_read_entry(uuid) from public,anon;\ngrant execute on function private.prediction_cup_can_read_entry(uuid) to authenticated;\n\nrevoke all on public.prediction_cup_events, public.prediction_cup_qualifiers, public.prediction_cup_games, public.prediction_cup_questions, public.prediction_cup_entries, public.prediction_cup_answers, public.prediction_cup_payouts from anon, authenticated;
 grant select on public.prediction_cup_events, public.prediction_cup_qualifiers, public.prediction_cup_games, public.prediction_cup_questions to anon, authenticated;
 grant select on public.prediction_cup_entries(id,event_id,player_id,paid_amount_ngn,redeemed_at,submitted_at) to authenticated;
 grant select on public.prediction_cup_answers to authenticated;
