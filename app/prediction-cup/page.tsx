@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 
 type Option = { key: string; label: string };
 type Question = { id: string; question_key: string; stage_key: string; question_type: string; title: string; points: number; options: Option[]; status: string; correct_option_key?: string | null };
-type Cup = { id: string; title: string; event_date: string; entry_fee_ngn: number; status: string; predictions_lock_at: string; match_start_at: string; questions: Question[] };
+type Cup = { id: string; title: string; event_date: string; entry_fee_ngn: number; paid_entries?: number; pool_ngn?: number; status: string; predictions_lock_at: string; match_start_at: string; questions: Question[] };
 type BoardRow = { prediction_id: string; display_name: string; points: number; correct_count: number; rank: number };
 
 export default function PredictionCupPage() {
@@ -97,12 +97,12 @@ export default function PredictionCupPage() {
         <div className="eyebrow">OFFICIAL SATURDAY COMPETITION</div>
         <h1>Prediction<br/><span>Cup.</span></h1>
         <p>Predict the Saturday bracket. Earn points as matches are recorded. Climb the live leaderboard.</p>
-        <div className="prediction-meta"><span>₦500 entry</span><span>8 PM start</span><span>Best of 3</span></div>
+        <div className="prediction-meta"><span>₦500 entry</span><span>8 PM start</span><span>Best of 3</span>{cup&&<span>{cup.paid_entries||0} entries · ₦{Number(cup.pool_ngn||0).toLocaleString()} pool</span>}</div>
       </section>
       {message && <div className="notice" role="status">{message}</div>}
       {!cup ? <section className="admin-card"><h2>No active Prediction Cup</h2><p className="muted">BASE25 staff will open registration before Saturday's matches.</p></section> : <>
         <section className="admin-card prediction-access">
-          <div className="eyebrow">{cup.status.replaceAll("_"," ").toUpperCase()}</div>
+          <div className="eyebrow">{cup.status.replace(/_/g," ").toUpperCase()}</div>
           <h2>{cup.title}</h2>
           <p className="muted">Predictions lock {new Date(cup.predictions_lock_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})}. Matches start {new Date(cup.match_start_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})}.</p>
           {!token ? <form className="form" onSubmit={redeem}>
