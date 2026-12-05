@@ -1,7 +1,7 @@
 "use client";
 import "./viewer-pool.css";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import SiteNavigation from "@/components/SiteNavigation";
@@ -148,7 +148,7 @@ export default function ViewerPoolPage() {
   const amountKobo = Math.floor(Number(stakeText) || 0) * 100;
   const chosenTotal = picked === sideA ? poolA : picked === sideB ? poolB : 0;
   const feeBps = Number(pool?.fee_bps || 0);
-  const estimate = useMemo(() => {
+  const estimate = (() => {
     if (!pool || !picked || amountKobo < 10000 || amountKobo % 10000 !== 0) return 0;
     const oppositeTotal = picked === sideA ? poolB : poolA;
     if (oppositeTotal === 0) return amountKobo; // one-sided pool refunds the stake in full
@@ -156,7 +156,7 @@ export default function ViewerPoolPage() {
     const projectedWinning = chosenTotal + amountKobo;
     const net = projectedTotal - Math.floor(projectedTotal * feeBps / 10000);
     return Math.floor(amountKobo * net / projectedWinning);
-  }, [pool, picked, amountKobo, total, chosenTotal, feeBps]);
+  })();
   const ownMatch = Boolean(profile?.id && (profile.id === sideA || profile.id === sideB));
   const lockMs = pool ? new Date(pool.locks_at).getTime() : 0;
   const countdown = lockMs > now ? Math.max(0, Math.floor((lockMs - now) / 1000)) : 0;
