@@ -82,7 +82,7 @@ create table if not exists public.prediction_cup_payouts (
   paid_at timestamptz,
   paid_by uuid,
   created_at timestamptz not null default now(),
-  unique(event_id, place)
+  unique(event_id, entry_id)
 );
 
 create index if not exists prediction_cup_entries_event_idx on public.prediction_cup_entries(event_id);
@@ -150,7 +150,7 @@ begin
   select entry_fee_ngn into v_fee from public.prediction_cup_events where id=p_event_id and status='open';
   if v_fee is null then raise exception 'Open event not found'; end if;
   if not exists(select 1 from public.players where id=p_player_id and account_status in ('active','new') and designation <> 'boardman') then raise exception 'Eligible player not found'; end if;
-  v_code := upper(encode(gen_random_bytes(12),'hex'));
+  v_code := upper(encode(extensions.gen_random_bytes(12),'hex'));
   insert into public.prediction_cup_entries(event_id,player_id,payment_reference,paid_amount_ngn,access_code_hash,code_created_at)
   values(p_event_id,p_player_id,nullif(trim(p_payment_reference),''),v_fee,md5(v_code),now())
   on conflict(event_id,player_id) do update set payment_reference=excluded.payment_reference,paid_amount_ngn=excluded.paid_amount_ngn,access_code_hash=excluded.access_code_hash,code_created_at=now(),redeemed_at=null,user_id=null,submitted_at=null
@@ -200,6 +200,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare v_game public.prediction_cup_games%rowtype; v_match public.matches%rowtype; v_winner uuid; v_score text;
 begin
   if not private.is_base25_admin() then raise exception 'Admin access required'; end if;
+  if exists(select 1 from public.prediction_cup_payouts where event_id=p_event_id and status='paid') then raise exception 'A payout is already marked paid; result correction needs manual reconciliation'; end if;
   select * into v_game from public.prediction_cup_games where event_id=p_event_id and game_key=p_game_key for update;
   if not found then raise exception 'Prediction Cup game not found'; end if;
   select * into v_match from public.matches where id=p_match_id;
@@ -228,12 +229,17 @@ begin
       where e.event_id=p_event_id and e.submitted_at is not null
       group by e.id
     ), ranked as (
-      select entry_id,score, dense_rank() over(order by score desc) place, row_number() over(order by score desc, entry_id) rn from totals
+      select entry_id,score, rank() over(order by score desc) place, count(*) over(partition by score) tied from totals
     ), pool as (select coalesce(sum(paid_amount_ngn),0)::integer total from public.prediction_cup_entries where event_id=p_event_id and redeemed_at is not null)
     insert into public.prediction_cup_payouts(event_id,entry_id,place,amount_ngn)
-    select p_event_id,r.entry_id,r.place,case r.place when 1 then floor(pool.total*0.50)::integer when 2 then floor(pool.total*0.30)::integer when 3 then pool.total-floor(pool.total*0.50)-floor(pool.total*0.30) else 0 end
-    from ranked r cross join pool where r.rn<=3
-    on conflict(event_id,place) do update set entry_id=excluded.entry_id,amount_ngn=excluded.amount_ngn;
+    delete from public.prediction_cup_payouts where event_id=p_event_id and status='pending';
+    insert into public.prediction_cup_payouts(event_id,entry_id,place,amount_ngn)
+    select p_event_id,r.entry_id,r.place,floor(pool.total * (
+      (case when r.place <= 1 and r.place+r.tied-1 >= 1 then 0.50 else 0 end) +
+      (case when r.place <= 2 and r.place+r.tied-1 >= 2 then 0.30 else 0 end) +
+      (case when r.place <= 3 and r.place+r.tied-1 >= 3 then 0.20 else 0 end)
+    ) / r.tied)::integer
+    from ranked r cross join pool where r.place<=3;
   end if;
 end $$;
 
