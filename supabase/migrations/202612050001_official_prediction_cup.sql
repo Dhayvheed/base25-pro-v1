@@ -117,7 +117,7 @@ begin
   where id=p_cup_id and status not in ('closed','cancelled') and (status<>'settled' or p_status='closed');
   if not found then raise exception 'Cup not found or already finalized.'; end if;
   if p_status in ('closed','cancelled') then
-    update public.prediction_cup_predictors set status='revoked',session_hash=null,session_expires_at=now()
+    update public.prediction_cup_predictors set session_hash=null,session_expires_at=now()
     where cup_id=p_cup_id and status='active';
   end if;
 end $$;
@@ -189,9 +189,9 @@ returns jsonb language sql security definer set search_path=public,pg_temp as $$
   select coalesce((select jsonb_build_object('id',c.id,'title',c.title,'event_date',c.event_date,'entry_fee_ngn',c.entry_fee_ngn,
     'status',c.status,'predictions_lock_at',c.predictions_lock_at,'match_start_at',c.match_start_at,
     'questions',coalesce((select jsonb_agg(jsonb_build_object('id',q.id,'question_key',q.question_key,'stage_key',q.stage_key,
-      'question_type',q.question_type,'title',q.title,'points',q.points,'options',q.options,'status',q.status) order by q.created_at)
+      'question_type',q.question_type,'title',q.title,'points',q.points,'options',q.options,'status',q.status,'correct_option_key',case when q.status='settled' then q.correct_option_key else null end) order by q.created_at)
       from public.prediction_cup_questions q where q.cup_id=c.id),'[]'::jsonb))
-  from public.prediction_cups c where c.status in ('registration_open','locked','live') order by c.event_date desc limit 1),'{}'::jsonb)
+  from public.prediction_cups c where c.status in ('registration_open','locked','live','settled','closed') order by c.event_date desc limit 1),'{}'::jsonb)
 $$;
 
 create or replace function public.prediction_cup_submit_answers(p_cup_id uuid,p_session_token text,p_answers jsonb)
@@ -208,8 +208,8 @@ begin
     if not exists(select 1 from public.prediction_cup_questions q where q.id=(v_a->>'question_id')::uuid and q.cup_id=p_cup_id and q.status='open') then
       raise exception 'A prediction question is unavailable.';
     end if;
-    if not exists(select 1 from public.prediction_cup_questions q,jsonb_array_elements(q.options) o
-      where q.id=(v_a->>'question_id')::uuid and o->>'key'=v_a->>'option_key') then raise exception 'Choose a valid answer.'; end if;
+    if not exists(select 1 from public.prediction_cup_questions q,jsonb_array_elements(q.options) as opt(value)
+      where q.id=(v_a->>'question_id')::uuid and opt.value->>'key'=v_a->>'option_key') then raise exception 'Choose a valid answer.'; end if;
     insert into public.prediction_cup_answers(question_id,predictor_id,option_key)
     values((v_a->>'question_id')::uuid,v_p.id,v_a->>'option_key')
     on conflict(question_id,predictor_id) do update set option_key=excluded.option_key,points_awarded=0,updated_at=now();
@@ -328,35 +328,56 @@ create or replace function public.prediction_cup_on_match_recorded()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_slot public.prediction_cup_stage_slots; v_outcome text; v_q public.prediction_cup_questions;
 begin
-  select s.* into v_slot from public.prediction_cup_stage_slots s
-  join public.prediction_cups c on c.id=s.cup_id
-  where c.status in ('locked','live') and s.match_id is null
-    and ((s.player_one_id=new.player_one_id and s.player_two_id=new.player_two_id)
-      or (s.player_one_id=new.player_two_id and s.player_two_id=new.player_one_id))
-  order by c.event_date desc limit 1 for update of s;
+  if tg_op='DELETE' then
+    select s.* into v_slot from public.prediction_cup_stage_slots s where s.match_id=old.id limit 1 for update;
+    if found then
+      update public.prediction_cup_questions set status='open',correct_option_key=null,settled_at=null
+      where cup_id=v_slot.cup_id and stage_key=v_slot.stage_key;
+      update public.prediction_cup_answers set points_awarded=0,updated_at=now()
+      where question_id in(select id from public.prediction_cup_questions where cup_id=v_slot.cup_id and stage_key=v_slot.stage_key);
+      update public.prediction_cup_stage_slots set match_id=null where cup_id=v_slot.cup_id and stage_key=v_slot.stage_key;
+    end if;
+    return old;
+  end if;
+
+  if tg_op='UPDATE' then
+    select s.* into v_slot from public.prediction_cup_stage_slots s
+    join public.prediction_cups c on c.id=s.cup_id
+    where s.match_id=new.id and c.status in ('locked','live','settled') limit 1 for update of s;
+  else
+    select s.* into v_slot from public.prediction_cup_stage_slots s
+    join public.prediction_cups c on c.id=s.cup_id
+    where c.status in ('locked','live') and s.match_id is null
+      and ((s.player_one_id=new.player_one_id and s.player_two_id=new.player_two_id)
+        or (s.player_one_id=new.player_two_id and s.player_two_id=new.player_one_id))
+    order by c.event_date desc limit 1 for update of s;
+  end if;
   if not found then return new; end if;
+
   update public.prediction_cup_stage_slots set match_id=new.id where cup_id=v_slot.cup_id and stage_key=v_slot.stage_key;
   update public.prediction_cups set status='live' where id=v_slot.cup_id and status='locked';
-  for v_q in select * from public.prediction_cup_questions where cup_id=v_slot.cup_id and stage_key=v_slot.stage_key and status='open' for update loop
+  for v_q in select * from public.prediction_cup_questions
+    where cup_id=v_slot.cup_id and stage_key=v_slot.stage_key and status in ('open','settled') for update loop
     if v_q.question_type='winner' then
       v_outcome:=new.winner_id::text;
     else
       v_outcome:=case when new.winner_id=new.player_one_id then new.player_one_score::text||'-'||new.player_two_score::text
         else new.player_two_score::text||'-'||new.player_one_score::text end;
     end if;
-    if exists(select 1 from jsonb_array_elements(v_q.options) o where o->>'key'=v_outcome) then
+    if exists(select 1 from jsonb_array_elements(v_q.options) as opt(value) where opt.value->>'key'=v_outcome) then
       update public.prediction_cup_questions set correct_option_key=v_outcome,status='settled',settled_at=now() where id=v_q.id;
       update public.prediction_cup_answers set points_awarded=case when option_key=v_outcome then v_q.points else 0 end,updated_at=now()
       where question_id=v_q.id;
     else
-      update public.prediction_cup_questions set status='voided',settled_at=now() where id=v_q.id;
+      update public.prediction_cup_questions set status='voided',correct_option_key=null,settled_at=now() where id=v_q.id;
+      update public.prediction_cup_answers set points_awarded=0,updated_at=now() where question_id=v_q.id;
     end if;
   end loop;
   return new;
 end $$;
 
 drop trigger if exists prediction_cup_match_scoring on public.matches;
-create trigger prediction_cup_match_scoring after insert on public.matches
+create trigger prediction_cup_match_scoring after insert or update of winner_id,player_one_score,player_two_score or delete on public.matches
 for each row execute function public.prediction_cup_on_match_recorded();
 
 grant execute on function public.prediction_cup_redeem_code(uuid,text) to anon,authenticated;
