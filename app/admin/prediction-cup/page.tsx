@@ -56,13 +56,16 @@ export default function AdminPredictionCupPage() {
 
   const refreshCupData = useCallback(async(id:string)=>{
     if(!supabase||!id)return;
-    const [{data:p,error:pe},{data:pay,error:pa}]=await Promise.all([
+    const [{data:p,error:pe},{data:pay,error:pa},{data:eventData,error:eventError}]=await Promise.all([
       supabase.rpc("admin_prediction_cup_list_predictors",{p_cup_id:id}),
-      supabase.rpc("admin_prediction_cup_list_payouts",{p_cup_id:id})
+      supabase.rpc("admin_prediction_cup_list_payouts",{p_cup_id:id}),
+      supabase.rpc("prediction_cup_public_event")
     ]);
     if(pe)setMessage(pe.message);else setPredictors((p||[]) as Predictor[]);
     if(pa)setMessage(pa.message);else setPayouts((pay||[]) as Payout[]);
-    const eventData=event as any;\n    if(eventData?.id===id)setQuestions((eventData.questions||[]) as AdminQuestion[]);
+    const event=(eventData as any);
+    if(eventError)setMessage(eventError.message);
+    if(event?.id===id)setQuestions((event.questions||[]) as AdminQuestion[]);
   },[]);
 
   useEffect(()=>{
