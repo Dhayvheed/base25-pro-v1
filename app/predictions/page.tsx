@@ -1,25 +1,42 @@
 "use client";
-
+import { useCallback,useEffect,useState } from "react";
 import SiteNavigation from "@/components/SiteNavigation";
-
-export default function PredictionsPage() {
-  return (
-    <>
-      <SiteNavigation />
-      <main className="min-h-screen bg-[#080b0d] px-5 py-20 text-[#f4f5f2]">
-        <div className="mx-auto flex min-h-[55vh] max-w-2xl flex-col items-center justify-center text-center">
-          <div className="mb-5 rounded-full border border-[#c7a45a]/30 bg-[#c7a45a]/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.24em] text-[#d7b96e]">
-            BASE25 PRO
-          </div>
-          <h1 className="text-4xl font-black tracking-tight sm:text-5xl">Predictions are coming soon.</h1>
-          <p className="mt-4 max-w-lg text-sm leading-7 text-white/60 sm:text-base">
-            We’re working on something exciting. The Predictions League will be back when it’s ready.
-          </p>
-          <a href="/" className="mt-8 rounded-xl bg-[#c7a45a] px-6 py-3 text-sm font-bold text-black transition hover:bg-[#dfc17a]">
-            Back to BASE25
-          </a>
-        </div>
-      </main>
-    </>
-  );
+import { supabase } from "@/lib/supabase";
+type Opt={value:string;label:string};
+type Q={id:string;week_id:string;question_key:string;prompt:string;options:Opt[];points:number;opens_at:string;closes_at:string;correct_option:string|null;status:string;sort_order:number};
+type Pick={question_id:string;selected_option:string;points_locked:number;points_awarded:number};
+const defaults=[["champion","Who will win Saturday’s final?",100],["weekly_number_one","Who will finish #1 on the weekly leaderboard?",50],["top_five_qualifier","Who will qualify for the Saturday Top 5 final?",50],["most_wins","Who will record the most wins this week?",50],["elo_improvement","Who will make the biggest ELO improvement this week?",50]] as const;
+const dateStr=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const sat=(d=new Date())=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+1)%7));return x;};
+const stamp=(d:Date,h:number,m=0)=>{const x=new Date(d);x.setHours(h,m,0,0);return x.toISOString();};
+export default function PredictionsPage(){
+ const [week,setWeek]=useState<any>(null),[qs,setQs]=useState<Q[]>([]),[picks,setPicks]=useState<Record<string,Pick>>({}),[players,setPlayers]=useState<any[]>([]),[board,setBoard]=useState<any[]>([]),[profile,setProfile]=useState<any>(null),[user,setUser]=useState<any>(null),[staff,setStaff]=useState(false),[busy,setBusy]=useState(""),[msg,setMsg]=useState(""),[loading,setLoading]=useState(true),[now,setNow]=useState(Date.now());
+ const refresh=useCallback(async()=>{if(!supabase){setMsg("BASE25 PRO data connection is unavailable.");setLoading(false);return;}
+ const [{data:s},{data:st},{data:pr},{data:wl},{data:wr}]=await Promise.all([supabase.auth.getSession(),supabase.rpc("get_my_staff_access"),supabase.rpc("get_my_base25_player_profile"),supabase.rpc("get_period_leaderboard_with_designation",{p_period:"this_week"}),supabase.from("prediction_weeks").select("id,week_start,week_end,status").order("week_start",{ascending:false}).limit(1)]);
+ const u=s.session?.user||null;setUser(u);const sr=Array.isArray(st)?st[0]:st;setStaff(Boolean(sr?.is_active));const p=Array.isArray(pr)?pr[0]:pr;setProfile(p||null);
+ setPlayers(((wl||[]) as any[]).filter(x=>!x.designation||x.designation==="regular"));const w=(wr||[])[0]||null;setWeek(w);
+ if(w){const [{data:q},{data:pk}]=await Promise.all([supabase.from("prediction_questions").select("*").eq("week_id",w.id).order("sort_order"),u?supabase.from("prediction_picks").select("question_id,selected_option,points_locked,points_awarded").eq("auth_user_id",u.id):Promise.resolve({data:[] as any[]})]);setQs((q||[]) as Q[]);const m:Record<string,Pick>={};(pk||[]).forEach((x:Pick)=>m[x.question_id]=x);setPicks(m);}else{setQs([]);setPicks({});}
+ const {data:lb}=await supabase.from("prediction_leaderboard_public").select("player_id,player_name,total_points,correct_picks,picks_made").order("total_points",{ascending:false}).limit(50);setBoard(lb||[]);setLoading(false);
+ },[]);
+ useEffect(()=>{void refresh();const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[refresh]);
+ const createWeek=async()=>{if(!supabase||!staff||busy)return;if(players.length<2){setMsg("Weekly player list is not ready yet.");return;}setBusy("seed");setMsg("");const s=sat(),f=new Date(s);f.setDate(f.getDate()+6);const su=new Date(s);su.setDate(su.getDate()+1);
+ const {data:w,error}=await supabase.from("prediction_weeks").insert({week_start:dateStr(s),week_end:dateStr(f),status:"open"}).select("id,week_start,week_end,status").single();if(error||!w){setMsg(error?.message||"Could not open prediction week.");setBusy("");return;}
+ const options=players.map(p=>({value:p.id,label:p.username}));const rows=defaults.map((q,i)=>({week_id:w.id,question_key:q[0],prompt:q[1],points:q[2],options,opens_at:stamp(s,0),closes_at:i===0?stamp(su,12):stamp(f,23,59),status:"open",sort_order:i}));
+ const {error:e}=await supabase.from("prediction_questions").insert(rows);if(e){await supabase.from("prediction_weeks").delete().eq("id",w.id);setMsg(e.message);}else{setMsg("Five weekly questions are live. Points lock when players submit.");await refresh();}setBusy("");};
+ const submit=async(q:Q,value:string)=>{if(!supabase||!user){setMsg("Log in to submit predictions.");return;}if(!profile?.id){setMsg("Your login is not linked to a BASE25 player profile.");return;}setBusy(q.id);setMsg("");const {data,error}=await supabase.rpc("predictions_submit_pick",{p_question_id:q.id,p_selected_option:value,p_player_id:profile.id,p_player_name:profile.username||user.user_metadata?.username||"BASE25 Player"});if(error)setMsg(error.message);else{const r=Array.isArray(data)?data[0]:data;setMsg(`Pick locked — ${Number(r?.points_locked||0)} points secured.`);await refresh();}setBusy("");};
+ const settle=async(q:Q)=>{if(!supabase||!staff||busy)return;const el=document.getElementById("ans-"+q.id) as HTMLSelectElement|null;if(!el?.value)return;setBusy(q.id);const {error}=await supabase.from("prediction_questions").update({correct_option:el.value,status:"settled"}).eq("id",q.id);setMsg(error?.message||"Result set. Correct picks have been scored automatically.");await refresh();setBusy("");};
+ const lock=async(q:Q)=>{if(!supabase||!staff||busy)return;setBusy(q.id);const {error}=await supabase.from("prediction_questions").update({status:"locked"}).eq("id",q.id);setMsg(error?.message||"Picks locked.");await refresh();setBusy("");};
+ const status=(q:Q)=>q.status==="settled"?"SETTLED":q.status==="locked"||now>=Date.parse(q.closes_at)?"LOCKED":now<Date.parse(q.opens_at)?"COMING UP":"OPEN";
+ return <main className="min-h-screen bg-[#080b0d] pb-28 text-[#f4f5f2]"><SiteNavigation/><div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+ <div className="flex flex-wrap items-start justify-between gap-4"><div><div className="text-xs font-black uppercase tracking-[.25em] text-[#c7a45a]">BASE25 PRO · WEEKLY PREDICTIONS</div><h1 className="mt-3 text-4xl font-black sm:text-5xl">Call the game.<br/><span className="text-[#c7a45a]">Earn your points.</span></h1><p className="mt-3 max-w-xl text-sm leading-6 text-white/60">Predict real competition outcomes. Points fall toward the deadline and lock when you submit.</p></div><div className="rounded-2xl border border-white/10 bg-white/[.03] px-4 py-3 text-right"><div className="text-[10px] font-bold uppercase tracking-widest text-white/40">Prediction week</div><b className="mt-1 block">{week?`${week.week_start} — ${week.week_end}`:"Not opened"}</b><small className="text-white/45">Sunday–Friday · Saturday final</small></div></div>
+ {!user&&<p className="mt-5 rounded-xl border border-[#c7a45a]/30 bg-[#c7a45a]/10 p-4 text-sm text-[#e7d4a2]">Log in to lock picks and join the Prediction League.</p>}{msg&&<p role="status" className="mt-5 rounded-xl border border-white/10 bg-white/[.05] p-4 text-sm text-white/80">{msg}</p>}
+ {staff&&!week&&<section className="mt-6 rounded-2xl border border-[#c7a45a]/25 p-5"><b>Admin setup</b><p className="mt-2 text-sm text-white/60">Create this week’s five questions using real weekly players.</p><button disabled={busy==="seed"||loading} onClick={createWeek} className="mt-4 rounded-xl bg-[#c7a45a] px-5 py-3 text-sm font-black text-black disabled:opacity-50">{busy==="seed"?"Creating…":"Create weekly questions"}</button></section>}
+ <div className="mt-8 grid gap-4 lg:grid-cols-[1fr_300px]"><section className="space-y-4">{loading?<div className="rounded-2xl border border-white/10 p-6 text-white/50">Loading predictions…</div>:!week?<div className="rounded-2xl border border-white/10 p-6 text-white/50">Staff has not opened this week’s Prediction League yet.</div>:qs.length===0?<div className="rounded-2xl border border-white/10 p-6 text-white/50">No questions are set for this week.</div>:qs.map((q,i)=>{const pick=picks[q.id],s=status(q),locked=s!=="OPEN";return <article key={q.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#111619]"><div className="flex justify-between border-b border-white/[.07] px-5 py-4"><small className="font-black tracking-widest text-white/35">QUESTION {String(i+1).padStart(2,"0")}</small><b className={s==="OPEN"?"text-emerald-300":s==="SETTLED"?"text-[#c7a45a]":"text-white/45"}>{s}</b></div><div className="p-5"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-xl font-extrabold sm:text-2xl">{q.prompt}</h2><strong className="text-xl text-[#c7a45a]">{pick?pick.points_locked:q.points} pts <small className="block text-[10px] text-white/35">{pick?"LOCKED":"MAX"}</small></strong></div>
+ {q.status==="settled"&&<p className="mt-3 text-sm text-white/55">Correct: <b className="text-white">{q.options.find(o=>o.value===q.correct_option)?.label||q.correct_option}</b>{pick&&<span> · {pick.selected_option===q.correct_option?"You earned "+pick.points_awarded+" points":"Incorrect pick"}</span>}</p>}
+ {!pick&&!locked&&<div className="mt-5 flex flex-wrap gap-2">{q.options.map(o=><button key={o.value} disabled={Boolean(busy)} onClick={()=>void submit(q,o.value)} className="rounded-xl border border-white/10 bg-white/[.04] px-4 py-3 text-sm font-bold hover:border-[#c7a45a]/50 disabled:opacity-40">{o.label}</button>)}</div>}
+ {pick&&<div className="mt-4 rounded-xl border border-[#c7a45a]/20 bg-[#c7a45a]/[.06] p-4"><small className="text-[10px] font-bold uppercase tracking-widest text-[#c7a45a]">Your locked pick</small><b className="mt-1 block">{q.options.find(o=>o.value===pick.selected_option)?.label||pick.selected_option}</b>{q.status!=="settled"&&<small className="text-white/45">{pick.points_locked} points secured</small>}</div>}
+ {!locked&&<p className="mt-3 text-xs text-white/35">Points decay from base to 10% floor until close. Pick value is locked on submission.</p>}
+ {staff&&q.status!=="settled"&&<div className="mt-5 flex flex-wrap gap-2 border-t border-white/[.07] pt-4"><select id={"ans-"+q.id} defaultValue="" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#080b0d] px-3 py-2 text-sm"><option value="">Correct outcome…</option>{q.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select><button disabled={Boolean(busy)} onClick={()=>void settle(q)} className="rounded-lg bg-[#c7a45a] px-4 py-2 text-xs font-black text-black">Settle</button>{q.status==="open"&&<button disabled={Boolean(busy)} onClick={()=>void lock(q)} className="rounded-lg border border-white/10 px-4 py-2 text-xs font-bold">Lock picks</button>}</div>}</div></article>;})}</section>
+ <aside className="h-fit rounded-2xl border border-white/10 bg-[#111619] p-5"><small className="font-black uppercase tracking-widest text-[#c7a45a]">Prediction standings</small><h2 className="mt-2 text-2xl font-black">Call sheet</h2><p className="mt-2 text-xs text-white/45">Points from settled questions. Ties count as correct.</p><div className="mt-5 space-y-3">{board.length?board.map((r,i)=><div key={String(r.player_id)+i} className="flex gap-3 border-b border-white/[.06] pb-3"><span className="text-xs text-white/35">{i+1}</span><b className="min-w-0 flex-1 truncate text-sm">{r.player_name}</b><strong className="text-sm text-[#c7a45a]">{Number(r.total_points||0).toLocaleString("en-NG")}</strong></div>):<p className="text-sm text-white/40">No scored picks yet.</p>}</div></aside></div>
+ <p className="mt-8 rounded-xl border border-white/[.07] p-4 text-xs leading-5 text-white/40">Points start at the question’s base and decrease linearly to 10% by its deadline. The server calculates and locks the value at submission. Staff confirms outcomes; correct picks are scored automatically. Prediction points are separate from billiards ELO.</p></div></main>;
 }
