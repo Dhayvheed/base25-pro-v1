@@ -48,11 +48,11 @@ function NewDuelContent(){
     supabase.rpc("get_period_leaderboard_with_designation",{p_period:"this_week"})
    ]);
    if(!active)return;
-   if(playerError||!player||player.designation==="boardman"||player.designation==="house_ghost"||!["active","new"].includes(player.account_status||"")){setError("This player cannot receive a challenge right now.");setLoading(false);return;}
+   if(playerError||!player||!["active","new"].includes(player.account_status||"")){setError("This player cannot receive a challenge right now.");setLoading(false);return;}
    if(weekError||!Array.isArray(week)){setError("Weekly rankings could not be loaded. Try again.");setLoading(false);return;}
-   const ranked=(week as WeekRow[]).filter(p=>p.designation!=="boardman"&&p.designation!=="house_ghost");
+   const ranked=week as WeekRow[];
    const myIndex=ranked.findIndex(p=>p.id===account.profile.id),targetIndex=ranked.findIndex(p=>p.id===targetId);
-   if(myIndex<1||targetIndex!==myIndex-1){setError("You can only challenge the player directly above you in this week’s Billiards ranking.");setLoading(false);return;}
+   const own=ranked[myIndex];const houseTopChallenge=myIndex===0&&(own?.designation==="boardman"||own?.designation==="house_ghost")&&targetIndex===1;if((myIndex<1&&!houseTopChallenge)||(targetIndex!==myIndex-1&&!houseTopChallenge)){setError("You can challenge the player directly above you. A house player at the top may challenge the player directly below.");setLoading(false);return;}
    setTarget(player as Player);setOwnWeek(ranked[myIndex]);setTargetWeek(ranked[targetIndex]);setLoading(false);
   }
   void load();return()=>{active=false;};
