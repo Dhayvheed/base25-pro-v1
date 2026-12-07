@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./preview.css";
 
 export default function ViewerPoolPreview() {
@@ -9,18 +9,37 @@ export default function ViewerPoolPreview() {
   const [picked, setPicked] = useState<"a" | "b" | null>(null);
   const [code, setCode] = useState("B25-DEMO");
   const [stake, setStake] = useState("1000");
+  const [poolA, setPoolA] = useState(11000);
+  const [poolB, setPoolB] = useState(7500);
+  const [ticketsA, setTicketsA] = useState(6);
+  const [ticketsB, setTicketsB] = useState(4);
+  const [lastStake, setLastStake] = useState<{side: "a" | "b"; amount: number} | null>(null);
   const [showConfirm, setShowConfirm] = useState<"a" | "b" | null>(null);
 
   const money = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
   const stakeValue = Number(stake);
   const potentialReturn = (side: "a" | "b") => {
     const amount = Math.max(0, stakeValue);
-    const ownPool = side === "a" ? 11000 : 7500;
-    const losingPool = side === "a" ? 7500 : 11000;
+    const ownPool = side === "a" ? poolA : poolB;
+    const losingPool = side === "a" ? poolB : poolA;
     return amount + losingPool * 0.9 * amount / (ownPool + amount);
   };
   const choose = (side: "a" | "b") => { setPicked(side); setShowConfirm(null); };
   const setQuickStake = (amount: number) => setStake(String(amount));
+
+  // Preview-only simulated incoming stakes. Production must replace this with
+  // Supabase Realtime updates from authoritative pool/ticket records.
+  useEffect(() => {
+    if (mode !== "viewer" || !entered) return;
+    const timer = window.setInterval(() => {
+      const side = Math.random() < 0.55 ? "a" : "b";
+      const amount = [500, 1000, 1500, 2000][Math.floor(Math.random() * 4)];
+      if (side === "a") { setPoolA(value => value + amount); setTicketsA(value => value + 1); }
+      else { setPoolB(value => value + amount); setTicketsB(value => value + 1); }
+      setLastStake({ side, amount });
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [mode, entered]);
 
   return (
     <main className="vp">
@@ -41,7 +60,7 @@ export default function ViewerPoolPreview() {
               <div className="vp-match-top"><span className="vp-status"><i/> POOL OPEN</span><small>DEMO MATCH · 08:30 PM</small></div>
               <h1>Saturday King’s Final</h1>
               <div className="vp-versus"><div><span className="vp-player-ball">8</span><b>JESSE</b><small>PLAYER A</small></div><strong>VS</strong><div><span className="vp-player-ball red">9</span><b>DEE4KT</b><small>PLAYER B</small></div></div>
-              <div className="vp-poolbar"><i/></div><div className="vp-pool-stats"><span>Pool total <b>₦18,500</b></span><span>Fee <b>10% of losing pool</b></span></div>
+              <div className="vp-poolbar"><i style={{width:`${poolA/(poolA+poolB)*100}%`}}/></div><div className="vp-pool-stats"><span>Pool total <b>{money(poolA+poolB)}</b></span><span>Fee <b>10% of losing pool</b></span></div><div className="vp-live-feed"><span className="vp-live-dot"/> LIVE POOL UPDATE <b>{lastStake ? `${lastStake.side==="a"?"Jesse":"dee4kt"} +${money(lastStake.amount)}` : "Waiting for new stakes"}</b></div>
               <p className="vp-explain">Winning side shares the losing pool after the house fee. Your potential return changes as more people join.</p>
             </div>
             <div className="vp-card vp-stake-card">
@@ -51,11 +70,11 @@ export default function ViewerPoolPreview() {
               {stakeValue < 500 && <p className="vp-stake-error">Minimum stake is ₦500.</p>}
             </div>
             <div className="vp-side-grid">
-              <button className={"vp-side "+(picked==="a"?"selected":"")} onClick={() => setShowConfirm("a")}><small>{picked==="a"?"YOUR PICK":"PLAYER A"}</small><b>Jesse</b><strong>₦11,000</strong><span>6 backers · 59%</span>{!picked&&<em>Back Jesse ↗</em>}</button>
-              <button className={"vp-side "+(picked==="b"?"selected":"")} onClick={() => setShowConfirm("b")}><small>{picked==="b"?"YOUR PICK":"PLAYER B"}</small><b>dee4kt</b><strong>₦7,500</strong><span>4 backers · 41%</span>{!picked&&<em>Back dee4kt ↗</em>}</button>
+              <button className={"vp-side "+(picked==="a"?"selected":"")} onClick={() => setShowConfirm("a")}><small>{picked==="a"?"YOUR PICK":"PLAYER A"}</small><b>Jesse</b><strong>{money(poolA)}</strong><span>{ticketsA} backers · {Math.round(poolA/(poolA+poolB)*100)}%</span><em>Est. return: {stakeValue>=500?money(potentialReturn("a")):"Enter stake"}</em>{!picked&&<em>Back Jesse ↗</em>}</button>
+              <button className={"vp-side "+(picked==="b"?"selected":"")} onClick={() => setShowConfirm("b")}><small>{picked==="b"?"YOUR PICK":"PLAYER B"}</small><b>dee4kt</b><strong>{money(poolB)}</strong><span>{ticketsB} backers · {Math.round(poolB/(poolA+poolB)*100)}%</span><em>Est. return: {stakeValue>=500?money(potentialReturn("b")):"Enter stake"}</em>{!picked&&<em>Back dee4kt ↗</em>}</button>
             </div>
             {picked ? <div className="vp-card vp-locked"><span className="vp-lock">✓</span><div><b>Pick locked</b><p>You backed {picked==="a"?"Jesse":"dee4kt"}. Your ticket cannot be changed.</p></div></div> : <div className="vp-card vp-note"><b>Choose once. No edits after locking.</b><p>This demo is for preview only. No payment or stake is being collected.</p></div>}
-            <div className="vp-card vp-estimate"><div><small>{picked?"YOUR POTENTIAL RETURN":"ESTIMATED RETURN"}</small><b>{picked && stakeValue>=500?money(potentialReturn(picked)):"Choose a player"}</b></div><span>Based on this demo pool<br/>not guaranteed</span></div>
+            <div className="vp-card vp-estimate"><div><small>{picked?"YOUR POTENTIAL RETURN":"ESTIMATED RETURN"}</small><b>{picked && stakeValue>=500?money(potentialReturn(picked)):"Choose a player"}</b></div><span>Updates as demo stakes arrive<br/>not guaranteed</span></div>
           </>}
           <footer className="vp-footer">BASE25 PRO <span>Built for the love of competition.</span></footer>
         </section>
