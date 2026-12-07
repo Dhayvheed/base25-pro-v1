@@ -23,18 +23,7 @@ type Pool = {
   one?: { username: string } | null;
   two?: { username: string } | null;
 };
-type StakeRequest = {
-  id: string;
-  stake_status?: string | null;
-  stake_payout_kobo?: number | null;
-  pool_id: string;
-  player_id: string;
-  amount_kobo: number;
-  payment_reference: string | null;
-  status: string;
-  created_at: string;
-  stake_id: string | null;
-};
+type StakeRequest = { id: string; pool_id: string; player_id: string; amount_kobo: number; status: string; created_at: string };
 type Payout = {
   id: string;
   pool_id: string;
@@ -113,16 +102,8 @@ export default function ViewerPoolPage() {
       const profileRow = Array.isArray(profileData) ? profileData[0] : profileData;
       if (profileRow?.id) setProfile(profileRow as Profile);
       const loadedRequests = (requestRows || []) as StakeRequest[];
-      const confirmedStakeIds = loadedRequests.map(r => r.stake_id).filter((id): id is string => Boolean(id));
-      if (confirmedStakeIds.length) {
-        const { data: stakeRows } = await supabase.from("viewer_pool_stakes").select("id,status,payout_kobo").in("id", confirmedStakeIds);
-        const stakeMap = new Map<string, any>((stakeRows || []).map((s: any) => [s.id, s] as [string, any]));
-        loadedRequests.forEach(r => {
-          const stake = r.stake_id ? stakeMap.get(r.stake_id) : null;
-          if (stake) { r.stake_status = stake.status; r.stake_payout_kobo = stake.payout_kobo; }
-        });
-      }
       setRequests(loadedRequests);
+      setAvailableBalance(Number((balanceRow as any)?.balance_kobo || 0));
       setPayouts((payoutRows || []) as Payout[]);
     } else {
       setProfile(null);
@@ -169,29 +150,42 @@ export default function ViewerPoolPage() {
     ? "Pool locked"
     : `${Math.floor(countdown / 3600)}h ${Math.floor(countdown % 3600 / 60)}m ${countdown % 60}s`;
 
-  const redeemAccessCode = async () => {\n    if (!supabase || redeeming || !signedIn || !pool) return;\n    const cleanCode = redeemCode.trim().toUpperCase();\n    if (!cleanCode) { setNotice("Enter the access code issued by BASE25 staff."); return; }\n    setRedeeming(true); setNotice("");\n    const { data, error: redeemError } = await supabase.rpc("viewer_pool_redeem_code", { p_code: cleanCode });\n    if (redeemError) setNotice(redeemError.message || "Code could not be redeemed.");\n    else { setRedeemCode(""); setAvailableBalance(Number((data as any)?.balance_kobo || 0)); setNotice("Code redeemed. Your prepaid pool balance is ready."); await refresh(false); }\n    setRedeeming(false);\n  };\n\n  const requestStake = async () => {
+  const redeemAccessCode = async () => {
+    if (!supabase || redeeming || !signedIn || !pool) return;
+    const cleanCode = redeemCode.trim().toUpperCase();
+    if (!cleanCode) { setNotice("Enter the access code issued by BASE25 staff."); return; }
+    setRedeeming(true); setNotice("");
+    const { data, error: redeemError } = await supabase.rpc("viewer_pool_redeem_code", { p_code: cleanCode });
+    if (redeemError) setNotice(redeemError.message || "Code could not be redeemed.");
+    else { setRedeemCode(""); setAvailableBalance(Number((data as any)?.balance_kobo || 0)); setNotice("Code redeemed. Your prepaid pool balance is ready."); await refresh(false); }
+    setRedeeming(false);
+  };
+
+  const requestStake = async () => {
     if (!supabase || busy) return;
-    if (!signedIn) { setNotice("Log in to request a stake."); return; }
+    if (!signedIn) { setNotice("Log in to place a stake."); return; }
     if (!pool || !picked) { setNotice("Choose a player first."); return; }
     if (ownMatch) { setNotice("Players cannot stake on their own match."); return; }
     if (pool.state !== "open" || countdown <= 0) { setNotice("This pool is locked."); return; }
     if (!Number.isFinite(amountKobo) || amountKobo < 10000 || amountKobo % 10000 !== 0) {
       setNotice("Minimum stake is ₦100, in ₦100 steps."); return;
     }
+    if (amountKobo > availableBalance) { setNotice("Stake exceeds your available pool balance."); return; }
     setBusy(true); setNotice("");
     const idempotencyKey = requestKey || crypto.randomUUID();
     if (!requestKey) setRequestKey(idempotencyKey);
-    const { error: requestError } = await supabase.rpc("viewer_pool_request_stake", {
+    const { error: requestError } = await supabase.rpc("viewer_pool_place_prepaid_stake", {
       p_pool_id: pool.id,
       p_player_id: picked,
       p_amount_kobo: amountKobo,
-      p_payment_reference: paymentReference.trim() || null,
       p_request_key: idempotencyKey,
     });
     if (requestError) {
       const message = requestError.message || "";
       const safeMessages = [
-        "Log in to request a stake",
+        "Log in to stake",
+        "Redeem a BASE25 cash code first",
+        "Stake exceeds your available pool balance",
         "Staff and owner accounts cannot stake",
         "Minimum stake is ₦100 and amounts must be in ₦100 steps",
         "Choose a player",
@@ -205,8 +199,8 @@ export default function ViewerPoolPage() {
       setNotice(safe || "Stake could not be placed. Please try again.");
     }
     else {
-      setNotice("Stake request submitted. Pay BASE25 staff outside the app; your stake enters the pool after staff confirms payment.");
-      setPaymentReference("");
+      setNotice("Stake placed. Your prepaid balance has been deducted.");
+      setAvailableBalance(value => value - amountKobo);
       setRequestKey("");
       await refresh(false);
     }
@@ -226,7 +220,8 @@ export default function ViewerPoolPage() {
       </div>
 
       <section className="vp-card vp-wallet">
-        <div className="vp-card-head"><div><span className="vp-label">YOUR VIEWER ACCOUNT</span><h2>{signedIn ? profile?.username || "BASE25 member" : "Sign in to participate"}</h2></div><span className="vp-avatar">{profile?.username?.[0]?.toUpperCase() || "V"}</span></div>\n        {signedIn && pool && <div className="vp-total"><small>AVAILABLE POOL BALANCE</small><strong>{money(availableBalance)}</strong><span>Credit is locked to this match pool.</span></div>}
+        <div className="vp-card-head"><div><span className="vp-label">YOUR VIEWER ACCOUNT</span><h2>{signedIn ? profile?.username || "BASE25 member" : "Sign in to participate"}</h2></div><span className="vp-avatar">{profile?.username?.[0]?.toUpperCase() || "V"}</span></div>
+        {signedIn && pool && <div className="vp-total"><small>AVAILABLE POOL BALANCE</small><strong>{money(availableBalance)}</strong><span>Credit is locked to this match pool.</span></div>}
         <p className="vp-muted">Stakes are requested and paid manually. No payment is processed inside this app.</p>
         {!signedIn && <Link className="vp-primary" href="/login">Log in</Link>}
       </section>
@@ -248,7 +243,8 @@ export default function ViewerPoolPage() {
         <section className="vp-card">
           <div className="vp-card-head"><div><span className="vp-label">REQUEST A STAKE</span><h2>Back your pick</h2></div></div>
           {ownMatch ? <p className="vp-muted">You are one of the players in this match. Players cannot stake on their own pool.</p> : <>
-            <div className="vp-prepaid-code"><label className="vp-input-label" htmlFor="vp-access-code">BASE25 CASH ACCESS CODE</label><input id="vp-access-code" type="text" value={redeemCode} onChange={e=>setRedeemCode(e.target.value.toUpperCase())} placeholder="B25-XXXXXX"/><button type="button" className="vp-outline" disabled={redeeming||!redeemCode.trim()} onClick={()=>void redeemAccessCode()}>{redeeming?"Redeeming…":"Redeem code"}</button><small>Each code can be used once and credits only the amount paid at the counter.</small></div>\n            <p className="vp-muted">Choose a stake up to your available balance. Accepted stakes deduct balance immediately.</p>
+            <div className="vp-prepaid-code"><label className="vp-input-label" htmlFor="vp-access-code">BASE25 CASH ACCESS CODE</label><input id="vp-access-code" type="text" value={redeemCode} onChange={e=>setRedeemCode(e.target.value.toUpperCase())} placeholder="B25-XXXXXX"/><button type="button" className="vp-outline" disabled={redeeming||!redeemCode.trim()} onClick={()=>void redeemAccessCode()}>{redeeming?"Redeeming…":"Redeem code"}</button><small>Each code can be used once and credits only the amount paid at the counter.</small></div>
+            <p className="vp-muted">Choose a stake up to your available balance. Accepted stakes deduct balance immediately.</p>
             <div className="vp-amount-chips">{[100,500,1000,2000,5000].map(v=><button type="button" key={v} className={Number(stakeText)===v?"active":""} onClick={()=>{setStakeText(String(v));setRequestKey("");}}>{money(v*100)}</button>)}</div>
             <label className="vp-input-label" htmlFor="vp-stake">Amount (₦)</label><input id="vp-stake" type="number" min="100" step="100" value={stakeText} onChange={e=>{setStakeText(e.target.value);setRequestKey("");}}/>
             <div className="vp-total"><small>AVAILABLE BALANCE</small><strong>{money(availableBalance)}</strong></div>
@@ -263,7 +259,7 @@ export default function ViewerPoolPage() {
 
       <section className="vp-card">
         <div className="vp-card-head"><h2>Your placed stakes</h2></div>
-        {myRequests.length===0?<p className="vp-muted">You have no stake requests yet.</p>:myRequests.map(r=><div className="vp-recent-row" key={r.id}><span>{money(r.amount_kobo)} · {statusText[r.status]||r.status}<small>{new Date(r.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</small></div>)}
+        {myRequests.length===0?<p className="vp-muted">You have no stakes in this pool yet.</p>:myRequests.map(r=><div className="vp-recent-row" key={r.id}><span>{money(r.amount_kobo)} · {statusText[r.status]||r.status}<small>{new Date(r.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}</small></div>)}
       </section>
 
       <section className="vp-card">
