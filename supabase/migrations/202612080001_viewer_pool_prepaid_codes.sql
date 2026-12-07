@@ -133,3 +133,17 @@ revoke all on function public.viewer_pool_place_prepaid_stake(uuid,uuid,bigint,u
 grant execute on function public.viewer_pool_admin_issue_code(uuid,bigint,timestamptz) to authenticated;
 grant execute on function public.viewer_pool_redeem_code(text) to authenticated;
 grant execute on function public.viewer_pool_place_prepaid_stake(uuid,uuid,bigint,uuid) to authenticated;
+
+-- Retire the legacy pay-later request/confirmation path. Prepaid codes are now
+-- the only route to add a stake to the public pool.
+create or replace function public.viewer_pool_request_stake(
+  p_pool_id uuid,p_player_id uuid,p_amount_kobo bigint,p_request_key uuid,p_payment_reference text default null
+) returns uuid
+language plpgsql security definer set search_path=''
+as $$
+begin
+  raise exception 'Prepaid BASE25 access code required. Redeem cash credit before placing a stake';
+end $$;
+revoke all on function public.viewer_pool_admin_confirm_stake(uuid) from public,anon,authenticated;
+revoke all on function public.viewer_pool_request_stake(uuid,uuid,bigint,uuid,text) from public,anon;
+grant execute on function public.viewer_pool_request_stake(uuid,uuid,bigint,uuid,text) to authenticated;
