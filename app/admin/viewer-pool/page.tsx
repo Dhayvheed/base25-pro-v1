@@ -130,13 +130,9 @@ export default function ViewerPoolAdminPage() {
 
       <section className="vp-admin-card"><h2>Issue prepaid cash code</h2><p>Receive the cash first. Then issue a one-time code for exactly that amount. The code credits a balance tied to the selected pool and expires at pool lock (or within 24 hours).</p><div className="vp-admin-form"><label>Open pool<select value={creditPool} onChange={e=>setCreditPool(e.target.value)}><option value="">Choose open pool</option>{pools.filter(p=>p.state==="open").map(p=><option key={p.id} value={p.id}>@{p.one?.username||"Player"} vs @{p.two?.username||"Player"}</option>)}</select></label><label>Cash received (₦)<input type="number" min="100" step="100" value={creditAmount} onChange={e=>setCreditAmount(e.target.value)}/></label></div><button type="button" className="vp-admin-primary" disabled={busy||!creditPool} onClick={()=>void issueCashCode()}>{busy?"Issuing…":"Confirm cash & issue code"}</button>{issuedCode&&<div className="vp-admin-notice"><strong>One-time access code</strong><p style={{fontSize:"1.25rem",letterSpacing:".08em",fontWeight:800}}>{issuedCode}</p><button type="button" onClick={()=>{void navigator.clipboard?.writeText(issuedCode);setMessage("Code copied. Share it with the customer securely.");}}>Copy code</button><p>Do not reuse this code. It is shown only once.</p></div>}</section>
 
-      <section className="vp-admin-card"><div className="vp-admin-section-head"><h2>Payments to verify</h2><button type="button" onClick={()=>void refresh()}>Refresh</button></div>
-        {requests.length===0?<p>No pending payment requests. New prepaid stakes enter the pool immediately after the user confirms a stake</p>:requests.map(r=><article className="vp-admin-pool" key={r.id}>
-          <div className="vp-admin-pool-head"><strong>{money(r.amount_kobo)} · player {r.player_id.slice(0,8)}</strong><span className="vp-admin-state open">pending</span></div>
-          <p>Pool: {poolName(r.pool_id)} · Viewer: {r.user_id.slice(0,8)} · Ref: {r.payment_reference||"not supplied"}</p>
-          <div className="vp-admin-actions"><button type="button" disabled={busy} onClick={()=>void call("viewer_pool_admin_confirm_stake",{p_request_id:r.id},"Payment confirmed and added to pool.","Confirm that you received this payment outside the app?")}>Confirm payment</button><input placeholder="Reason (optional)" value={rejectReason[r.id]||""} onChange={e=>setRejectReason(v=>({...v,[r.id]:e.target.value}))}/><button type="button" className="danger" disabled={busy} onClick={()=>void call("viewer_pool_admin_reject_stake",{p_request_id:r.id,p_reason:rejectReason[r.id]||null},"Payment request rejected.","Reject this payment request?")}>Reject</button></div>
-        </article>)}
-      </section>
+      <section className="vp-admin-card"><h2>Legacy payment requests</h2><p>Manual pay-later requests are retired. Only cash codes issued after staff receives payment can add prepaid credit. New stakes are placed directly from the customer’s pool balance.</p></section>
+
+      
 
       <section className="vp-admin-card"><div className="vp-admin-section-head"><h2>Pool management</h2><button type="button" onClick={()=>void refresh()}>Refresh</button></div>
         {pools.length===0?<p>No pools found.</p>:pools.map(pool=><article className="vp-admin-pool" key={pool.id}>
