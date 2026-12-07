@@ -8,10 +8,19 @@ export default function ViewerPoolPreview() {
   const [entered, setEntered] = useState(false);
   const [picked, setPicked] = useState<"a" | "b" | null>(null);
   const [code, setCode] = useState("B25-DEMO");
+  const [stake, setStake] = useState("1000");
   const [showConfirm, setShowConfirm] = useState<"a" | "b" | null>(null);
 
-  const money = (n: number) => "₦" + n.toLocaleString("en-NG");
+  const money = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
+  const stakeValue = Number(stake);
+  const potentialReturn = (side: "a" | "b") => {
+    const amount = Math.max(0, stakeValue);
+    const ownPool = side === "a" ? 11000 : 7500;
+    const losingPool = side === "a" ? 7500 : 11000;
+    return amount + losingPool * 0.9 * amount / (ownPool + amount);
+  };
   const choose = (side: "a" | "b") => { setPicked(side); setShowConfirm(null); };
+  const setQuickStake = (amount: number) => setStake(String(amount));
 
   return (
     <main className="vp">
@@ -27,7 +36,7 @@ export default function ViewerPoolPreview() {
             <button className="vp-gold" onClick={() => setEntered(true)}>Enter pool <span>→</span></button>
             <small className="vp-footnote">18+ only · Staff-managed cash entry and payout</small>
           </div> : <>
-            <div className="vp-profile"><div className="vp-avatar">SEN</div><div><b>Sensei's Guest</b><small>Ticket #024 · Stake ₦2,000</small></div><button onClick={() => {setEntered(false);setPicked(null)}}>Exit</button></div>
+            <div className="vp-profile"><div className="vp-avatar">SEN</div><div><b>Sensei's Guest</b><small>Ticket #024 · Stake {money(Number(stake))}</small></div><button onClick={() => {setEntered(false);setPicked(null)}}>Exit</button></div>
             <div className="vp-card vp-match">
               <div className="vp-match-top"><span className="vp-status"><i/> POOL OPEN</span><small>DEMO MATCH · 08:30 PM</small></div>
               <h1>Saturday King’s Final</h1>
@@ -35,12 +44,18 @@ export default function ViewerPoolPreview() {
               <div className="vp-poolbar"><i/></div><div className="vp-pool-stats"><span>Pool total <b>₦18,500</b></span><span>Fee <b>10% of losing pool</b></span></div>
               <p className="vp-explain">Winning side shares the losing pool after the house fee. Your potential return changes as more people join.</p>
             </div>
+            <div className="vp-card vp-stake-card">
+              <div className="vp-stake-heading"><div><small>YOUR STAKE</small><b>Choose your amount</b></div><span>Min. ₦500</span></div>
+              <label className="vp-stake-input">STAKE AMOUNT (₦)<input type="number" inputMode="numeric" min="500" step="100" value={stake} onChange={e => setStake(e.target.value.replace(/[^0-9]/g, ""))} placeholder="500 or more" /></label>
+              <div className="vp-stake-chips">{[500,1000,2000,5000].map(amount => <button type="button" key={amount} className={stakeValue===amount?"active":""} onClick={() => setQuickStake(amount)}>{money(amount)}</button>)}</div>
+              {stakeValue < 500 && <p className="vp-stake-error">Minimum stake is ₦500.</p>}
+            </div>
             <div className="vp-side-grid">
               <button className={"vp-side "+(picked==="a"?"selected":"")} onClick={() => setShowConfirm("a")}><small>{picked==="a"?"YOUR PICK":"PLAYER A"}</small><b>Jesse</b><strong>₦11,000</strong><span>6 backers · 59%</span>{!picked&&<em>Back Jesse ↗</em>}</button>
               <button className={"vp-side "+(picked==="b"?"selected":"")} onClick={() => setShowConfirm("b")}><small>{picked==="b"?"YOUR PICK":"PLAYER B"}</small><b>dee4kt</b><strong>₦7,500</strong><span>4 backers · 41%</span>{!picked&&<em>Back dee4kt ↗</em>}</button>
             </div>
             {picked ? <div className="vp-card vp-locked"><span className="vp-lock">✓</span><div><b>Pick locked</b><p>You backed {picked==="a"?"Jesse":"dee4kt"}. Your ticket cannot be changed.</p></div></div> : <div className="vp-card vp-note"><b>Choose once. No edits after locking.</b><p>This demo is for preview only. No payment or stake is being collected.</p></div>}
-            <div className="vp-card vp-estimate"><div><small>YOUR POTENTIAL RETURN</small><b>{picked?money(picked==="a"?3800:5200):"—"}</b></div><span>Illustrative estimate<br/>not guaranteed</span></div>
+            <div className="vp-card vp-estimate"><div><small>{picked?"YOUR POTENTIAL RETURN":"ESTIMATED RETURN"}</small><b>{picked && stakeValue>=500?money(potentialReturn(picked)):"Choose a player"}</b></div><span>Based on this demo pool<br/>not guaranteed</span></div>
           </>}
           <footer className="vp-footer">BASE25 PRO <span>Built for the love of competition.</span></footer>
         </section>
@@ -55,7 +70,7 @@ export default function ViewerPoolPreview() {
           <p className="vp-disclaimer">Preview only. Controls do not call the database or perform any real settlement.</p>
         </section>
       )}
-      {showConfirm && <div className="vp-modal-back"><div className="vp-modal"><button className="vp-close" onClick={()=>setShowConfirm(null)}>×</button><small>CONFIRM YOUR PICK</small><h2>Back {showConfirm==="a"?"Jesse":"dee4kt"}?</h2><p>This is a visual demo. Confirming only changes the preview state.</p><button className="vp-gold" onClick={()=>choose(showConfirm)}>Confirm demo pick</button><button className="vp-outline" onClick={()=>setShowConfirm(null)}>Cancel</button></div></div>}
+      {showConfirm && <div className="vp-modal-back"><div className="vp-modal"><button className="vp-close" onClick={()=>setShowConfirm(null)}>×</button><small>CONFIRM YOUR PICK</small><h2>Back {showConfirm==="a"?"Jesse":"dee4kt"}?</h2><p>This is a visual demo. Confirming only changes the preview state.</p><button className="vp-gold" disabled={stakeValue<500} onClick={()=>choose(showConfirm)}>Confirm {money(stakeValue)} demo stake</button><button className="vp-outline" onClick={()=>setShowConfirm(null)}>Cancel</button></div></div>}
     </main>
   );
 }
