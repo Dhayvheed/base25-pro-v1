@@ -26,6 +26,7 @@ export default function ViewerPoolAdminPage() {
   const [requests,setRequests]=useState<StakeRequest[]>([]),[payouts,setPayouts]=useState<Payout[]>([]),[audit,setAudit]=useState<Audit[]>([]);
   const [one,setOne]=useState(""),[two,setTwo]=useState(""),[scheduled,setScheduled]=useState(localInput(new Date(Date.now()+30*60000)));
   const [fee,setFee]=useState("10"),[matchForPool,setMatchForPool]=useState<Record<string,string>>({}),[voidReason,setVoidReason]=useState<Record<string,string>>({}),[paidRef,setPaidRef]=useState<Record<string,string>>({}),[rejectReason,setRejectReason]=useState<Record<string,string>>({});
+  const [creditPool,setCreditPool]=useState(""),[creditAmount,setCreditAmount]=useState("1000"),[issuedCode,setIssuedCode]=useState("");
 
   const refresh=useCallback(async()=>{
     if(!supabase)return;
@@ -85,7 +86,17 @@ export default function ViewerPoolAdminPage() {
     if(Number.isNaN(matchTime.getTime())){setMessage("Choose a valid match time.");return;}
     const lockTime=new Date(matchTime.getTime()-5*60000),openTime=new Date();
     if(lockTime<=openTime){setMessage("Schedule the match at least 6 minutes from now so viewers have a staking window.");return;}
-    await call("viewer_pool_admin_open",{p_player_one_id:one,p_player_two_id:two,p_opens_at:openTime.toISOString(),p_locks_at:lockTime.toISOString(),p_scheduled_for:matchTime.toISOString(),p_fee_bps:Math.round(Number(fee)*100)},"Pool opened. Payments must be confirmed before the lock.");
+    await call("viewer_pool_admin_open",{p_player_one_id:one,p_player_two_id:two,p_opens_at:openTime.toISOString(),p_locks_at:lockTime.toISOString(),p_scheduled_for:matchTime.toISOString(),p_fee_bps:Math.round(Number(fee)*100)},"Pool opened. Staff can now issue prepaid cash codes.");
+  };
+  const issueCashCode=async()=>{
+    if(!supabase||busy||!creditPool)return;
+    const amount=Number(creditAmount);
+    if(!Number.isSafeInteger(amount)||amount<100||amount%100!==0){setMessage("Enter a cash amount of at least ₦100 in ₦100 steps.");return;}
+    if(!window.confirm("Confirm you have received ₦"+amount.toLocaleString("en-NG")+" cash at BASE25 before issuing this code?"))return;
+    setBusy(true);setMessage("");setIssuedCode("");
+    const {data,error}=await supabase.rpc("viewer_pool_admin_issue_code",{p_pool_id:creditPool,p_amount_kobo:amount*100,p_expires_at:null});
+    if(error)setMessage(error.message);else{const result=data as any;setIssuedCode(String(result?.code||""));setMessage("Access code issued. Show it to the customer now; it is only displayed once.");await refresh();}
+    setBusy(false);
   };
   const attachAndSettle=async(pool:Pool)=>{
     const matchId=matchForPool[pool.id];if(!matchId){setMessage("Select the official match result first.");return;}
@@ -110,15 +121,17 @@ export default function ViewerPoolAdminPage() {
 
   if(loading)return <main className="shell redesign-shell"><SiteNavigation/><div className="vp-admin"><p>Loading Viewer Pool admin…</p></div></main>;
   return <main className="shell redesign-shell"><SiteNavigation/><div className="vp-admin">
-    <div className="vp-admin-top"><div><span>BASE25 PRO · OWNER DESK</span><h1>Viewer Pool Admin</h1><p>Confirm outside payments, lock the pool, settle from official results, then mark manual payouts paid.</p></div><Link href="/viewer-pool">Viewer Pool →</Link></div>
+    <div className="vp-admin-top"><div><span>BASE25 PRO · OWNER DESK</span><h1>Viewer Pool Admin</h1><p>Record cash received and issue prepaid codes, lock the pool, settle from official results, then mark manual payouts paid.</p></div><Link href="/viewer-pool">Viewer Pool →</Link></div>
     {!ownerAccess?<div className="vp-admin-notice">Active owner access required. {message}</div>:<>
       <section className="vp-admin-card"><h2>Open a match pool</h2><p>Pool opens now and locks five minutes before the scheduled match. You can lock earlier.</p>
         <div className="vp-admin-form"><label>Player 1<select value={one} onChange={e=>setOne(e.target.value)}>{players.map(p=><option key={p.id} value={p.id}>@{p.username}</option>)}</select></label><label>Player 2<select value={two} onChange={e=>setTwo(e.target.value)}>{players.map(p=><option key={p.id} value={p.id}>@{p.username}</option>)}</select></label><label>Scheduled match time<input type="datetime-local" value={scheduled} onChange={e=>setScheduled(e.target.value)}/></label><label>House fee (%)<select value={fee} onChange={e=>setFee(e.target.value)}><option value="0">0%</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="25">25%</option><option value="30">30%</option></select></label></div>
         <button type="button" className="vp-admin-primary" disabled={busy||!one||!two||one===two} onClick={()=>void create()}>{busy?"Working…":"Open Viewer Pool"}</button>
       </section>
 
+      <section className="vp-admin-card"><h2>Issue prepaid cash code</h2><p>Receive the cash first. Then issue a one-time code for exactly that amount. The code credits a balance tied to the selected pool and expires at pool lock (or within 24 hours).</p><div className="vp-admin-form"><label>Open pool<select value={creditPool} onChange={e=>setCreditPool(e.target.value)}><option value="">Choose open pool</option>{pools.filter(p=>p.state==="open").map(p=><option key={p.id} value={p.id}>@{p.one?.username||"Player"} vs @{p.two?.username||"Player"}</option>)}</select></label><label>Cash received (₦)<input type="number" min="100" step="100" value={creditAmount} onChange={e=>setCreditAmount(e.target.value)}/></label></div><button type="button" className="vp-admin-primary" disabled={busy||!creditPool} onClick={()=>void issueCashCode()}>{busy?"Issuing…":"Confirm cash & issue code"}</button>{issuedCode&&<div className="vp-admin-notice"><strong>One-time access code</strong><p style={{fontSize:"1.25rem",letterSpacing:".08em",fontWeight:800}}>{issuedCode}</p><button type="button" onClick={()=>{void navigator.clipboard?.writeText(issuedCode);setMessage("Code copied. Share it with the customer securely.");}}>Copy code</button><p>Do not reuse this code. It is shown only once.</p></div>}</section>
+
       <section className="vp-admin-card"><div className="vp-admin-section-head"><h2>Payments to verify</h2><button type="button" onClick={()=>void refresh()}>Refresh</button></div>
-        {requests.length===0?<p>No pending payment requests.</p>:requests.map(r=><article className="vp-admin-pool" key={r.id}>
+        {requests.length===0?<p>No pending payment requests. New prepaid stakes enter the pool immediately after the user confirms a stake</p>:requests.map(r=><article className="vp-admin-pool" key={r.id}>
           <div className="vp-admin-pool-head"><strong>{money(r.amount_kobo)} · player {r.player_id.slice(0,8)}</strong><span className="vp-admin-state open">pending</span></div>
           <p>Pool: {poolName(r.pool_id)} · Viewer: {r.user_id.slice(0,8)} · Ref: {r.payment_reference||"not supplied"}</p>
           <div className="vp-admin-actions"><button type="button" disabled={busy} onClick={()=>void call("viewer_pool_admin_confirm_stake",{p_request_id:r.id},"Payment confirmed and added to pool.","Confirm that you received this payment outside the app?")}>Confirm payment</button><input placeholder="Reason (optional)" value={rejectReason[r.id]||""} onChange={e=>setRejectReason(v=>({...v,[r.id]:e.target.value}))}/><button type="button" className="danger" disabled={busy} onClick={()=>void call("viewer_pool_admin_reject_stake",{p_request_id:r.id,p_reason:rejectReason[r.id]||null},"Payment request rejected.","Reject this payment request?")}>Reject</button></div>
