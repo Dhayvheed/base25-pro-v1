@@ -17,33 +17,36 @@ type Match = { id: string; played_at: string; player_one_id: string; player_two_
 type StakeRequest = { id: string; pool_id: string; user_id: string; player_id: string; amount_kobo: number; payment_reference: string | null; status: string; created_at: string };
 type Payout = { id: string; pool_id: string; user_id: string; stake_id: string; payout_type: string; amount_kobo: number; status: string; payment_reference: string | null; created_at: string };
 type Audit = { id: string; pool_id: string | null; action: string; actor_user_id: string | null; details: any; created_at: string };
+type BalanceRefund = { id: string; user_id: string; pool_id: string; amount_kobo: number; status: string; payment_reference: string | null; created_at: string };
 const money = (k: number) => "₦" + Math.floor(Number(k || 0) / 100).toLocaleString("en-NG");
 const localInput = (d: Date) => { const x = new Date(d.getTime()-d.getTimezoneOffset()*60000); return x.toISOString().slice(0,16); };
 
 export default function ViewerPoolAdminPage() {
   const [ownerAccess,setOwnerAccess]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
   const [players,setPlayers]=useState<Player[]>([]),[pools,setPools]=useState<Pool[]>([]),[matches,setMatches]=useState<Match[]>([]);
-  const [requests,setRequests]=useState<StakeRequest[]>([]),[payouts,setPayouts]=useState<Payout[]>([]),[audit,setAudit]=useState<Audit[]>([]);
+  const [requests,setRequests]=useState<StakeRequest[]>([]),[payouts,setPayouts]=useState<Payout[]>([]),[audit,setAudit]=useState<Audit[]>([]),[balanceRefunds,setBalanceRefunds]=useState<BalanceRefund[]>([]),[refundRefs,setRefundRefs]=useState<Record<string,string>>({});
   const [one,setOne]=useState(""),[two,setTwo]=useState(""),[scheduled,setScheduled]=useState(localInput(new Date(Date.now()+30*60000)));
   const [fee,setFee]=useState("10"),[matchForPool,setMatchForPool]=useState<Record<string,string>>({}),[voidReason,setVoidReason]=useState<Record<string,string>>({}),[paidRef,setPaidRef]=useState<Record<string,string>>({}),[rejectReason,setRejectReason]=useState<Record<string,string>>({});
   const [creditPool,setCreditPool]=useState(""),[creditAmount,setCreditAmount]=useState("1000"),[issuedCode,setIssuedCode]=useState("");
 
   const refresh=useCallback(async()=>{
     if(!supabase)return;
-    const [poolRes,matchRes,requestRes,payoutRes,auditRes]=await Promise.all([
+    const [poolRes,matchRes,requestRes,payoutRes,auditRes,refundRes]=await Promise.all([
       supabase.from("viewer_pools").select("id,player_one_id,player_two_id,state,opens_at,locks_at,scheduled_for,fee_bps,total_kobo,player_one_total_kobo,player_two_total_kobo,player_one_backers,player_two_backers,match_id,one:players!viewer_pools_player_one_id_fkey(username),two:players!viewer_pools_player_two_id_fkey(username)").order("created_at",{ascending:false}).limit(30),
       supabase.from("matches").select("id,played_at,player_one_id,player_two_id,winner_id,one:players!matches_player_one_id_fkey(username),two:players!matches_player_two_id_fkey(username)").order("played_at",{ascending:false}).limit(60),
       supabase.from("viewer_pool_stake_requests").select("id,pool_id,user_id,player_id,amount_kobo,payment_reference,status,created_at").eq("status","pending").order("created_at",{ascending:true}).limit(100),
       supabase.from("viewer_pool_payouts").select("id,pool_id,user_id,stake_id,payout_type,amount_kobo,status,payment_reference,created_at").order("created_at",{ascending:false}).limit(100),
       supabase.from("viewer_pool_audit").select("id,pool_id,action,actor_user_id,details,created_at").order("created_at",{ascending:false}).limit(50),
+      supabase.from("viewer_pool_balance_refunds").select("id,user_id,pool_id,amount_kobo,status,payment_reference,created_at").order("created_at",{ascending:false}).limit(100),
     ]);
-    const err=poolRes.error||matchRes.error||requestRes.error||payoutRes.error||auditRes.error;
+    const err=poolRes.error||matchRes.error||requestRes.error||payoutRes.error||auditRes.error||refundRes.error;
     if(err)setMessage("Some Viewer Pool records could not load. Confirm the development migration is applied and owner access is active.");
     setPools((poolRes.data||[]).map((p:any)=>({...p,one:Array.isArray(p.one)?p.one[0]:p.one,two:Array.isArray(p.two)?p.two[0]:p.two})));
     setMatches((matchRes.data||[]).map((m:any)=>({...m,one:Array.isArray(m.one)?m.one[0]:m.one,two:Array.isArray(m.two)?m.two[0]:m.two})));
     setRequests((requestRes.data||[]) as StakeRequest[]);
     setPayouts((payoutRes.data||[]) as Payout[]);
     setAudit((auditRes.data||[]) as Audit[]);
+    setBalanceRefunds((refundRes.data||[]) as BalanceRefund[]);
   },[]);
 
   useEffect(()=>{
@@ -154,6 +157,11 @@ export default function ViewerPoolAdminPage() {
           <p>{poolName(p.pool_id)} · Viewer {p.user_id.slice(0,8)} · Stake {p.stake_id.slice(0,8)}{p.payment_reference?" · Ref "+p.payment_reference:""}</p>
           {p.status==="pending"&&<div className="vp-admin-actions"><input placeholder="Transfer reference (optional)" value={paidRef[p.id]||""} onChange={e=>setPaidRef(v=>({...v,[p.id]:e.target.value}))}/><button type="button" disabled={busy} onClick={()=>void call("viewer_pool_admin_mark_paid",{p_payout_id:p.id,p_payment_reference:paidRef[p.id]||null},"Payout marked paid.","Confirm that you sent this transfer outside the app?")}>Mark paid</button></div>}
         </article>)}
+      </section>
+
+      <section className="vp-admin-card"><h2>Unused prepaid balance refunds</h2><p>When a pool is locked or settled, close any remaining pool credit and create manual refunds. Pay the customer cash/transfer, then mark it paid here.</p>
+        {pools.filter(p=>["locked","settled","voided"].includes(p.state)).map(pool=><div className="vp-admin-pool" key={"balance-close-"+pool.id}><div className="vp-admin-pool-head"><strong>{poolName(pool.id)}</strong><span className={"vp-admin-state "+pool.state}>{pool.state}</span></div><button type="button" disabled={busy} onClick={()=>void call("viewer_pool_admin_create_unused_refunds",{p_pool_id:pool.id},"Unused balances closed and refund records created.","Close all remaining balances in this pool and create refunds? This cannot be undone.")}>Close balances &amp; create refunds</button></div>)}
+        {balanceRefunds.length===0?<p>No unused-credit refunds yet.</p>:balanceRefunds.map(r=><article className="vp-admin-pool" key={r.id}><div className="vp-admin-pool-head"><strong>{money(r.amount_kobo)} · Unused credit refund</strong><span className={"vp-admin-state "+(r.status==="paid"?"settled":"locked")}>{r.status}</span></div><p>{poolName(r.pool_id)} · Viewer {r.user_id.slice(0,8)}{r.payment_reference?" · Ref "+r.payment_reference:""}</p>{r.status==="pending"&&<div className="vp-admin-actions"><input placeholder="Transfer reference (optional)" value={refundRefs[r.id]||""} onChange={e=>setRefundRefs(v=>({...v,[r.id]:e.target.value}))}/><button type="button" disabled={busy} onClick={()=>void call("viewer_pool_admin_mark_balance_refund_paid",{p_refund_id:r.id,p_payment_reference:refundRefs[r.id]||null},"Unused balance refund marked paid.","Confirm you refunded this unused balance outside the app?")}>Mark refund paid</button></div>}</article>)}
       </section>
 
       <section className="vp-admin-card"><h2>Audit history</h2>
