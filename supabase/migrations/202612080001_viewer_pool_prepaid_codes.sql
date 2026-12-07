@@ -48,7 +48,7 @@ begin
   if not found or v_pool.state<>'open' or now()>=v_pool.locks_at then raise exception 'Pool is not open'; end if;
   v_exp:=coalesce(p_expires_at,least(v_pool.locks_at,now()+interval '24 hours'));
   if v_exp<=now() or v_exp>v_pool.locks_at then raise exception 'Code expiry must be before pool lock'; end if;
-  v_code:='B25-'||upper(encode(gen_random_bytes(8),'hex'));
+  v_code:='B25-'||upper(encode(gen_random_bytes(16),'hex'));
   insert into public.viewer_pool_access_codes(pool_id,code_hash,amount_kobo,issued_by,expires_at)
   values(p_pool_id,extensions.digest(v_code,'sha256'),p_amount_kobo,auth.uid(),v_exp);
   insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details)
@@ -148,3 +148,71 @@ end $$;
 revoke all on function public.viewer_pool_admin_confirm_stake(uuid) from public,anon,authenticated;
 revoke all on function public.viewer_pool_request_stake(uuid,uuid,bigint,uuid,text) from public,anon;
 grant execute on function public.viewer_pool_request_stake(uuid,uuid,bigint,uuid,text) to authenticated;
+
+-- Unused prepaid credit must be refunded when the pool closes; it must not
+-- remain trapped in a closed pool balance.
+create table if not exists public.viewer_pool_balance_refunds (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete restrict,
+  pool_id uuid not null references public.viewer_pools(id) on delete restrict,
+  amount_kobo bigint not null check (amount_kobo>0),
+  status text not null default 'pending' check (status in ('pending','paid')),
+  created_at timestamptz not null default now(),
+  payment_reference text,
+  paid_by uuid references auth.users(id),
+  paid_at timestamptz,
+  unique(user_id,pool_id)
+);
+alter table public.viewer_pool_balance_refunds enable row level security;
+drop policy if exists viewer_pool_balance_refunds_read_own_or_owner on public.viewer_pool_balance_refunds;
+create policy viewer_pool_balance_refunds_read_own_or_owner
+  on public.viewer_pool_balance_refunds for select to authenticated
+  using (user_id=auth.uid() or private.viewer_pool_is_owner());
+revoke all on public.viewer_pool_balance_refunds from anon,authenticated;
+grant select on public.viewer_pool_balance_refunds to authenticated;
+
+create or replace function public.viewer_pool_admin_create_unused_refunds(p_pool_id uuid)
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v_pool public.viewer_pools%rowtype; v_row record; v_refund uuid; v_amount bigint; v_count integer:=0;
+begin
+  if auth.uid() is null or not private.viewer_pool_is_owner() then raise exception 'Active owner access required'; end if;
+  select * into v_pool from public.viewer_pools where id=p_pool_id for update;
+  if not found or v_pool.state not in ('locked','settled','voided') then raise exception 'Pool must be closed before unused balances are refunded'; end if;
+  for v_row in select * from public.viewer_pool_balances where pool_id=p_pool_id and balance_kobo>0 order by user_id for update loop
+    v_amount:=v_row.balance_kobo;
+    insert into public.viewer_pool_balance_refunds(user_id,pool_id,amount_kobo)
+    values(v_row.user_id,p_pool_id,v_amount)
+    on conflict(user_id,pool_id) do nothing returning id into v_refund;
+    if v_refund is null then continue; end if;
+    update public.viewer_pool_balances set balance_kobo=0,updated_at=now()
+    where user_id=v_row.user_id and pool_id=p_pool_id;
+    insert into public.viewer_pool_ledger(user_id,pool_id,entry_type,amount_kobo,balance_after_kobo,idempotency_key)
+    values(v_row.user_id,p_pool_id,'admin_adjustment',-v_amount,0,'unused-credit-refund:'||p_pool_id::text||':'||v_row.user_id::text);
+    v_count:=v_count+1;
+  end loop;
+  insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details)
+  values(p_pool_id,'unused_balance_refunds_created',auth.uid(),jsonb_build_object('refund_count',v_count));
+  return v_count;
+end $$;
+
+create or replace function public.viewer_pool_admin_mark_balance_refund_paid(
+  p_refund_id uuid,p_payment_reference text default null
+) returns void language plpgsql security definer set search_path=''
+as $$
+declare v_refund public.viewer_pool_balance_refunds%rowtype;
+begin
+  if auth.uid() is null or not private.viewer_pool_is_owner() then raise exception 'Active owner access required'; end if;
+  select * into v_refund from public.viewer_pool_balance_refunds where id=p_refund_id for update;
+  if not found or v_refund.status<>'pending' then raise exception 'Balance refund is not pending'; end if;
+  update public.viewer_pool_balance_refunds set status='paid',paid_by=auth.uid(),paid_at=now(),
+    payment_reference=nullif(trim(coalesce(p_payment_reference,'')),'')
+  where id=p_refund_id;
+  insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details)
+  values(v_refund.pool_id,'unused_balance_refund_paid',auth.uid(),jsonb_build_object('refund_id',p_refund_id,'amount_kobo',v_refund.amount_kobo,'payment_reference',p_payment_reference));
+end $$;
+
+revoke all on function public.viewer_pool_admin_create_unused_refunds(uuid) from public,anon;
+revoke all on function public.viewer_pool_admin_mark_balance_refund_paid(uuid,text) from public,anon;
+grant execute on function public.viewer_pool_admin_create_unused_refunds(uuid) to authenticated;
+grant execute on function public.viewer_pool_admin_mark_balance_refund_paid(uuid,text) to authenticated;
