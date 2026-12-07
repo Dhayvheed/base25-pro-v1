@@ -1,4 +1,5 @@
 -- BASE25 Viewer Pool prepaid cash codes and pool-scoped balance.
+-- Prerequisite: apply 202612050003_viewer_pool_manual_payments.sql first.
 -- Branch migration only. Do not apply to production until legal/compliance approval.
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
