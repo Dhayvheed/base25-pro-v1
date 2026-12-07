@@ -92,19 +92,20 @@ export default function ViewerPoolPage() {
     else setError("");
 
     if (user) {
-      const [{ data: profileData }, { data: requestRows, error: requestHistoryError }, { data: payoutRows, error: payoutHistoryError }, { data: balanceRow }] = await Promise.all([
+      const [{ data: profileData }, { data: requestRows, error: requestHistoryError }, { data: payoutRows, error: payoutHistoryError }, { data: balanceRow }, { data: balanceRefundRows, error: balanceRefundError }] = await Promise.all([
         supabase.rpc("get_my_base25_player_profile"),
         supabase.from("viewer_pool_stakes").select("id,pool_id,player_id,amount_kobo,status,created_at").order("created_at", { ascending: false }).limit(20),
         supabase.from("viewer_pool_payouts").select("id,pool_id,stake_id,payout_type,amount_kobo,status,payment_reference,created_at").order("created_at", { ascending: false }).limit(20),
         activePool ? supabase.from("viewer_pool_balances").select("balance_kobo").eq("pool_id", activePool.id).maybeSingle() : Promise.resolve({ data: null }),
+        supabase.from("viewer_pool_balance_refunds").select("id,pool_id,amount_kobo,status,payment_reference,created_at").order("created_at", { ascending: false }).limit(20),
       ]);
-      if (requestHistoryError || payoutHistoryError) setError("Your stake and payout history could not be loaded.");
+      if (requestHistoryError || payoutHistoryError || balanceRefundError) setError("Your stake and payout history could not be loaded.");
       const profileRow = Array.isArray(profileData) ? profileData[0] : profileData;
       if (profileRow?.id) setProfile(profileRow as Profile);
       const loadedRequests = (requestRows || []) as StakeRequest[];
       setRequests(loadedRequests);
       setAvailableBalance(Number((balanceRow as any)?.balance_kobo || 0));
-      setPayouts((payoutRows || []) as Payout[]);
+      setPayouts([...(payoutRows || []) as Payout[], ...((balanceRefundRows || []) as any[]).map(r => ({...r, stake_id:"", payout_type:"refund" as const}))].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()).slice(0,20));
     } else {
       setProfile(null);
       setAvailableBalance(0);
