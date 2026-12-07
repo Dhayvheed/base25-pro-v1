@@ -181,6 +181,7 @@ begin
   if not found or v_pool.state not in ('locked','settled','voided') then raise exception 'Pool must be closed before unused balances are refunded'; end if;
   for v_row in select * from public.viewer_pool_balances where pool_id=p_pool_id and balance_kobo>0 order by user_id for update loop
     v_amount:=v_row.balance_kobo;
+    v_refund:=null;
     insert into public.viewer_pool_balance_refunds(user_id,pool_id,amount_kobo)
     values(v_row.user_id,p_pool_id,v_amount)
     on conflict(user_id,pool_id) do nothing returning id into v_refund;
