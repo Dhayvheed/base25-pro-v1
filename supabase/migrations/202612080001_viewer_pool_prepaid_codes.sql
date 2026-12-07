@@ -1,6 +1,7 @@
 -- BASE25 Viewer Pool prepaid cash codes and pool-scoped balance.
 -- Branch migration only. Do not apply to production until legal/compliance approval.
-create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists public.viewer_pool_balances (
   user_id uuid not null references auth.users(id) on delete restrict,
@@ -49,7 +50,7 @@ begin
   if v_exp<=now() or v_exp>v_pool.locks_at then raise exception 'Code expiry must be before pool lock'; end if;
   v_code:='B25-'||upper(encode(gen_random_bytes(8),'hex'));
   insert into public.viewer_pool_access_codes(pool_id,code_hash,amount_kobo,issued_by,expires_at)
-  values(p_pool_id,digest(v_code,'sha256'),p_amount_kobo,auth.uid(),v_exp);
+  values(p_pool_id,extensions.digest(v_code,'sha256'),p_amount_kobo,auth.uid(),v_exp);
   insert into public.viewer_pool_audit(pool_id,action,actor_user_id,details)
   values(p_pool_id,'prepaid_code_issued',auth.uid(),jsonb_build_object('amount_kobo',p_amount_kobo,'expires_at',v_exp));
   return jsonb_build_object('code',v_code,'amount_kobo',p_amount_kobo,'expires_at',v_exp);
@@ -64,7 +65,7 @@ begin
   if v_uid is null then raise exception 'Log in to redeem your BASE25 code'; end if;
   if exists(select 1 from private.staff_accounts where user_id=v_uid) then raise exception 'Staff accounts cannot redeem viewer codes'; end if;
   if length(trim(coalesce(p_code,'')))<8 then raise exception 'Enter a valid access code'; end if;
-  select * into v_row from public.viewer_pool_access_codes where code_hash=digest(upper(trim(p_code)),'sha256') for update;
+  select * into v_row from public.viewer_pool_access_codes where code_hash=extensions.digest(upper(trim(p_code)),'sha256') for update;
   if not found or v_row.status<>'issued' then raise exception 'Code is invalid or already used'; end if;
   if now()>=v_row.expires_at then update public.viewer_pool_access_codes set status='void' where id=v_row.id; raise exception 'Access code has expired'; end if;
   select * into v_pool from public.viewer_pools where id=v_row.pool_id for update;
