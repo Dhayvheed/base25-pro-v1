@@ -107,6 +107,7 @@ export default function ViewerPoolPage() {
       setPayouts((payoutRows || []) as Payout[]);
     } else {
       setProfile(null);
+      setAvailableBalance(0);
       setRequests([]);
       setPayouts([]);
     }
