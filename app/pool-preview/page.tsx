@@ -15,6 +15,7 @@ export default function ViewerPoolPreview() {
   const [ticketsA, setTicketsA] = useState(6);
   const [ticketsB, setTicketsB] = useState(4);
   const [lastStake, setLastStake] = useState<{side: "a" | "b"; amount: number} | null>(null);
+  const [lastTicket, setLastTicket] = useState<{side: "a" | "b"; amount: number} | null>(null);
   const [showConfirm, setShowConfirm] = useState<"a" | "b" | null>(null);
 
   const money = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
@@ -32,8 +33,10 @@ export default function ViewerPoolPreview() {
     setAvailableBalance(value => value - stakeValue);
     if (side === "a") { setPoolA(value => value + stakeValue); setTicketsA(value => value + 1); }
     else { setPoolB(value => value + stakeValue); setTicketsB(value => value + 1); }
-    setLastStake({ side, amount: stakeValue });
-    setPicked(side);
+    const ticket = { side, amount: stakeValue };
+    setLastStake(ticket);
+    setLastTicket(ticket);
+    setPicked(null); // Each confirmed stake is its own ticket; allow another pick.
     setShowConfirm(null);
   };
   const setQuickStake = (amount: number) => setStake(String(amount));
@@ -86,7 +89,7 @@ export default function ViewerPoolPreview() {
               <button className={"vp-side "+(picked==="a"?"selected":"")} onClick={() => setShowConfirm("a")}><small>{picked==="a"?"YOUR PICK":"PLAYER A"}</small><b>Jesse</b><strong>{money(poolA)}</strong><span>{ticketsA} backers · {Math.round(poolA/(poolA+poolB)*100)}%</span><em>Est. return: {stakeValue>=500?money(potentialReturn("a")):"Enter stake"}</em>{!picked&&<em>Back Jesse ↗</em>}</button>
               <button className={"vp-side "+(picked==="b"?"selected":"")} onClick={() => setShowConfirm("b")}><small>{picked==="b"?"YOUR PICK":"PLAYER B"}</small><b>dee4kt</b><strong>{money(poolB)}</strong><span>{ticketsB} backers · {Math.round(poolB/(poolA+poolB)*100)}%</span><em>Est. return: {stakeValue>=500?money(potentialReturn("b")):"Enter stake"}</em>{!picked&&<em>Back dee4kt ↗</em>}</button>
             </div>
-            {picked ? <div className="vp-card vp-locked"><span className="vp-lock">✓</span><div><b>Pick locked</b><p>You backed {picked==="a"?"Jesse":"dee4kt"}. Your ticket cannot be changed.</p></div></div> : <div className="vp-card vp-note"><b>Choose once. No edits after locking.</b><p>This demo is for preview only. No payment or stake is being collected.</p></div>}
+            {lastTicket ? <div className="vp-card vp-locked"><span className="vp-lock">✓</span><div><b>Ticket confirmed</b><p>You backed {lastTicket.side==="a"?"Jesse":"dee4kt"} with {money(lastTicket.amount)}. You can place another stake while you have enough balance.</p></div></div> : <div className="vp-card vp-note"><b>Choose a player to place your stake.</b><p>Each confirmed stake creates a separate demo ticket. You can stake again until your balance runs out.</p></div>}
             <div className="vp-card vp-estimate"><div><small>{picked?"YOUR POTENTIAL RETURN":"ESTIMATED RETURN"}</small><b>{picked && stakeValue>=500?money(potentialReturn(picked)):"Choose a player"}</b></div><span>Updates as demo stakes arrive<br/>not guaranteed</span></div>
           </>}
           <footer className="vp-footer">BASE25 PRO <span>Built for the love of competition.</span></footer>
