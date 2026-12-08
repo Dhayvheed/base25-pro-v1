@@ -39,7 +39,7 @@ export default function ViewerPoolPreview() {
     setPicked(null); // Each confirmed stake is its own ticket; allow another pick.
     setShowConfirm(null);
   };
-  const setQuickStake = (amount: number) => setStake(String(amount));
+  const setQuickStake = (amount: number) => { setStake(String(amount)); setLastTicket(null); setShowConfirm(null); setPicked(null); };
 
   // Preview-only simulated incoming stakes. Production must replace this with
   // Supabase Realtime updates from authoritative pool/ticket records.
@@ -81,7 +81,7 @@ export default function ViewerPoolPreview() {
               <div className="vp-stake-heading"><div><small>YOUR STAKE</small><b>Choose your amount</b></div><span>Min. ₦500</span></div>
               <div className="vp-demo-balance"><span>AVAILABLE DEMO BALANCE</span><b>{money(availableBalance)}</b><small>Your stake cannot exceed this balance.</small></div>
               {availableBalance < 500 && <button type="button" className="vp-outline" onClick={() => { setAvailableBalance(2000); setStake("1000"); setShowConfirm(null); setPicked(null); }}>Reset demo balance to ₦2,000</button>}
-              <label className="vp-stake-input">STAKE AMOUNT (₦)<input type="number" inputMode="numeric" min="500" max={availableBalance} step="100" value={stake} onChange={e => setStake(e.target.value.replace(/[^0-9]/g, ""))} placeholder="500 or more" /></label>
+              <label className="vp-stake-input">STAKE AMOUNT (₦)<input type="number" inputMode="numeric" min="500" max={availableBalance} step="100" value={stake} onChange={e => { setStake(e.target.value.replace(/[^0-9]/g, "")); setLastTicket(null); setShowConfirm(null); setPicked(null); }} placeholder="500 or more" /></label>
               <div className="vp-stake-chips">{[500,1000,2000,5000].map(amount => <button type="button" key={amount} disabled={amount > availableBalance} className={stakeValue===amount?"active":""} onClick={() => setQuickStake(amount)}>{money(amount)}</button>)}</div>
               {!validStake && <p className="vp-stake-error">Minimum stake is ₦500, in whole ₦100 steps.</p>}
               {exceedsBalance && <p className="vp-stake-error">Stake exceeds your available balance of {money(availableBalance)}. Reduce the amount to continue.</p>}
@@ -90,7 +90,7 @@ export default function ViewerPoolPreview() {
               <button className={"vp-side "+(picked==="a"?"selected":"")} onClick={() => setShowConfirm("a")}><small>{picked==="a"?"YOUR PICK":"PLAYER A"}</small><b>Jesse</b><strong>{money(poolA)}</strong><span>{ticketsA} backers · {Math.round(poolA/(poolA+poolB)*100)}%</span><em>Est. return: {stakeValue>=500?money(potentialReturn("a")):"Enter stake"}</em>{!picked&&<em>Back Jesse ↗</em>}</button>
               <button className={"vp-side "+(picked==="b"?"selected":"")} onClick={() => setShowConfirm("b")}><small>{picked==="b"?"YOUR PICK":"PLAYER B"}</small><b>dee4kt</b><strong>{money(poolB)}</strong><span>{ticketsB} backers · {Math.round(poolB/(poolA+poolB)*100)}%</span><em>Est. return: {stakeValue>=500?money(potentialReturn("b")):"Enter stake"}</em>{!picked&&<em>Back dee4kt ↗</em>}</button>
             </div>
-            {lastTicket ? <div className="vp-card vp-locked"><span className="vp-lock">✓</span><div><b>Ticket confirmed</b><p>You backed {lastTicket.side==="a"?"Jesse":"dee4kt"} with {money(lastTicket.amount)}. You can place another stake while you have enough balance.</p></div></div> : <div className="vp-card vp-note"><b>Choose a player to place your stake.</b><p>Each confirmed stake creates a separate demo ticket. You can stake again until your balance runs out.</p></div>}
+            {lastTicket ? <div className="vp-card vp-locked"><span className="vp-lock">✓</span><div><b>Last successful ticket</b><p>You backed {lastTicket.side==="a"?"Jesse":"dee4kt"} with {money(lastTicket.amount)}. You can place another stake while you have enough balance.</p></div></div> : <div className="vp-card vp-note"><b>Choose a player to place your stake.</b><p>Each confirmed stake creates a separate demo ticket. You can stake again until your balance runs out.</p></div>}
             <div className="vp-card vp-estimate"><div><small>{picked?"YOUR POTENTIAL RETURN":"ESTIMATED RETURN"}</small><b>{picked && stakeValue>=500?money(potentialReturn(picked)):"Choose a player"}</b></div><span>Updates as demo stakes arrive<br/>not guaranteed</span></div>
           </>}
           <footer className="vp-footer">BASE25 PRO <span>Built for the love of competition.</span></footer>
@@ -107,7 +107,7 @@ export default function ViewerPoolPreview() {
         </section>
       )}
       {showConfirm && <div className="vp-modal-back"><div className="vp-modal"><button className="vp-close" onClick={()=>setShowConfirm(null)}>×</button><small>CONFIRM YOUR PICK</small><h2>Back {showConfirm==="a"?"Jesse":"dee4kt"}?</h2><p>This is a visual demo. Confirming only changes the preview state.</p><button className="vp-gold" disabled={!validStake || exceedsBalance} onClick={()=>choose(showConfirm)}>Confirm {money(stakeValue)} demo stake</button>
-          {exceedsBalance && <p className="vp-stake-error">You only have {money(availableBalance)} available. This {money(stakeValue)} stake is blocked.</p>}<button className="vp-outline" onClick={()=>setShowConfirm(null)}>Cancel</button></div></div>}
+          {exceedsBalance && <p className="vp-stake-error">You only have {money(availableBalance)} available. This {money(stakeValue)} stake is blocked.</p>}{exceedsBalance && <button className="vp-outline" onClick={()=>{setShowConfirm(null);setPicked(null);}}>Change stake amount</button>}<button className="vp-outline" onClick={()=>setShowConfirm(null)}>Cancel</button></div></div>}
     </main>
   );
 }
