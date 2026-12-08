@@ -29,6 +29,12 @@ export default function ViewerPoolPreview() {
   };
   const validStake = Number.isSafeInteger(stakeValue) && stakeValue >= 500 && stakeValue % 100 === 0;
   const exceedsBalance = validStake && stakeValue > availableBalance;
+  const startStake = (side: "a" | "b") => {
+    if (!validStake) { setStakeError("Enter at least ₦500 in whole ₦100 steps."); setShowConfirm(null); return; }
+    if (exceedsBalance) { setStakeError(`Your available balance is ${money(availableBalance)}. Reduce your stake to continue.`); setShowConfirm(null); return; }
+    setStakeError("");
+    setShowConfirm(side);
+  };
   const choose = (side: "a" | "b") => {
     if (!validStake || exceedsBalance) return;
     setAvailableBalance(value => value - stakeValue);
@@ -37,6 +43,7 @@ export default function ViewerPoolPreview() {
     const ticket = { side, amount: stakeValue };
     setLastStake(ticket);
     setLastTicket(ticket);
+    setStakeError("");
     setPicked(null); // Each confirmed stake is its own ticket; allow another pick.
     setShowConfirm(null);
   };
@@ -86,6 +93,7 @@ export default function ViewerPoolPreview() {
               <div className="vp-stake-chips">{[500,1000,2000,5000].map(amount => <button type="button" key={amount} disabled={amount > availableBalance} className={stakeValue===amount?"active":""} onClick={() => setQuickStake(amount)}>{money(amount)}</button>)}</div>
               {!validStake && <p className="vp-stake-error">Minimum stake is ₦500, in whole ₦100 steps.</p>}
               {exceedsBalance && <p className="vp-stake-error">Stake exceeds your available balance of {money(availableBalance)}. Reduce the amount to continue.</p>}
+              {stakeError && <p className="vp-stake-error" role="alert">{stakeError}</p>}
             </div>
             <div className="vp-side-grid">
               <button className={"vp-side "+(picked==="a"?"selected":"")} onClick={() => startStake("a")}><small>{picked==="a"?"YOUR PICK":"PLAYER A"}</small><b>Jesse</b><strong>{money(poolA)}</strong><span>{ticketsA} backers · {Math.round(poolA/(poolA+poolB)*100)}%</span><em>Est. return: {stakeValue>=500?money(potentialReturn("a")):"Enter stake"}</em>{!picked&&<em>Back Jesse ↗</em>}</button>
