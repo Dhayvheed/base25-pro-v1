@@ -80,6 +80,7 @@ export default function ViewerPoolPreview() {
             <div className="vp-card vp-stake-card">
               <div className="vp-stake-heading"><div><small>YOUR STAKE</small><b>Choose your amount</b></div><span>Min. ₦500</span></div>
               <div className="vp-demo-balance"><span>AVAILABLE DEMO BALANCE</span><b>{money(availableBalance)}</b><small>Your stake cannot exceed this balance.</small></div>
+              {availableBalance < 500 && <button type="button" className="vp-outline" onClick={() => { setAvailableBalance(2000); setStake("1000"); setShowConfirm(null); setPicked(null); }}>Reset demo balance to ₦2,000</button>}
               <label className="vp-stake-input">STAKE AMOUNT (₦)<input type="number" inputMode="numeric" min="500" max={availableBalance} step="100" value={stake} onChange={e => setStake(e.target.value.replace(/[^0-9]/g, ""))} placeholder="500 or more" /></label>
               <div className="vp-stake-chips">{[500,1000,2000,5000].map(amount => <button type="button" key={amount} disabled={amount > availableBalance} className={stakeValue===amount?"active":""} onClick={() => setQuickStake(amount)}>{money(amount)}</button>)}</div>
               {!validStake && <p className="vp-stake-error">Minimum stake is ₦500, in whole ₦100 steps.</p>}
