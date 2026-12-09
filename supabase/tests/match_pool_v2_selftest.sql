@@ -9,6 +9,7 @@ BEGIN
 
   -- ADMIN: create + open + issue codes worth N2,000 and N3,000 (the cash received)
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.headers', json_build_object('x-forwarded-for', 'match-pool-selftest-' || gen_random_uuid()::text)::text, true);
   SET LOCAL ROLE authenticated;
   mid := public.pool_admin_create_match('Self test', 'Player A', 'Player B', null, null, 1000, 50000);
   PERFORM public.pool_admin_open(mid);
@@ -106,7 +107,7 @@ BEGIN
   -- EDGE: leftover under N500 may be staked only as the whole balance
   mid := public.pool_admin_create_match('Edge', 'Left', 'Right', null, null, 1000, 50000);
   PERFORM public.pool_admin_open(mid);
-  codes := public.pool_admin_generate_codes(mid, 1, 130000, null); c1 := codes->0->>'code';
+  codes := public.pool_admin_generate_codes_idempotent(mid, 1, 130000, null, gen_random_uuid()); c1 := codes->0->>'code';
   RESET ROLE; PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true); SET LOCAL ROLE anon;
   j := public.pool_viewer_enter(c1); j := public.pool_viewer_place(c1, 'a', 100000);
   j := public.pool_viewer_place(c1, 'a', 20000);
