@@ -152,15 +152,16 @@ export default function PredictionsPage() {
   /* ---- league data: same queries as before ---- */
   const refresh = useCallback(async () => {
     if (!supabase) { setMsg("BASE25 PRO data connection is unavailable."); setLoading(false); return; }
-    const [{ data: s }, { data: st }, { data: pr }, { data: wl }, { data: wr }] = await Promise.all([
+    const [{ data: s }, { data: st }, { data: pa }, { data: pr }, { data: wl }, { data: wr }] = await Promise.all([
       supabase.auth.getSession(),
       supabase.rpc("get_my_staff_access"),
+      supabase.rpc("pool_admin_can_access"),
       supabase.rpc("get_my_base25_player_profile"),
       supabase.rpc("get_period_leaderboard_with_designation", { p_period: "this_week" }),
       supabase.from("prediction_weeks").select("id,week_start,week_end,status").gte("week_start", dateStr(sat())).order("week_start", { ascending: false }).limit(1),
     ]);
     const u = s.session?.user || null; setUser(u);
-    const sr = Array.isArray(st) ? st[0] : st; setStaff(Boolean(sr?.is_active)); setPoolStaff(Boolean(sr?.is_active && (sr?.role === "owner" || sr?.is_owner === true)));
+    const sr = Array.isArray(st) ? st[0] : st; setStaff(Boolean(sr?.is_active)); setPoolStaff(Boolean(pa));
     const p = Array.isArray(pr) ? pr[0] : pr; setProfile(p || null);
     setPlayers(((wl || []) as any[]).filter((x) => !x.designation || x.designation === "regular"));
     const w = (wr || [])[0] || null; setWeek(w);
