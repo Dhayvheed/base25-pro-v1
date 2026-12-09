@@ -45,7 +45,7 @@ function NewDuelContent(){
    if(!supabase||!targetId){setError("No challenge target was selected. Return to the weekly leaderboard and choose the player above you.");setLoading(false);return;}
    const {data:player,error:playerError}=await supabase.from("players").select("id,username,player_code,elo_rating,photo_url,designation,account_status").eq("id",targetId).maybeSingle();
    if(!active)return;
-   if(playerError||!player||player.designation==="boardman"||player.designation==="house_ghost"||!["active","new"].includes(player.account_status||"")){setError("This player cannot receive a challenge right now.");setLoading(false);return;}
+   if(playerError||!player||(!isProfileChallenge&&(player.designation==="boardman"||player.designation==="house_ghost"))||!["active","new"].includes(player.account_status||"")){setError("This player cannot receive a challenge right now.");setLoading(false);return;}
    if(isProfileChallenge){
     setTarget(player as Player);setOwnWeek(null);setTargetWeek(null);setLoading(false);return;
    }
