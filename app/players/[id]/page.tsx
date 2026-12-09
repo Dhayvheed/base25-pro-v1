@@ -214,7 +214,7 @@ export default function PublicPlayerProfile() {
 
   const openStandingChallenge = () => {
     if (!player || player.designation === "boardman" || player.designation === "house_ghost") return;
-    router.push("/duel/new?target=" + encodeURIComponent(id));
+    router.push("/duel/new?target=" + encodeURIComponent(id) + "&source=profile");
   };
 
 
