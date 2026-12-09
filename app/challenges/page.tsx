@@ -38,6 +38,16 @@ export default function ChallengesPage(){
  const [filter,setFilter]=useState<"all"|"incoming"|"outgoing">("all");
  const [tab,setTab]=useState<Tab>("Overview");
 
+ // Deep links from player profiles open the Player Challenges tab and preselect
+ // the player whose profile initiated the navigation.
+ useEffect(()=>{
+  const params=new URLSearchParams(window.location.search);
+  const requestedTab=params.get("tab");
+  const opponentId=params.get("opponent");
+  if(requestedTab==="Player Challenges")setTab("Player Challenges");
+  if(opponentId)setSelected(opponentId);
+ },[]);
+
  const load=useCallback(async()=>{
   if(!supabase){setMessage("Challenges are unavailable right now.");setLoading(false);return;}
   const {data:mine,error:mineError}=await supabase.rpc("get_my_base25_player_profile");
@@ -114,7 +124,7 @@ export default function ChallengesPage(){
     <section className="how-card"><small>HOW IT WORKS</small><p>Missions and achievements count <b>official matches</b> recorded by an admin. XP is added automatically when a mission is completed. Daily missions reset every day, weekly missions reset every Saturday with the weekly snapshot.</p></section>
    </>}
    {tab!=="Overview"&&<><nav className="tabs"><button onClick={()=>setTab("Overview")}>← Overview</button>{tabs.filter(t=>t!=="Overview").map(t=><button key={t} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</nav>
-   {tab==="Player Challenges"&&<section className="panel compose"><div><small>MAKE YOUR MOVE</small><h2>Who do you want to challenge?</h2><p>Challenge a BASE25 player. Accepted challenges are settled only through an official admin-recorded match.</p></div><div className="compose-controls"><select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select opponent</option>{players.map(p=><option key={p.id} value={p.id}>@{p.username} · {p.player_code||"BASE25"} · {Number(p.elo_rating||1000).toLocaleString()} ELO</option>)}</select><button onClick={sendChallenge} disabled={!selected||!!busyId}>{busyId==="send"?"Sending…":"Send challenge"}</button></div><small className="muted">48-hour response window. No money or stakes. Boardman is excluded.</small></section>}
+   {tab==="Player Challenges"&&<section className="panel compose"><div><small>MAKE YOUR MOVE</small><h2>Who do you want to challenge?</h2><p>Challenge a BASE25 player. Accepted challenges are settled only through an official admin-recorded match.</p>{selected&&players.some(p=>p.id===selected)&&<p className="muted">Opponent selected from their profile: @{players.find(p=>p.id===selected)?.username}.</p>}</div><div className="compose-controls"><select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select opponent</option>{players.map(p=><option key={p.id} value={p.id}>@{p.username} · {p.player_code||"BASE25"} · {Number(p.elo_rating||1000).toLocaleString()} ELO</option>)}</select><button onClick={sendChallenge} disabled={!selected||!!busyId}>{busyId==="send"?"Sending…":"Send challenge"}</button></div><small className="muted">48-hour response window. No money or stakes. Boardman is excluded.</small></section>}
    {tab==="Daily Missions"&&<section className="showcase-section"><div className="section-head"><div><small>DAILY OBJECTIVES</small><h2>Daily missions</h2></div></div>{missionCards(daily,"No daily missions are published.")}</section>}
    {tab==="Weekly Missions"&&<section className="showcase-section"><div className="section-head"><div><small>SATURDAY–FRIDAY COMPETITION WEEK</small><h2>Weekly missions</h2></div></div>{missionCards(weekly,"No weekly missions are published.")}</section>}
    {tab==="Bounty Board"&&<section className="panel"><div className="section-head"><div><small>SPECIAL OBJECTIVES</small><h2>Bounty Board</h2></div></div>{missionCards(bounties,"No active bounties.")}</section>}
