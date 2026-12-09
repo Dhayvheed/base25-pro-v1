@@ -704,7 +704,7 @@ function StaffDesk({ players, setConfirm }: { players: any[]; setConfirm: (c: Co
         {matches.length === 0 && <p className="mt-2 text-sm text-white/45">No matches yet.</p>}
         <div className="mt-3 space-y-2">
           {matches.map((x) => (
-            <button key={x.id} onClick={() => { setSel(x.id); setOv(null); setOvError(""); setFresh(null); setPendingIssue(null); }} className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left ${sel === x.id ? "border-[#c7a45a]" : "border-white/10"}`}>
+            <button key={x.id} onClick={() => { setSel(x.id); setOv(null); setOvError(""); setOvUpdatedAt(null); setFresh(null); setPendingIssue(null); }} className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left ${sel === x.id ? "border-[#c7a45a]" : "border-white/10"}`}>
               <span><b className="block">{x.title}</b><small className="text-white/45">{x.player_a} vs {x.player_b}</small></span>
               <span className="flex items-center gap-3"><Chip tone={x.status === "open" ? "green" : x.status === "settled" ? "gold" : "plain"}>{x.status}</Chip><b className={gold}>{naira(x.a_kobo + x.b_kobo)}</b></span>
             </button>
@@ -712,6 +712,7 @@ function StaffDesk({ players, setConfirm }: { players: any[]; setConfirm: (c: Co
         </div>
       </section>
 
+      {ovError && !ov && <Notice tone="err">{ovError} No current admin figures are available for this match.</Notice>}
       {ov && m && (
         <>
           <section className={`${card} p-5`}>
