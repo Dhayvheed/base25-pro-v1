@@ -20,7 +20,7 @@ BEGIN
   IF j->0->>'code' <> c1 OR (SELECT count(*) FROM public.pool_codes WHERE match_id=mid) <> 2 THEN
     r := r || E'\nFAIL idempotent recovery created duplicate codes';
   END IF;
-  BEGIN PERFORM public.pool_admin_generate_codes(mid, 1, 10000, null); r := r || E'\nFAIL amount below N500 accepted'; EXCEPTION WHEN OTHERS THEN r := r || E'\nok  amount below N500 rejected'; END;
+  BEGIN PERFORM public.pool_admin_generate_codes_idempotent(mid, 1, 10000, null, gen_random_uuid()); r := r || E'\nFAIL amount below N500 accepted'; EXCEPTION WHEN OTHERS THEN r := r || E'\nok  amount below N500 rejected'; END;
   RESET ROLE;
 
   -- VIEWERS
