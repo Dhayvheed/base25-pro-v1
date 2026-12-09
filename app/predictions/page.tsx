@@ -90,11 +90,11 @@ function payoutEstimate(stakes: number[], sidePool: number, otherPool: number, f
   if (sidePool <= 0 || stakes.length === 0) return 0;
   if (otherPool <= 0) return stakes.reduce((sum, stake) => sum + stake, 0);
   const denominator = BigInt(sidePool), losingPool = BigInt(otherPool);
-  const fee = losingPool * BigInt(feeBps) / 10000n, netLosingPool = losingPool - fee;
+  const fee = losingPool * BigInt(feeBps) / BigInt(10000), netLosingPool = losingPool - fee;
   const payout = stakes.reduce((sum, stake) => {
     const amount = BigInt(stake);
     return sum + amount + (amount * netLosingPool / denominator);
-  }, 0n);
+  }, BigInt(0));
   return Number(payout);
 }
 function timeLeft(iso: string, now: number): string {
