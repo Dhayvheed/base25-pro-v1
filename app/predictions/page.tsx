@@ -618,6 +618,8 @@ function StaffDesk({ players, setConfirm }: { players: any[]; setConfirm: (c: Co
       if (pending.matchId === sel) {
         setPendingIssue(pending); setPaid(String(pending.amount)); setCount(pending.count); setLabels(pending.labels);
         setErr("A code batch is awaiting confirmation. Retry the same batch; do not create a new one.");
+      } else {
+        setErr("A code batch for another match is still unresolved. Select that match and recover it before issuing more codes.");
       }
     } catch { localStorage.removeItem("b25.pool.issue.pending"); }
   }, [sel]);
@@ -641,11 +643,16 @@ function StaffDesk({ players, setConfirm }: { players: any[]; setConfirm: (c: Co
   async function issue(e: React.FormEvent) {
     e.preventDefault(); if (!ov || issueLock.current) return; setErr(""); setMsg("");
     const amount = Number(paid);
-    if (!pendingIssue && (!Number.isInteger(amount) || amount < 500)) return setErr("Enter the cash received first, in whole naira (minimum ₦500).");
-    const request: PendingCodeIssue = pendingIssue?.matchId === ov.match.id ? pendingIssue : {
+    let storedPending: PendingCodeIssue | null = null;
+    const rawPending = localStorage.getItem("b25.pool.issue.pending");
+    if (rawPending) { try { storedPending = JSON.parse(rawPending) as PendingCodeIssue; } catch { localStorage.removeItem("b25.pool.issue.pending"); } }
+    if (storedPending && storedPending.matchId !== ov.match.id) return setErr("A code batch for another match is unresolved. Recover it before issuing another batch.");
+    const existingPending = pendingIssue?.matchId === ov.match.id ? pendingIssue : storedPending;
+    if (!existingPending && (!Number.isInteger(amount) || amount < 500)) return setErr("Enter the cash received first, in whole naira (minimum ₦500).");
+    const request: PendingCodeIssue = existingPending || {
       matchId: ov.match.id, requestId: crypto.randomUUID(), amount, count, labels,
     };
-    if (!pendingIssue) { setPendingIssue(request); localStorage.setItem("b25.pool.issue.pending", JSON.stringify(request)); }
+    if (!existingPending) { setPendingIssue(request); localStorage.setItem("b25.pool.issue.pending", JSON.stringify(request)); }
     issueLock.current = true; setIssueBusy(true);
     const finish = (codes: NewCode[], recovered: boolean) => {
       setFresh(codes); setPendingIssue(null); localStorage.removeItem("b25.pool.issue.pending");
@@ -662,10 +669,14 @@ function StaffDesk({ players, setConfirm }: { players: any[]; setConfirm: (c: Co
       });
       if (error || !data) {
         console.error(error);
-        setErr("We could not confirm code delivery. Retry this same batch to recover it safely; do not start another batch.");
+        const message = error?.message || "";
+        setErr(/configure|encryption secret/i.test(message) ? adminError(message) : "We could not confirm code delivery. Retry this same batch to recover it safely; do not start another batch.");
         return;
       }
       finish(data as NewCode[], false);
+    } catch (issueError) {
+      console.error(issueError);
+      setErr("We could not reach BASE25 to confirm code delivery. Retry this same batch; it uses the same request ID and cannot create a duplicate.");
     } finally { issueLock.current = false; setIssueBusy(false); }
   }
 
