@@ -19,7 +19,7 @@ function formatTime(minutes:number){const h=Math.floor(minutes/60),m=minutes%60;
 function money(n:number){return "₦"+n.toLocaleString("en-NG");}
 function NewDuelContent(){
  const router=useRouter();
- const params=useSearchParams(),targetId=params.get("target");
+ const params=useSearchParams(),targetId=params.get("target"),isProfileChallenge=params.get("source")==="profile";
  const [account,setAccount]=useState<Account>({signedIn:false,authReady:false,profile:null,accountName:""});
  const [target,setTarget]=useState<Player|null>(null),[targetWeek,setTargetWeek]=useState<WeekRow|null>(null),[ownWeek,setOwnWeek]=useState<WeekRow|null>(null);
  const [loading,setLoading]=useState(true),[error,setError]=useState("");
@@ -43,12 +43,14 @@ function NewDuelContent(){
    setLoading(true);setError("");
    if(!account.signedIn||!account.profile?.id){setError("Sign in with your BASE25 player account to challenge a player.");setLoading(false);return;}
    if(!supabase||!targetId){setError("No challenge target was selected. Return to the weekly leaderboard and choose the player above you.");setLoading(false);return;}
-   const [{data:player,error:playerError},{data:week,error:weekError}]=await Promise.all([
-    supabase.from("players").select("id,username,player_code,elo_rating,photo_url,designation,account_status").eq("id",targetId).maybeSingle(),
-    supabase.rpc("get_period_leaderboard_with_designation",{p_period:"this_week"})
-   ]);
+   const {data:player,error:playerError}=await supabase.from("players").select("id,username,player_code,elo_rating,photo_url,designation,account_status").eq("id",targetId).maybeSingle();
    if(!active)return;
    if(playerError||!player||player.designation==="boardman"||player.designation==="house_ghost"||!["active","new"].includes(player.account_status||"")){setError("This player cannot receive a challenge right now.");setLoading(false);return;}
+   if(isProfileChallenge){
+    setTarget(player as Player);setOwnWeek(null);setTargetWeek(null);setLoading(false);return;
+   }
+   const {data:week,error:weekError}=await supabase.rpc("get_period_leaderboard_with_designation",{p_period:"this_week"});
+   if(!active)return;
    if(weekError||!Array.isArray(week)){setError("Weekly rankings could not be loaded. Try again.");setLoading(false);return;}
    const ranked=(week as WeekRow[]).filter(p=>p.designation!=="boardman"&&p.designation!=="house_ghost");
    const myIndex=ranked.findIndex(p=>p.id===account.profile.id),targetIndex=ranked.findIndex(p=>p.id===targetId);
@@ -87,7 +89,7 @@ function NewDuelContent(){
    <header className="challenge-top"><Link href="/?leaderboard=full#weekly-leaderboard" aria-label="Back">←</Link><strong>{target?"Challenge "+target.username:"Challenge player"}</strong></header>
    <div className="challenge-kicker">BILLIARDS · OFFICIAL MATCH</div>
    <h1>Throw down the<br/><span>gauntlet</span></h1>
-   {sentId&&<section className="challenge-next challenge-success"><span className="step-number done">✓</span><div><h2>Challenge sent</h2><p>{target?.username} has been notified. You’ll get an alert when they accept or decline.</p><Link href="/notifications">View notifications</Link><button type="button" onClick={()=>{setSentId("");setWager(false);setWagerAmount("");setMessage("");}}>Done</button></div></section>}\n   {loading?<div className="challenge-state">Loading challenge target…</div>:error?<div className="challenge-state challenge-error">{error}<Link href="/?leaderboard=full#weekly-leaderboard">Back to leaderboard</Link></div>:target&&<section className="challenge-match-card">
+   {sentId&&<section className="challenge-next challenge-success"><span className="step-number done">✓</span><div><h2>Challenge sent</h2><p>{target?.username} has been notified. You’ll get an alert when they accept or decline.</p><Link href="/notifications">View notifications</Link><button type="button" onClick={()=>{setSentId("");setWager(false);setWagerAmount("");setMessage("");}}>Done</button></div></section>}\n   {loading?<div className="challenge-state">Loading challenge target…</div>:error?<div className="challenge-state challenge-error">{error}<Link href="/?leaderboard=full#weekly-leaderboard">Back to leaderboard</Link></div>:target&&!isProfileChallenge&&<section className="challenge-match-card">
     <div className="challenge-versus">
      <div><span className="challenge-ball">{(account.profile?.username||account.accountName||"S").charAt(0).toUpperCase()}</span><strong>{account.profile?.username||account.accountName||"You"}</strong><small>YOU · RANK #{ownWeek?((Number(ownWeek.elo_rating)||0)>=0?"":""):"—"}</small></div>
      <div className="challenge-cross"><b>×</b><small>H2H 2-1</small></div>
