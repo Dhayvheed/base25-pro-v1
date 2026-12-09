@@ -783,3 +783,14 @@ begin
   return auth.uid();
 end $$;
 revoke all on function public.pool_require_admin() from public, anon, authenticated;
+
+
+-- Small capability check so the UI exposes the owner desk only to the same
+-- accounts accepted by every Match Pool admin RPC.
+create or replace function public.pool_admin_can_access()
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select auth.uid() is not null and private.viewer_pool_is_owner()
+$$;
+revoke all on function public.pool_admin_can_access() from public, anon;
+grant execute on function public.pool_admin_can_access() to authenticated;
