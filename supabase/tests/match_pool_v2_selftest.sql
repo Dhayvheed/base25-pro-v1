@@ -16,10 +16,12 @@ BEGIN
   first_batch := public.pool_admin_generate_codes_idempotent(mid, 1, 200000, ARRAY['seat 1'], request_one);
   codes := first_batch || public.pool_admin_generate_codes_idempotent(mid, 1, 300000, ARRAY['seat 2'], gen_random_uuid());
   c1 := codes->0->>'code'; c2 := codes->1->>'code';
+  j := public.pool_admin_generate_codes_idempotent(mid, 1, 200000, ARRAY['seat 1'], request_one);
+  IF j->0->>'code' <> c1 THEN r := r || E'\\nFAIL idempotent retry returned a different code'; END IF;
   j := public.pool_admin_recover_code_batch(request_one);
-  r := r || E'\nok  codes issued and encrypted batch recovered without duplicate issuance';
+  r := r || E'\\nok  code batch can be retried and recovered without duplicate issuance';
   IF j->0->>'code' <> c1 OR (SELECT count(*) FROM public.pool_codes WHERE match_id=mid) <> 2 THEN
-    r := r || E'\nFAIL idempotent recovery created duplicate codes';
+    r := r || E'\\nFAIL idempotent recovery created duplicate codes';
   END IF;
   BEGIN PERFORM public.pool_admin_generate_codes_idempotent(mid, 1, 10000, null, gen_random_uuid()); r := r || E'\nFAIL amount below N500 accepted'; EXCEPTION WHEN OTHERS THEN r := r || E'\nok  amount below N500 rejected'; END;
   RESET ROLE;
