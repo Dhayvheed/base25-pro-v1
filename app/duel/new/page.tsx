@@ -19,7 +19,7 @@ function formatTime(minutes:number){const h=Math.floor(minutes/60),m=minutes%60;
 function money(n:number){return "₦"+n.toLocaleString("en-NG");}
 function NewDuelContent(){
  const router=useRouter();
- const params=useSearchParams(),targetId=params.get("target");
+ const params=useSearchParams(),targetId=params.get("target"),source=params.get("source")==="profile"?"profile":"standing";
  const [account,setAccount]=useState<Account>({signedIn:false,authReady:false,profile:null,accountName:""});
  const [target,setTarget]=useState<Player|null>(null),[targetWeek,setTargetWeek]=useState<WeekRow|null>(null),[ownWeek,setOwnWeek]=useState<WeekRow|null>(null);
  const [loading,setLoading]=useState(true),[error,setError]=useState("");
@@ -49,11 +49,15 @@ function NewDuelContent(){
    ]);
    if(!active)return;
    if(playerError||!player||!["active","new"].includes(player.account_status||"")){setError("This player cannot receive a challenge right now.");setLoading(false);return;}
-   if(weekError||!Array.isArray(week)){setError("Weekly rankings could not be loaded. Try again.");setLoading(false);return;}
-   const ranked=week as WeekRow[];
+   if(source!=="profile"&&(weekError||!Array.isArray(week))){setError("Weekly rankings could not be loaded. Try again.");setLoading(false);return;}
+   const ranked=Array.isArray(week)?week as WeekRow[]:[];
    const myIndex=ranked.findIndex(p=>p.id===account.profile.id),targetIndex=ranked.findIndex(p=>p.id===targetId);
-   const own=ranked[myIndex];const houseTopChallenge=myIndex===0&&(own?.designation==="boardman"||own?.designation==="house_ghost")&&targetIndex===1;if((myIndex<1&&!houseTopChallenge)||(targetIndex!==myIndex-1&&!houseTopChallenge)){setError("You can challenge the player directly above you. A house player at the top may challenge the player directly below.");setLoading(false);return;}
-   setTarget(player as Player);setOwnWeek(ranked[myIndex]);setTargetWeek(ranked[targetIndex]);setLoading(false);
+   if(source==="profile"&&player.designation==="boardman"){setError("This player cannot receive challenges.");setLoading(false);return;}
+   if(source==="standing"){
+    const own=ranked[myIndex];const houseTopChallenge=myIndex===0&&(own?.designation==="boardman"||own?.designation==="house_ghost")&&targetIndex===1;
+    if((myIndex<1&&!houseTopChallenge)||(targetIndex!==myIndex-1&&!houseTopChallenge)){setError("You can challenge the player directly above you. A house player at the top may challenge the player directly below.");setLoading(false);return;}
+   }
+   setTarget(player as Player);setOwnWeek(ranked[myIndex]||null);setTargetWeek(ranked[targetIndex]||null);setLoading(false);
   }
   void load();return()=>{active=false;};
  },[account.authReady,account.signedIn,account.profile?.id,targetId]);
@@ -64,7 +68,7 @@ function NewDuelContent(){
   if(wager&&(!Number.isInteger(amount)||Number(amount)<100)){setSendError("Enter a whole-number wager of at least ₦100, or turn the wager off.");return;}
   if(message.length>80){setSendError("Your message must be 80 characters or fewer.");return;}
   setSending(true);
-  const {data,error:submitError}=await supabase.rpc("create_player_challenge",{
+  const {data,error:submitError}=await supabase.rpc(source==="profile"?"create_player_challenge_from_profile":"create_player_challenge",{
     p_opponent_player_id:target.id,
     p_scheduled_at:proposedAt?.toISOString(),
     p_reply_hours:replyHours,
