@@ -143,5 +143,32 @@ EXCEPTION WHEN unique_violation THEN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.create_player_challenge_from_profile(uuid, timestamptz, integer, integer, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_player_challenge_from_profile(uuid, timestamptz, integer, integer, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.create_player_challenge_any_player(uuid, timestamptz, integer, integer, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_player_challenge_any_player(uuid, timestamptz, integer, integer, text) TO authenticated;
+
+
+-- Keep the established RPC name compatible for older BASE25 clients.
+-- It now delegates to the same universal player-to-player challenge policy.
+CREATE OR REPLACE FUNCTION public.create_player_challenge(
+  p_opponent_player_id uuid,
+  p_scheduled_at timestamptz,
+  p_reply_hours integer,
+  p_wager_amount integer DEFAULT NULL,
+  p_message text DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT public.create_player_challenge_any_player(
+    p_opponent_player_id,
+    p_scheduled_at,
+    p_reply_hours,
+    p_wager_amount,
+    p_message
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.create_player_challenge(uuid, timestamptz, integer, integer, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_player_challenge(uuid, timestamptz, integer, integer, text) TO authenticated;
