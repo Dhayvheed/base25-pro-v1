@@ -39,7 +39,6 @@ BEGIN
     FROM public.players opponent
     WHERE opponent.id = p_opponent_player_id
       AND opponent.account_status IN ('active', 'new')
-      AND coalesce(opponent.designation, 'regular') <> 'boardman'
   ) THEN
     RAISE EXCEPTION 'That player cannot receive challenges';
   END IF;
