@@ -42,7 +42,7 @@ function NewDuelContent(){
   async function load(){
    setLoading(true);setError("");
    if(!account.signedIn||!account.profile?.id){setError("Sign in with your BASE25 player account to challenge a player.");setLoading(false);return;}
-   if(!supabase||!targetId){setError("No challenge target was selected. Return to the weekly leaderboard and choose the player above you.");setLoading(false);return;}
+   if(!supabase||!targetId){setError("No challenge target was selected. Open a player profile or choose your My Standing opponent.");setLoading(false);return;}
    const [{data:player,error:playerError},{data:week,error:weekError}]=await Promise.all([
     supabase.from("players").select("id,username,player_code,elo_rating,photo_url,designation,account_status").eq("id",targetId).maybeSingle(),
     supabase.rpc("get_period_leaderboard_with_designation",{p_period:"this_week"})
