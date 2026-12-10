@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import SiteNavigation from "@/components/SiteNavigation";
 import { getBoardmanSlayerWinCounts } from "@/components/WeeklyLeaderboardRows";
@@ -32,6 +32,7 @@ function relationPlayer(value: MatchRow["one"] | MatchRow["two"]) {
 
 export default function PublicPlayerProfile() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const [player, setPlayer] = useState<any>(null);
   const [boardmanSlayerWinCount, setBoardmanSlayerWinCount] = useState(0);
   const [achievementUnlockedCount, setAchievementUnlockedCount] = useState(0);
@@ -55,11 +56,7 @@ export default function PublicPlayerProfile() {
   const [matchupReady, setMatchupReady] = useState(false);
   const [matchupFormat, setMatchupFormat] = useState<"One rack" | "Best of 3">("One rack");
   const [matchupCalculated, setMatchupCalculated] = useState(false);
-  const [challengeSending, setChallengeSending] = useState(false);
   const [challengeStatus, setChallengeStatus] = useState<"none" | "pending" | "accepted" | "completed">("none");
-  const [challengeId, setChallengeId] = useState<string | null>(null);
-  const [challengeMessage, setChallengeMessage] = useState("");
-  const [challengeError, setChallengeError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -234,55 +231,14 @@ export default function PublicPlayerProfile() {
       const current = data?.[0];
       if (!current) return;
       if (current.status === "pending" && new Date(current.expires_at).getTime() <= Date.now()) return;
-      setChallengeId(current.id);
       setChallengeStatus(current.status);
     })();
     return () => { active = false; };
   }, [id]);
 
-  const sendChallenge = async () => {
-    if (!supabase || !player || challengeSending) return;
-    setChallengeSending(true);
-    setChallengeMessage("");
-    setChallengeError(false);
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session) {
-      setChallengeError(true);
-      setChallengeMessage("Log in with your linked BASE25 player account to send a challenge.");
-      setChallengeSending(false);
-      return;
-    }
-    const { data: ownProfile, error: ownError } = await supabase.rpc("get_my_base25_player_profile");
-    const own = Array.isArray(ownProfile) ? ownProfile[0] : ownProfile;
-    if (ownError || !own?.id) {
-      setChallengeError(true);
-      setChallengeMessage("Your login is not linked to an active BASE25 player profile.");
-      setChallengeSending(false);
-      return;
-    }
-    if (own.id === id) {
-      setChallengeError(true);
-      setChallengeMessage("You cannot challenge yourself.");
-      setChallengeSending(false);
-      return;
-    }
-    if (challengeStatus === "pending" && challengeId) {
-      const { error } = await supabase.rpc("cancel_player_challenge", { p_challenge_id: challengeId });
-      if (error) { setChallengeError(true); setChallengeMessage(error.message || "We couldn't cancel this challenge."); }
-      else { setChallengeStatus("none"); setChallengeId(null); setChallengeMessage("Challenge to " + player.username + " cancelled."); }
-      setChallengeSending(false);
-      return;
-    }
-    const { data: newChallengeId, error } = await supabase.rpc("create_player_challenge", { p_opponent_player_id: id });
-    if (error) {
-      setChallengeError(true);
-      setChallengeMessage(error.message || "We couldn't send this challenge.");
-    } else {
-      setChallengeId(newChallengeId || null);
-      setChallengeStatus("pending");
-      setChallengeMessage("Challenge sent to " + player.username + ". They'll receive a notification on BASE25 PRO.");
-    }
-    setChallengeSending(false);
+  const openChallengeSetup = () => {
+    if (!player || player.designation === "boardman") return;
+    router.push("/duel/new?target=" + encodeURIComponent(id) + "&source=profile");
   };
 
   if (loading) return <main className="shell"><div className="public-loading">Loading player profile…</div></main>;
@@ -301,7 +257,7 @@ export default function PublicPlayerProfile() {
             <div className="public-identity">
               <div className="public-player-meta"><span>{player.player_code}</span><b>COMPETITIVE</b></div><h1>{player.username} <i className="public-verified">✓</i></h1>{player.designation && player.designation !== "regular" && <span className={`public-designation-tag ${player.designation === "boardman" ? "is-boardman" : "is-ghost"}`}>{player.designation === "boardman" ? "BOARDMAN 💀" : "HOUSE GHOSTS 👻"}</span>}{boardmanSlayerWinCount > 0 && <span className="public-designation-tag is-slayer">BOARDMAN SLAYER ⚔</span>}<p>“Play smart. Clear tables.”</p></div>
           </div>
-          <div className="public-profile-actions"><div className="public-rank-pill"><span>👑</span><b>#{rank || "—"}</b><small>GLOBAL RANK</small></div><button type="button" className={"public-challenge-button" + (challengeStatus === "pending" ? " is-pending" : "")} onClick={sendChallenge} disabled={challengeSending || player.designation === "boardman" || challengeStatus === "accepted" || challengeStatus === "completed"}>{challengeSending ? (challengeStatus === "pending" ? "Cancelling…" : "Sending…") : challengeStatus === "pending" ? "Cancel challenge" : challengeStatus === "accepted" ? "Challenge accepted" : challengeStatus === "completed" ? "Challenge completed" : "⚔ Challenge player"}</button></div>{challengeMessage && <p className={`public-challenge-feedback ${challengeError ? "is-error" : "is-success"}`} role="status">{challengeMessage}</p>}<button type="button" className="public-matchup-toggle" onClick={openMatchup}>▥ &nbsp; Matchup calculator</button>
+          <div className="public-profile-actions"><div className="public-rank-pill"><span>👑</span><b>#{rank || "—"}</b><small>GLOBAL RANK</small></div><button type="button" className={"public-challenge-button" + (challengeStatus === "pending" ? " is-pending" : "")} onClick={openChallengeSetup} disabled={player.designation === "boardman" || challengeStatus === "pending" || challengeStatus === "accepted" || challengeStatus === "completed"}>{challengeStatus === "pending" ? "Challenge pending" : challengeStatus === "accepted" ? "Challenge accepted" : challengeStatus === "completed" ? "Challenge completed" : "⚔ Challenge player"}</button></div><button type="button" className="public-matchup-toggle" onClick={openMatchup}>▥ &nbsp; Matchup calculator</button>
         </header>
 
         {viewer && matchupReady && <section className="public-mutual-card">
