@@ -7,6 +7,7 @@ import SiteNavigation from "@/components/SiteNavigation";
 
 type Notice = { id:string; notification_type:string; title:string; body:string; href:string; created_at:string; read_at:string|null };
 type IncomingChallenge = { id:string; challenger_player_id:string; challenged_player_id:string; status:string; created_at:string; expires_at:string; scheduled_at:string|null; wager_amount:number|null; message:string|null; challenger_username:string|null };
+type OutgoingChallenge = { id:string; challenged_player_id:string; status:string; created_at:string; expires_at:string; scheduled_at:string|null; wager_amount:number|null; message:string|null; opponent_username:string|null };
 
 const dateLabel=(value?:string|null)=>value?new Date(value).toLocaleString("en-NG",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"Time not set";
 const timeLeft=(value:string,now:number)=>{const ms=Math.max(0,new Date(value).getTime()-now);const h=Math.floor(ms/3600000);const m=Math.floor(ms%3600000/60000);return h>0?`Reply within ${h}h ${m}m`:`Reply within ${m}m`;};
@@ -15,6 +16,7 @@ const relativeTime=(value:string)=>{const ms=Date.now()-new Date(value).getTime(
 export default function NotificationsPage() {
   const [rows,setRows] = useState<Notice[]>([]);
   const [incoming,setIncoming] = useState<IncomingChallenge[]>([]);
+  const [outgoing,setOutgoing] = useState<OutgoingChallenge[]>([]);
   const [loading,setLoading] = useState(true);
   const [message,setMessage] = useState("");
   const [filter,setFilter] = useState<"all"|"challenges"|"results">("all");
@@ -24,18 +26,27 @@ export default function NotificationsPage() {
   const load = useCallback(async () => {
     if (!supabase) { setMessage("Notifications are unavailable right now."); setLoading(false); return; }
     const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session?.user) { setRows([]);setIncoming([]);setMessage("Log in with your linked BASE25 player account to view notifications.");setLoading(false);return; }
+    if (sessionError || !session?.user) { setRows([]);setIncoming([]);setOutgoing([]);setMessage("Log in with your linked BASE25 player account to view notifications.");setLoading(false);return; }
     const {data:profile,error:profileError} = await supabase.rpc("get_my_base25_player_profile");
     const own = Array.isArray(profile) ? profile[0] : profile;
-    if (profileError || !own?.id) { setRows([]);setIncoming([]);setMessage("This login is not linked to a BASE25 player profile.");setLoading(false);return; }
-    const [noticeResult,challengeResult] = await Promise.all([
+    if (profileError || !own?.id) { setRows([]);setIncoming([]);setOutgoing([]);setMessage("This login is not linked to a BASE25 player profile.");setLoading(false);return; }
+    const [noticeResult,challengeResult,outgoingResult] = await Promise.all([
       supabase.from("notifications").select("id,notification_type,title,body,href,created_at,read_at").eq("recipient_player_id",own.id).order("created_at",{ascending:false}).limit(100),
-      supabase.rpc("get_my_incoming_player_challenge")
+      supabase.rpc("get_my_incoming_player_challenge"),
+      supabase.from("player_challenges").select("id,challenged_player_id,status,created_at,expires_at,scheduled_at,wager_amount,message").eq("challenger_player_id",own.id).eq("status","pending").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(50)
     ]);
     if (noticeResult.error) {setRows([]);setMessage("We couldn't load notifications: "+noticeResult.error.message);}
     else {setRows((noticeResult.data||[]) as Notice[]);setMessage("");}
     if (challengeResult.error) {setIncoming([]);setMessage("Could not load pending challenges: "+challengeResult.error.message);}
     else setIncoming((challengeResult.data||[]) as unknown as IncomingChallenge[]);
+    if (outgoingResult.error) { setOutgoing([]); setMessage("Could not load your sent challenges: "+outgoingResult.error.message); }
+    else {
+      const sentRows=outgoingResult.data||[];
+      const opponentIds=[...new Set(sentRows.map((c:any)=>c.challenged_player_id))];
+      const {data:opponents,error:opponentsError}=opponentIds.length?await supabase.from("players").select("id,username").in("id",opponentIds):{data:[],error:null};
+      if(opponentsError) { setOutgoing([]); setMessage("Could not load challenge opponents: "+opponentsError.message); }
+      else { const names=new Map((opponents||[]).map((p:any)=>[p.id,p.username])); setOutgoing(sentRows.map((c:any)=>({...c,opponent_username:names.get(c.challenged_player_id)||null})) as OutgoingChallenge[]); }
+    }
     setLoading(false);
   },[]);
 
@@ -73,7 +84,7 @@ export default function NotificationsPage() {
   const resultNotices=useMemo(()=>rows.filter(n=>!n.notification_type.toLowerCase().includes("challenge")), [rows]);
   const visible=filter==="challenges"?challengeNotices:filter==="results"?resultNotices:rows;
   const unreadCount=rows.filter(n=>!n.read_at).length;
-  const challengeBadgeCount=incoming.length+challengeNotices.filter(n=>!n.read_at&&n.notification_type!=="challenge_received").length;
+  const challengeBadgeCount=incoming.length+outgoing.length+challengeNotices.filter(n=>!n.read_at&&n.notification_type!=="challenge_received").length;
 
   return <main className="shell redesign-shell"><SiteNavigation/>
     <section className="notifications-page">
@@ -107,7 +118,22 @@ export default function NotificationsPage() {
             <span className="unread-dot"/>
           </article>)}
         </section>}
-        {filter!=="results"&&incoming.length===0&&filter==="challenges"&&<div className="notifications-empty">No challenges need your reply right now.</div>}
+        {(filter==="all"||filter==="challenges")&&outgoing.length>0&&<section className="sent-challenges">
+          <div className="section-label">SENT CHALLENGES</div>
+          {outgoing.map(c=><article className="incoming-card sent-card" key={c.id}>
+            <div className="challenge-symbol sent-symbol" aria-hidden="true">↗</div>
+            <div className="incoming-content">
+              <h2>You challenged @{c.opponent_username||"another player"}</h2>
+              <p>{dateLabel(c.scheduled_at)} at the base.</p>
+              {c.message&&<p className="challenge-message">“{c.message}”</p>}
+              {c.wager_amount&&<p className="challenge-wager">Wager: ₦{Number(c.wager_amount).toLocaleString("en-NG")}</p>}
+              <div className="sent-status">PENDING · WAITING FOR RESPONSE</div>
+              <time>Sent {relativeTime(c.created_at)} · Expires {dateLabel(c.expires_at)}</time>
+            </div>
+            <span className="unread-dot sent-dot"/>
+          </article>)}
+        </section>}
+        {filter==="challenges"&&incoming.length===0&&outgoing.length===0&&<div className="notifications-empty">No active challenges right now.</div>}
         {(filter==="all"||filter==="results"||filter==="challenges")&&<section className="earlier-section">
           <div className="section-label">{filter==="results"?"RESULTS":"EARLIER"}</div>
           {visible.filter(n=>n.notification_type!=="challenge_received").length===0?<div className="notifications-empty"><h2>You're all caught up</h2><p>Challenge updates and match results will appear here.</p></div>
@@ -146,6 +172,7 @@ export default function NotificationsPage() {
       .needs-reply{margin-bottom:24px}
       .incoming-card{position:relative;display:flex;gap:12px;padding:16px 14px;border:1px solid #4c6942;border-radius:19px;background:linear-gradient(135deg,#14231a,#0b120e);margin-bottom:10px;box-shadow:0 10px 30px #0002}
       .challenge-symbol{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:#293a22;color:#c5f36a;font-size:32px;font-weight:300;flex-shrink:0}
+      .sent-card{border-color:#5a5130;background:linear-gradient(135deg,#211f14,#0b120e)}.sent-symbol{background:#3b3420;color:#e0c65a;font-size:25px}.sent-status{display:inline-flex;margin:10px 0 3px;padding:6px 9px;border:1px solid #776a36;border-radius:999px;color:#e0c65a;font:800 9px monospace;letter-spacing:.08em}.sent-dot{background:#e0c65a}
       .incoming-content{min-width:0;flex:1}
       .incoming-content h2{font-size:15px;font-weight:850;line-height:1.3;margin:0}
       .incoming-content p{font-size:12px;line-height:1.5;color:#aeb8ad;margin:5px 0}
