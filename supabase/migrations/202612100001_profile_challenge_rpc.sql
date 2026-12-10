@@ -1,6 +1,6 @@
--- BASE25 PRO: allow profile-originated challenges to any eligible player.
--- My Standing continues to use create_player_challenge(), which enforces adjacency.
-CREATE OR REPLACE FUNCTION public.create_player_challenge_from_profile(
+-- BASE25 PRO: universal player-to-player challenge creation.
+-- All active/new players, including Boardman and House Ghosts, may challenge and be challenged.
+CREATE OR REPLACE FUNCTION public.create_player_challenge_any_player(
   p_opponent_player_id uuid,
   p_scheduled_at timestamptz,
   p_reply_hours integer,
