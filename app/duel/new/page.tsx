@@ -51,8 +51,8 @@ function NewDuelContent(){
    if(playerError||!player||!["active","new"].includes(player.account_status||"")){setError("This player cannot receive a challenge right now.");setLoading(false);return;}
    if(source!=="profile"&&(weekError||!Array.isArray(week))){setError("Weekly rankings could not be loaded. Try again.");setLoading(false);return;}
    const ranked=Array.isArray(week)?week as WeekRow[]:[];
+   if(source==="profile"&&account.profile.id===targetId){setError("You cannot challenge yourself.");setLoading(false);return;}
    const myIndex=ranked.findIndex(p=>p.id===account.profile.id),targetIndex=ranked.findIndex(p=>p.id===targetId);
-   if(source==="profile"&&player.designation==="boardman"){setError("This player cannot receive challenges.");setLoading(false);return;}
    if(source==="standing"){
     const own=ranked[myIndex];const houseTopChallenge=myIndex===0&&(own?.designation==="boardman"||own?.designation==="house_ghost")&&targetIndex===1;
     if((myIndex<1&&!houseTopChallenge)||(targetIndex!==myIndex-1&&!houseTopChallenge)){setError("You can challenge the player directly above you. A house player at the top may challenge the player directly below.");setLoading(false);return;}
