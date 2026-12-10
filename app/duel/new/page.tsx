@@ -64,7 +64,7 @@ function NewDuelContent(){
   if(wager&&(!Number.isInteger(amount)||Number(amount)<100)){setSendError("Enter a whole-number wager of at least ₦100, or turn the wager off.");return;}
   if(message.length>80){setSendError("Your message must be 80 characters or fewer.");return;}
   setSending(true);
-  const {data,error:submitError}=await supabase.rpc("create_player_challenge_any_player",{
+  const {data,error:submitError}=await supabase.rpc("create_player_challenge",{
     p_opponent_player_id:target.id,
     p_scheduled_at:proposedAt?.toISOString(),
     p_reply_hours:replyHours,
