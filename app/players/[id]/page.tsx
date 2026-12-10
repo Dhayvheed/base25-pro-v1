@@ -57,6 +57,10 @@ export default function PublicPlayerProfile() {
   const [matchupFormat, setMatchupFormat] = useState<"One rack" | "Best of 3">("One rack");
   const [matchupCalculated, setMatchupCalculated] = useState(false);
   const [challengeStatus, setChallengeStatus] = useState<"none" | "pending" | "accepted" | "completed">("none");
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [challengeSending, setChallengeSending] = useState(false);
+  const [challengeMessage, setChallengeMessage] = useState("");
+  const [challengeError, setChallengeError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -231,14 +235,31 @@ export default function PublicPlayerProfile() {
       const current = data?.[0];
       if (!current) return;
       if (current.status === "pending" && new Date(current.expires_at).getTime() <= Date.now()) return;
+      setChallengeId(current.id);
       setChallengeStatus(current.status);
     })();
     return () => { active = false; };
   }, [id]);
 
-  const openChallengeSetup = () => {
-    if (!player || player.designation === "boardman") return;
-    router.push("/duel/new?target=" + encodeURIComponent(id) + "&source=profile");
+  const handleChallengeClick = async () => {
+    if (!supabase || !player || challengeSending || player.designation === "boardman") return;
+    if (challengeStatus !== "pending" || !challengeId) {
+      router.push("/duel/new?target=" + encodeURIComponent(id) + "&source=profile");
+      return;
+    }
+    setChallengeSending(true);
+    setChallengeMessage("");
+    setChallengeError(false);
+    const { error } = await supabase.rpc("cancel_player_challenge", { p_challenge_id: challengeId });
+    if (error) {
+      setChallengeError(true);
+      setChallengeMessage(error.message || "We couldn't cancel this challenge.");
+    } else {
+      setChallengeStatus("none");
+      setChallengeId(null);
+      setChallengeMessage("Challenge to " + player.username + " cancelled.");
+    }
+    setChallengeSending(false);
   };
 
   if (loading) return <main className="shell"><div className="public-loading">Loading player profile…</div></main>;
@@ -257,7 +278,7 @@ export default function PublicPlayerProfile() {
             <div className="public-identity">
               <div className="public-player-meta"><span>{player.player_code}</span><b>COMPETITIVE</b></div><h1>{player.username} <i className="public-verified">✓</i></h1>{player.designation && player.designation !== "regular" && <span className={`public-designation-tag ${player.designation === "boardman" ? "is-boardman" : "is-ghost"}`}>{player.designation === "boardman" ? "BOARDMAN 💀" : "HOUSE GHOSTS 👻"}</span>}{boardmanSlayerWinCount > 0 && <span className="public-designation-tag is-slayer">BOARDMAN SLAYER ⚔</span>}<p>“Play smart. Clear tables.”</p></div>
           </div>
-          <div className="public-profile-actions"><div className="public-rank-pill"><span>👑</span><b>#{rank || "—"}</b><small>GLOBAL RANK</small></div><button type="button" className={"public-challenge-button" + (challengeStatus === "pending" ? " is-pending" : "")} onClick={openChallengeSetup} disabled={player.designation === "boardman" || challengeStatus === "pending" || challengeStatus === "accepted" || challengeStatus === "completed"}>{challengeStatus === "pending" ? "Challenge pending" : challengeStatus === "accepted" ? "Challenge accepted" : challengeStatus === "completed" ? "Challenge completed" : "⚔ Challenge player"}</button></div><button type="button" className="public-matchup-toggle" onClick={openMatchup}>▥ &nbsp; Matchup calculator</button>
+          <div className="public-profile-actions"><div className="public-rank-pill"><span>👑</span><b>#{rank || "—"}</b><small>GLOBAL RANK</small></div><button type="button" className={"public-challenge-button" + (challengeStatus === "pending" ? " is-pending" : "")} onClick={handleChallengeClick} disabled={challengeSending || player.designation === "boardman" || challengeStatus === "accepted" || challengeStatus === "completed"}>{challengeSending ? "Cancelling…" : challengeStatus === "pending" ? "Cancel challenge" : challengeStatus === "accepted" ? "Challenge accepted" : challengeStatus === "completed" ? "Challenge completed" : "⚔ Challenge player"}</button></div>{challengeMessage && <p className={`public-challenge-feedback ${challengeError ? "is-error" : "is-success"}`} role="status">{challengeMessage}</p>}<button type="button" className="public-matchup-toggle" onClick={openMatchup}>▥ &nbsp; Matchup calculator</button>
         </header>
 
         {viewer && matchupReady && <section className="public-mutual-card">
