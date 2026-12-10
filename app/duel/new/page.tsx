@@ -23,19 +23,19 @@ function NewDuelContent(){
  const [account,setAccount]=useState<Account>({signedIn:false,authReady:false,profile:null,accountName:""});
  const [target,setTarget]=useState<Player|null>(null),[targetWeek,setTargetWeek]=useState<WeekRow|null>(null),[ownWeek,setOwnWeek]=useState<WeekRow|null>(null);
  const [loading,setLoading]=useState(true),[error,setError]=useState("");
- const [days,setDays]=useState<string[]>([]),[selectedDay,setSelectedDay]=useState(""),[selectedTime,setSelectedTime]=useState(18*60+30);
+ const [selectedDay,setSelectedDay]=useState(""),[selectedTime,setSelectedTime]=useState<number|null>(null);
  const [replyHours,setReplyHours]=useState(24),[wager,setWager]=useState(false),[wagerAmount,setWagerAmount]=useState(""),[message,setMessage]=useState("");
  const [sending,setSending]=useState(false),[sendError,setSendError]=useState(""),[sentId,setSentId]=useState("");
  const today=dateKey(new Date());
  const dayOptions=useMemo(()=>{const [y,m,d]=today.split("-").map(Number);return Array.from({length:8},(_,i)=>{const utcDate=new Date(Date.UTC(y,m-1,d+i,12));const key=dateKey(utcDate);return {key,date:utcDate,label:i===0?"Today":i===1?"Tomorrow":formatDate(utcDate,{weekday:"short",day:"numeric",month:"short"})};});},[today]);
- const selectedDate=selectedDay?fromDateKey(selectedDay,selectedTime):null;
+ const selectedDate=selectedDay&&selectedTime!==null?fromDateKey(selectedDay,selectedTime):null;
  const now=new Date();
  const proposedAt=selectedDate;
  const expiresAt=proposedAt?new Date(Math.min(now.getTime()+replyHours*3600000,proposedAt.getTime()-30*60000)):null;
  const canSchedule=!!proposedAt&&proposedAt.getTime()>=now.getTime()+30*60000&&!!expiresAt&&expiresAt.getTime()>now.getTime();
  const expiryText=expiresAt?formatDate(expiresAt,{weekday:"short",day:"numeric",month:"short"})+" · "+formatDate(expiresAt,{hour:"numeric",minute:"2-digit"}):"";
  const matchText=proposedAt?formatDate(proposedAt,{weekday:"short",day:"numeric",month:"short"})+" · "+formatDate(proposedAt,{hour:"numeric",minute:"2-digit"}):"";
- useEffect(()=>{setDays(dayOptions.map(x=>x.key));if(!selectedDay)setSelectedDay(dayOptions[2]?.key||dayOptions[0]?.key||today);},[today]);
+ 
  useEffect(()=>{
   if(!account.authReady)return;
   let active=true;
@@ -60,7 +60,7 @@ function NewDuelContent(){
    setTarget(player as Player);setOwnWeek(ranked[myIndex]||null);setTargetWeek(ranked[targetIndex]||null);setLoading(false);
   }
   void load();return()=>{active=false;};
- },[account.authReady,account.signedIn,account.profile?.id,targetId]);
+ },[account.authReady,account.signedIn,account.profile?.id,targetId,source]);
  const submit=async()=>{
   setSendError("");
   if(!supabase||!account.signedIn||!target||!canSchedule)return;
@@ -93,18 +93,18 @@ function NewDuelContent(){
    <h1>Throw down the<br/><span>gauntlet</span></h1>
    {sentId&&<section className="challenge-next challenge-success"><span className="step-number done">✓</span><div><h2>Challenge sent</h2><p>{target?.username} has been notified. You’ll get an alert when they accept or decline.</p><Link href="/notifications">View notifications</Link><button type="button" onClick={()=>{setSentId("");setWager(false);setWagerAmount("");setMessage("");}}>Done</button></div></section>}\n   {loading?<div className="challenge-state">Loading challenge target…</div>:error?<div className="challenge-state challenge-error">{error}<Link href="/?leaderboard=full#weekly-leaderboard">Back to leaderboard</Link></div>:target&&<section className="challenge-match-card">
     <div className="challenge-versus">
-     <div><span className="challenge-ball">{(account.profile?.username||account.accountName||"S").charAt(0).toUpperCase()}</span><strong>{account.profile?.username||account.accountName||"You"}</strong><small>YOU · RANK #{ownWeek?((Number(ownWeek.elo_rating)||0)>=0?"":""):"—"}</small></div>
+     <div><span className="challenge-ball">{(account.profile?.username||account.accountName||"S").charAt(0).toUpperCase()}</span><strong>{account.profile?.username||account.accountName||"You"}</strong><small>YOU · {ownWeek?"WEEKLY":"UNRANKED"}</small></div>
      <div className="challenge-cross"><b>×</b><small>H2H 2-1</small></div>
-     <div><span className="challenge-ball target-ball">{target.username.charAt(0).toUpperCase()}</span><strong>{target.username}</strong><small>YOUR TARGET · #{targetWeek?Number(targetWeek.elo_rating)>=0?"":"":"—"}</small></div>
+     <div><span className="challenge-ball target-ball">{target.username.charAt(0).toUpperCase()}</span><strong>{target.username}</strong><small>TARGET · {targetWeek?"WEEKLY":"UNRANKED"}</small></div>
     </div>
-    <div className="challenge-ratings"><div><small>YOUR WEEKLY</small><strong>{Number(ownWeek?.elo_rating||0).toLocaleString("en-NG")}</strong></div><div className="challenge-gap"><small>GAP</small><strong>{Math.abs(Number(targetWeek?.elo_rating||0)-Number(ownWeek?.elo_rating||0))}</strong><span>{target.username} is ahead</span></div><div><small>{target.username.toUpperCase()} WEEKLY</small><strong>{Number(targetWeek?.elo_rating||0).toLocaleString("en-NG")}</strong></div></div>
+    <div className="challenge-ratings"><div><small>YOUR WEEKLY</small><strong>{ownWeek?Number(ownWeek.elo_rating||0).toLocaleString("en-NG"):"—"}</strong></div><div className="challenge-gap"><small>RATING GAP</small><strong>{ownWeek&&targetWeek?Math.abs(Number(targetWeek.elo_rating||0)-Number(ownWeek.elo_rating||0)):"—"}</strong><span>{ownWeek&&targetWeek?"Weekly ratings":"Comparison unavailable"}</span></div><div><small>{target.username.toUpperCase()} WEEKLY</small><strong>{targetWeek?Number(targetWeek.elo_rating||0).toLocaleString("en-NG"):"—"}</strong></div></div>
    </section>}
    {target&&!loading&&!error&&<>
     <section className="challenge-section">
      <label className="challenge-label">WHEN DO YOU WANT TO PLAY?</label>
      <div className="chip-row day-row">{daysToShow.map((d,i)=><button type="button" key={d.key} className={"choice-chip "+(selectedDay===d.key?"selected":"")} onClick={()=>setSelectedDay(d.key)}>{d.label}</button>)}</div>
      <div className="chip-row time-row">{TIME_OPTIONS.map(m=><button type="button" key={m} className={"choice-chip "+(selectedTime===m?"selected":"")} onClick={()=>setSelectedTime(m)}>{formatTime(m)}</button>)}</div>
-     <div className="challenge-match-meta"><div><span className="meta-icon">▣</span><strong>{matchText}</strong></div><div><span className="meta-icon">⌖</span><strong>At the base</strong></div></div>
+     <div className="challenge-match-meta"><div><span className="meta-icon">▣</span><strong>{matchText||"Choose a date and time"}</strong></div><div><span className="meta-icon">⌖</span><strong>At the base</strong></div></div>
     </section>
     <section className="challenge-section">
      <label className="challenge-label">HOW LONG DOES {target.username.toUpperCase()} HAVE TO REPLY?</label>
