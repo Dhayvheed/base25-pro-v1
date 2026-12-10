@@ -56,7 +56,7 @@ function NewDuelContent(){
    setTarget(player as Player);setOwnWeek(ranked[myIndex]||null);setTargetWeek(ranked[targetIndex]||null);setLoading(false);
   }
   void load();return()=>{active=false;};
- },[account.authReady,account.signedIn,account.profile?.id,targetId,source]);
+ },[account.authReady,account.signedIn,account.profile?.id,targetId]);
  const submit=async()=>{
   setSendError("");
   if(!supabase||!account.signedIn||!target||!canSchedule)return;
