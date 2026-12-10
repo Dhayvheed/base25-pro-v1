@@ -63,7 +63,7 @@ export default function ChallengesPage(){
   await supabase.rpc("refresh_my_challenge_progress");
   const [challengeResult,playerResult,assignmentResult,definitionResult,progressResult,achievementResult,earnedResult,xpResult]=await Promise.all([
    supabase.from("player_challenges").select("id,challenger_player_id,challenged_player_id,status,created_at,accepted_at,expires_at,completed_at,official_match_id,challenger:players!player_challenges_challenger_player_id_fkey(id,username,player_code),challenged:players!player_challenges_challenged_player_id_fkey(id,username,player_code),official_match:matches!player_challenges_official_match_id_fkey(id,played_at,player_one_id,player_two_id,player_one_score,player_two_score,winner_id)").order("created_at",{ascending:false}).limit(100),
-   supabase.from("players").select("id,username,player_code,elo_rating,designation,account_status").in("account_status",["active","new"]).neq("designation","boardman").order("username"),
+   supabase.from("players").select("id,username,player_code,elo_rating,designation,account_status").in("account_status",["active","new"]).order("username"),
    supabase.from("player_mission_assignments").select("challenge_id,period_key,status,assignment_reason").eq("player_id",own.id).in("status",["assigned","accepted","completed"]).order("assigned_at",{ascending:false}),
    supabase.from("challenge_definitions").select("id,title,description,category,challenge_type,target_count,xp_reward,sort_order").eq("is_active",true),
    supabase.from("player_challenge_progress").select("challenge_id,progress_count,status,period_key,completed_at").eq("player_id",own.id),
@@ -111,7 +111,7 @@ export default function ChallengesPage(){
   if(Number.isNaN(when.getTime())||when.getTime()<Date.now()+30*60*1000){setMessage("Choose a match time at least 30 minutes from now.");return;}
   if(wager&&(!Number.isInteger(Number(wager))||Number(wager)<100)){setMessage("Optional wager must be at least ₦100.");return;}
   setBusyId("send");setMessage("");
-  const {data,error}=await supabase.rpc("create_player_challenge",{
+  const {data,error}=await supabase.rpc("create_player_challenge_any_player",{
    p_opponent_player_id:selected,
    p_scheduled_at:when.toISOString(),
    p_reply_hours:Number(replyHours),
