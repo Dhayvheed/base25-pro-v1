@@ -194,7 +194,7 @@ export default function CompetitionPage() {
           <p>Every qualifying one-rack ranking match adds <strong>₦100</strong>.</p>
           <p>Win matches to earn points and rank the leaderboard.</p>
           <p><strong>TOP 5 PLAYERS</strong> qualify for the Saturday Final.</p>
-          <p className="competition-ref-grow-winner">One winner takes the entire pot. 🏆</p>
+          <p className="competition-ref-grow-winner">The top three share the pot at Saturday snapshot: 50% / 30% / 20%.</p>
         </section>
 
         <section className="competition-ref-final">
@@ -218,7 +218,7 @@ export default function CompetitionPage() {
           </div>
           <div className="competition-ref-winner-note">
             <span>♛</span>
-            <p><strong>The King takes it all.</strong> 100% of the pot goes to this week's champion.</p>
+            <p><strong>Three positions. Three prizes.</strong> 1st gets 50%, 2nd gets 30%, and 3rd gets 20% of the pot.</p>
           </div>
         </section>
 
@@ -244,7 +244,7 @@ export default function CompetitionPage() {
             <p className="competition-ref-empty">No qualifying matches recorded this week yet. Be the first to enter the rankings.</p>
           ) : (
             <div className="competition-ref-rows">
-              <WeeklyLeaderboardRows players={visiblePlayers} variant="competition" />
+              <WeeklyLeaderboardRows players={visiblePlayers} variant="competition" potAmount={potAmount} />
             </div>
           )}
 

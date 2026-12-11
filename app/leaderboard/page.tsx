@@ -20,6 +20,9 @@ type Player = {
   boardmanBonusPoints?: number;
 };
 
+function projectedPrize(pot:number,rank:number){const first=Math.floor(pot*0.5),second=Math.floor(pot*0.3);return rank===1?first:rank===2?second:pot-first-second;}
+function money(value:number){return "₦"+Number(value||0).toLocaleString("en-NG");}
+
 function Avatar({ player }: { player: Player }) {
   return (
     <span className="weekly-avatar">
@@ -32,6 +35,7 @@ export default function LeaderboardPage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [potAmount, setPotAmount] = useState<number | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -48,7 +52,10 @@ export default function LeaderboardPage() {
         p_period: "this_week",
       });
 
+      const { data: potData } = await supabase.rpc("get_current_kings_pot");
       if (!active) return;
+      const currentPot = Array.isArray(potData) ? potData[0] : potData;
+      setPotAmount(currentPot ? Math.max(0, Number(currentPot.pot_amount || 0)) : null);
       if (requestError) {
         setError(requestError.message);
       } else {
@@ -103,7 +110,7 @@ export default function LeaderboardPage() {
             <div>
               <span className="weekly-section-label">SATURDAY QUALIFICATION</span>
               <h2>Full standings</h2>
-              <p>Top five qualify for the Saturday final. Weekly leaderboard runs Saturday to Friday. Points reset every Saturday.</p>
+              <p>Top five qualify for the Saturday final. The top three share the pot 50% / 30% / 20% at Saturday snapshot. Weekly leaderboard runs Saturday to Friday. Points reset every Saturday.</p>
             </div>
             <div className="weekly-top-five"><b>TOP 5</b><span>QUALIFY</span></div>
           </div>
@@ -130,7 +137,7 @@ export default function LeaderboardPage() {
                 return (
                   <Link href={`/players/${player.id}`} className={`weekly-player-row ${rank !== null && rank <= 5 ? "is-qualifying" : ""} ${rank === 1 ? "is-leader" : ""}`} key={player.id}>
                     <span className="weekly-rank">{rank === null ? "—" : rank <= 3 ? ["🥇", "🥈", "🥉"][rank - 1] : String(rank).padStart(2, "0")}</span>
-                    <span className="weekly-player"><Avatar player={player} /><span><b>{player.username} {player.designation === "boardman" && <span className="weekly-designation is-boardman">BOARDMAN 💀</span>}{player.designation === "house_ghost" && <span className="weekly-designation is-ghost">HOUSE GHOSTS 👻</span>}</b><small>{player.player_code}</small></span></span>
+                    <span className="weekly-player"><Avatar player={player} /><span><b>{player.username} {player.designation === "boardman" && <span className="weekly-designation is-boardman">BOARDMAN 💀</span>}{player.designation === "house_ghost" && <span className="weekly-designation is-ghost">HOUSE GHOSTS 👻</span>}</b><small>{player.player_code}</small>{rank!==null&&rank<=3&&potAmount!==null&&<small style={{color:"#c5f36a",fontSize:10,fontWeight:800}}>Projected winnings · {money(projectedPrize(potAmount,rank))}</small>}</span></span>
                     <strong>{player.wins}</strong>
                     <strong>{player.losses}</strong>
                     <b className="weekly-rating">{(Number(player.elo_rating || 0) + Number(player.boardmanBonusPoints || 0)).toLocaleString("en-NG")}</b>
