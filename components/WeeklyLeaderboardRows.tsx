@@ -16,6 +16,9 @@ export type WeeklyLeaderboardPlayer = {
   boardmanBonusPoints?: number;
 };
 
+function projectedPrize(pot: number, rank: number) { const first = Math.floor(pot * 0.5); const second = Math.floor(pot * 0.3); return rank === 1 ? first : rank === 2 ? second : pot - first - second; }
+function money(value: number) { return "₦" + Math.max(0, Math.floor(value)).toLocaleString("en-NG"); }
+
 function DesignationBadge({ designation, variant }: { designation?: WeeklyLeaderboardPlayer["designation"]; variant: "home" | "competition" }) {
   const normalizedDesignation = String(designation || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (normalizedDesignation === "boardman") {
@@ -27,7 +30,7 @@ function DesignationBadge({ designation, variant }: { designation?: WeeklyLeader
   return null;
 }
 
-function HomeRows({ players }: { players: WeeklyLeaderboardPlayer[] }) {
+function HomeRows({ players, potAmount }: { players: WeeklyLeaderboardPlayer[]; potAmount: number }) {
   const rankColors = ["#F2C230", "#2F5FD0", "#D9402F", "#7B3FA0", "#E8782A"];
   const orderedPlayers = [...players].sort((a, b) => Number(b.designation === "boardman") - Number(a.designation === "boardman"));
   return <>{orderedPlayers.map((player, index) => {
@@ -43,6 +46,7 @@ function HomeRows({ players }: { players: WeeklyLeaderboardPlayer[] }) {
           {player.second_chance && <span className="home-v2-designation-tag is-second-chance">SECOND CHANCE</span>}
           {player.hasBoardmanSlayerBadge && <span className="home-v2-designation-tag is-boardman-slayer">BOARDMAN SLAYER ⚔</span>}
           <small>{player.player_code}</small>
+          {rank !== null && rank <= 3 && <small style={{ display: "block", marginTop: 3, color: "#c8f169", fontSize: 10, fontWeight: 800 }}>Projected winnings · {money(projectedPrize(potAmount, rank))}</small>}
         </span>
       </span>
       <strong className="home-v2-record">{player.wins}W / {player.losses}L</strong>
@@ -51,7 +55,7 @@ function HomeRows({ players }: { players: WeeklyLeaderboardPlayer[] }) {
   })}</>;
 }
 
-function CompetitionRows({ players }: { players: WeeklyLeaderboardPlayer[] }) {
+function CompetitionRows({ players, potAmount }: { players: WeeklyLeaderboardPlayer[]; potAmount: number }) {
   const orderedPlayers = [...players].sort((a, b) => Number(b.designation === "boardman") - Number(a.designation === "boardman"));
   return <>{orderedPlayers.map((player, index) => {
     const rank = player.designation === "boardman" || player.designation === "house_ghost" ? null : orderedPlayers.slice(0, index).filter((p) => p.designation !== "boardman" && p.designation !== "house_ghost").length + 1;
@@ -71,6 +75,7 @@ function CompetitionRows({ players }: { players: WeeklyLeaderboardPlayer[] }) {
         {player.second_chance && <span className="home-v2-designation-tag is-second-chance">SECOND CHANCE</span>}
         {player.hasBoardmanSlayerBadge && <span className="home-v2-designation-tag is-boardman-slayer">BOARDMAN SLAYER ⚔</span>}
         <small style={{ display: "block", font: "10px 'JetBrains Mono',monospace", letterSpacing: 0, color: "#9aa69f" }}>{player.player_code}</small>
+        {rank !== null && rank <= 3 && <small style={{ display: "block", color: "#c8f169", fontSize: 10, fontWeight: 800 }}>Projected winnings · {money(projectedPrize(potAmount, rank))}</small>}
       </span>
       <span className="competition-ref-record" style={{ display: "block", textAlign: "right", whiteSpace: "nowrap", fontSize: 12, color: "#d5dad6" }}>{player.wins}W / {player.losses}L</span>
       <strong className="competition-ref-rating" style={{ display: "block", textAlign: "right", whiteSpace: "nowrap", fontSize: 17, fontWeight: 800, color: "#c8f169", fontVariantNumeric: "tabular-nums" }}>{(Number(player.elo_rating || 0) + Number(player.boardmanBonusPoints || 0)).toLocaleString("en-NG")}</strong>
@@ -127,6 +132,6 @@ export async function getBoardmanSlayerPlayerIds(client: any, currentWeekOnly = 
   return new Set(counts.keys());
 }
 
-export default function WeeklyLeaderboardRows({ players, variant }: { players: WeeklyLeaderboardPlayer[]; variant: "home" | "competition" }) {
-  return variant === "home" ? <HomeRows players={players} /> : <CompetitionRows players={players} />;
+export default function WeeklyLeaderboardRows({ players, variant, potAmount = 0 }: { players: WeeklyLeaderboardPlayer[]; variant: "home" | "competition"; potAmount?: number }) {
+  return variant === "home" ? <HomeRows players={players} potAmount={potAmount} /> : <CompetitionRows players={players} potAmount={potAmount} />;
 }

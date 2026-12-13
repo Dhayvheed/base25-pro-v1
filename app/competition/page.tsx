@@ -244,7 +244,7 @@ export default function CompetitionPage() {
             <p className="competition-ref-empty">No qualifying matches recorded this week yet. Be the first to enter the rankings.</p>
           ) : (
             <div className="competition-ref-rows">
-              <WeeklyLeaderboardRows players={visiblePlayers} variant="competition" />
+              <WeeklyLeaderboardRows players={visiblePlayers} variant="competition" potAmount={potAmount || 0} />
             </div>
           )}
 
