@@ -46,7 +46,7 @@ function HomeRows({ players, potAmount }: { players: WeeklyLeaderboardPlayer[]; 
           {player.second_chance && <span className="home-v2-designation-tag is-second-chance">SECOND CHANCE</span>}
           {player.hasBoardmanSlayerBadge && <span className="home-v2-designation-tag is-boardman-slayer">BOARDMAN SLAYER ⚔</span>}
           <small>{player.player_code}</small>
-          {rank !== null && rank <= 3 && <small style={{ display: "block", marginTop: 3, color: "#c8f169", fontSize: 10, fontWeight: 800 }}>Projected winnings · {money(projectedPrize(potAmount, rank))}</small>}
+          {rank !== null && rank <= 3 && <small style={{ display: "block", marginTop: 3, color: "#c8f169", fontSize: 10, fontWeight: 800 }}>{money(projectedPrize(potAmount, rank))}</small>}
         </span>
       </span>
       <strong className="home-v2-record">{player.wins}W / {player.losses}L</strong>
@@ -75,7 +75,7 @@ function CompetitionRows({ players, potAmount }: { players: WeeklyLeaderboardPla
         {player.second_chance && <span className="home-v2-designation-tag is-second-chance">SECOND CHANCE</span>}
         {player.hasBoardmanSlayerBadge && <span className="home-v2-designation-tag is-boardman-slayer">BOARDMAN SLAYER ⚔</span>}
         <small style={{ display: "block", font: "10px 'JetBrains Mono',monospace", letterSpacing: 0, color: "#9aa69f" }}>{player.player_code}</small>
-        {rank !== null && rank <= 3 && <small style={{ display: "block", color: "#c8f169", fontSize: 10, fontWeight: 800 }}>Projected winnings · {money(projectedPrize(potAmount, rank))}</small>}
+        {rank !== null && rank <= 3 && <small style={{ display: "block", color: "#c8f169", fontSize: 10, fontWeight: 800 }}>{money(projectedPrize(potAmount, rank))}</small>}
       </span>
       <span className="competition-ref-record" style={{ display: "block", textAlign: "right", whiteSpace: "nowrap", fontSize: 12, color: "#d5dad6" }}>{player.wins}W / {player.losses}L</span>
       <strong className="competition-ref-rating" style={{ display: "block", textAlign: "right", whiteSpace: "nowrap", fontSize: 17, fontWeight: 800, color: "#c8f169", fontVariantNumeric: "tabular-nums" }}>{(Number(player.elo_rating || 0) + Number(player.boardmanBonusPoints || 0)).toLocaleString("en-NG")}</strong>
