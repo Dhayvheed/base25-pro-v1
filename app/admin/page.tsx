@@ -222,7 +222,7 @@ export default function Admin() {
 
   return (
     <main className="shell admin-shell">
-      <header className="topbar"><Link className="brand" href="/">BASE<span>25</span> PRO</Link><button className="secondary" onClick={() => supabase!.auth.signOut()}>Sign out</button></header>
+      <header className="topbar"><Link className="brand" href="/">BASE<span>25</span> PRO</Link><Link href="/admin/prediction-cup">Prediction Cup</Link><button className="secondary" onClick={() => supabase!.auth.signOut()}>Sign out</button></header>
       {playerConfirmation && (
         <div className="confirmation-backdrop" role="presentation">
           <section className="confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="player-confirmation-title">
